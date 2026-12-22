@@ -1,0 +1,15 @@
+PINBALL:0x0044fda0 2399 todo 0.000 src/toolbox2/tbedit.cpp (edit-button properties dialog; never written — check the file holding 0x0044f* neighbours)
+PINBALL:0x004541f0 1696 wip 0.754 src/toolbox2/tbilistbox.cpp TBIListBox::Update
+PINBALL:0x004535b0 1688 wip 0.904 src/toolbox2/tblistbox.cpp TBIStringListBox::DrawItem
+PINBALL:0x0044f780 1082 wip 0.993 src/toolbox2/tbedit.cpp TBEditNotify
+PINBALL:0x00450b60 1037 wip 0.981 src/toolbox2/tbscroll.cpp TBIScrollBar::Handle
+PINBALL:0x004564c0 993 wip 0.995 src/toolbox2/tblayout.cpp TBTextLayout::Compute
+PINBALL:0x00452b90 928 wip 0.995 src/toolbox2/tblistbox.cpp TBIStringListBox::v14
+PINBALL:0x00451220 912 equiv 0.990 src/toolbox2/tbscroll.cpp TBIScrollBar::HitPart
+PINBALL:0x004548b0 850 wip 0.968 src/toolbox2/tbilistbox.cpp TBIListBox::vDraw
+PINBALL:0x004515c0 480 wip 0.994 src/toolbox2/tbscroll.cpp TBIScrollBar::SetImage
+PINBALL:0x0044f350 451 equiv 0.990 src/toolbox2/tbedit.cpp TBIWinEditButton::Create
+PINBALL:0x00456280 401 wip 0.969 src/toolbox2/tbbmptext.cpp TBBitmapTextControl::DrawString
+PINBALL:0x00454d80 300 wip 0.894 src/toolbox2/tbilistbox.cpp TBIListBox::v03
+PINBALL:0x00452460 196 wip 0.569 src/toolbox2/tbarray2.cpp =?Clear@?$TBArray@UTBListString@@@@QAEXXZ
+PINBALL:0x00451110 192 equiv 0.990 src/toolbox2/tbscroll.cpp TBIScrollBar::Save

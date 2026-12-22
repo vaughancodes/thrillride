@@ -1,0 +1,9 @@
+orig/
+build/
+ghidra/
+.venv/
+tools/compilers/
+scratchpad/
+__pycache__/
+*.obj
+*.pyc

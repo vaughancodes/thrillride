@@ -1,0 +1,12 @@
+PINBALL:0x00434100 2528 wip 0.430 src/toolbox/tbwindow.cpp 
+PINBALL:0x00431af0 1132 wip 0.961 src/toolbox/tbanim.cpp 
+PINBALL:0x00436200 1068 wip 0.928 src/toolbox/tbfont.cpp 
+PINBALL:0x00433a50 839 wip 0.981 src/toolbox/tbwindow.cpp 
+PINBALL:0x00435d90 802 equiv 0.990 src/toolbox/tbfont.cpp 
+PINBALL:0x0043e860 670 wip 0.761 src/toolbox/tbtextctl.cpp 
+PINBALL:0x00435ae0 547 wip 0.991 src/toolbox/tbfont.cpp 
+PINBALL:0x004367b0 420 wip 0.760 src/toolbox/tbfont.cpp 
+PINBALL:0x00436b00 396 wip 0.805 src/toolbox/tbfont.cpp 
+PINBALL:0x00436980 368 wip 0.814 src/toolbox/tbfont.cpp 
+PINBALL:0x00431830 303 wip 0.969 src/toolbox/tbanim.cpp 
+PINBALL:0x00435830 244 wip 0.848 src/toolbox/tbfont.cpp 

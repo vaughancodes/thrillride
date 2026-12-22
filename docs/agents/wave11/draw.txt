@@ -1,0 +1,21 @@
+PINBALL:0x00422f50 16 todo 0.000 src/pinball/pbfx.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0041ca80 3 todo 0.000 src/pinball/pbscore.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00419606 2 todo 0.000 src/pinball/tbbuffer_draw.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x004198ea 2 todo 0.000 src/pinball/tbbuffer_draw.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00419dca 2 todo 0.000 src/pinball/tbbuffer_draw.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0041ddde 2 todo 0.000 src/pinball/pbscore.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0041e766 2 todo 0.000 src/pinball/pbscoreb.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x004191e0 1088 wip 0.969 src/pinball/tbbuffer_draw.cpp ?DrawBitmap@TBBuffer@@UAEXPAXHHH@Z
+PINBALL:0x00423980 907 wip 0.960 src/pinball/pbfx.cpp ?Start@SlideEffect@@UAEXXZ
+PINBALL:0x0041b7c0 747 wip 0.996 src/pinball/tbbuffer_draw.cpp ?TBBlit16ZT@@YAXPAG0HHHHHH@Z
+PINBALL:0x0041a240 697 equiv 0.990 src/pinball/tbbuffer_draw.cpp ?FillRect@TBBuffer@@UAEXPAVTBRect@@@Z
+PINBALL:0x00420d30 631 wip 0.995 src/pinball/pbmessage.cpp ??0ModeMessage@@QAE@XZ
+PINBALL:0x0042f1e0 484 wip 0.890 src/pinball/pbmap.cpp ?DrawCircle@PBMap@@QAEXUVec3@@PAMIPAU2@@Z
+PINBALL:0x004181e0 471 wip 0.988 src/pinball/pbarle.cpp ?PBArle_Draw@@YI_NPAVTBBuffer@@PAUPBRleImage@@HHHH@Z
+PINBALL:0x00423d40 377 wip 0.987 src/pinball/pbfx.cpp ?Step@SlideEffect@@QAEXXZ
+PINBALL:0x0041aa90 343 equiv 0.990 src/pinball/tbbuffer.cpp ?SetClipRect@TBBuffer@@QAEXPAVTBRect@@@Z
+PINBALL:0x0041d6c0 342 equiv 0.990 src/pinball/pbscore.cpp ?AddMessage@ScoreBoardContainer@@QAEXHHHHHHHHHHIPAUMessagePack@1@@Z
+PINBALL:0x0041b4b0 330 wip 0.954 src/pinball/tbbuffer_draw.cpp ?TBClipSpans@@YI_NPAUPBPool@@PAVTBRect@@@Z
+PINBALL:0x0042c8a0 289 wip 0.730 src/pinball/pbblend.cpp ?BlendAlpha@@YIXPBX0PAXHH@Z
+PINBALL:0x00422b00 283 wip 0.964 src/pinball/pbfx.cpp ?Update@GlowEffect@@UAEXXZ
+PINBALL:0x00424260 223 equiv 0.990 src/pinball/pbfx.cpp ??1EffectSequence@@UAE@XZ

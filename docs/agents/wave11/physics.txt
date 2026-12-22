@@ -1,0 +1,18 @@
+PINBALL:0x00406750 5 todo 0.000 src/pinball/pbflip.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00407740 976 wip 0.957 src/pinball/pbgrid.cpp ?GridCheck@PBBall@@QAE_NUVec3@@@Z
+PINBALL:0x00402eb0 961 wip 0.937 src/pinball/pb3d.cpp ?DrawBall@@YIXXZ
+PINBALL:0x00402a70 921 equiv 0.990 src/pinball/pb3d.cpp ?MoveBalls@@YIXXZ
+PINBALL:0x00404830 880 equiv 0.990 src/pinball/pbflip.cpp ?NewFlipper@@YIXDUVec3@@@Z
+PINBALL:0x00406c80 867 wip 0.996 src/pinball/pbgrid.cpp ?ClosestPoints@@YI_NABUVec3@@000AAU1@1@Z
+PINBALL:0x004071b0 794 wip 0.965 src/pinball/pbgrid.cpp ?GridCheckBall@@YIXXZ
+PINBALL:0x00407b10 771 equiv 0.990 src/pinball/pbgrid.cpp ?FloorPoint@PBBall@@QAE?AUVec3@@XZ
+PINBALL:0x00407fc0 759 wip 0.978 src/pinball/pbphys.cpp ?FollowWire@@YIXPAVPBBall@@@Z
+PINBALL:0x00403320 748 wip 0.987 src/pinball/pb3d.cpp ?Resolve@PBCollision@@QAE_NXZ
+PINBALL:0x00406510 519 wip 0.841 src/pinball/pbflip.cpp ?SegmentsCross@@YIHPAUVec3@@000@Z
+PINBALL:0x00401bf0 480 wip 0.960 src/pinball/pb3d.cpp ?Zoom@PBCamera@@QAEXM@Z
+PINBALL:0x00401830 470 wip 0.966 src/pinball/pb3d.cpp ?SetPos@PBCamera@@QAEXUVec3@@@Z
+PINBALL:0x00401a10 470 wip 0.966 src/pinball/pb3d.cpp ?SetTarget@PBCamera@@QAEXUVec3@@@Z
+PINBALL:0x00403820 413 wip 0.993 src/pinball/pb3d.cpp ?PointInPolygon@@YI_NPAGPAUVec3@@@Z
+PINBALL:0x00408480 319 wip 0.990 src/pinball/pbphys.cpp ?PollJoysticks@@YIHXZ
+PINBALL:0x00401540 127 equiv 0.990 src/pinball/pb3d.cpp ?Free@PBTable@@QAEXXZ
+PINBALL:0x004083c0 102 wip 0.914 src/pinball/pbphys.cpp ?PollKeyboard@@YIXXZ

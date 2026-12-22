@@ -1,0 +1,10 @@
+PINBALL:0x00431100 1302 todo 0.000 src/toolbox/tbanim.cpp TBAnim load (never decompiled; was mis-filed as import stub)
+PINBALL:0x004310d0 42 todo 0.000 src/toolbox/tbanim.cpp FUN_004310d0 (never decompiled; was mis-filed as import stub)
+PINBALL:0x00434100 2536 wip 0.945 src/toolbox/tbwindow.cpp 
+PINBALL:0x00431af0 1132 wip 0.972 src/toolbox/tbanim.cpp 
+PINBALL:0x00436200 1065 wip 0.982 src/toolbox/tbfont.cpp 
+PINBALL:0x00433a50 839 wip 0.989 src/toolbox/tbwindow.cpp 
+PINBALL:0x00435d90 802 equiv 0.990 src/toolbox/tbfont.cpp 
+PINBALL:0x004367b0 456 wip 0.890 src/toolbox/tbfont.cpp 
+PINBALL:0x00436980 381 equiv 0.990 src/toolbox/tbfont.cpp 
+PINBALL:0x00435830 244 wip 0.848 src/toolbox/tbfont.cpp 

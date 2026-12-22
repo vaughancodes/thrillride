@@ -1,0 +1,16 @@
+PINBALL:0x00407740 966 wip 0.957 src/pinball/pbgrid.cpp PBBall::GridCheck
+PINBALL:0x00402eb0 959 wip 0.977 src/pinball/pb3d.cpp DrawBall
+PINBALL:0x00402a70 921 equiv 0.990 src/pinball/pb3d.cpp MoveBalls
+PINBALL:0x00404830 880 equiv 0.990 src/pinball/pbflip.cpp NewFlipper
+PINBALL:0x00406c80 867 wip 0.996 src/pinball/pbgrid.cpp ClosestPoints
+PINBALL:0x004071b0 830 wip 0.965 src/pinball/pbgrid.cpp GridCheckBall
+PINBALL:0x00407b10 771 equiv 0.990 src/pinball/pbgrid.cpp PBBall::FloorPoint
+PINBALL:0x00407fc0 756 wip 0.978 src/pinball/pbphys.cpp FollowWire
+PINBALL:0x00403320 748 wip 0.987 src/pinball/pb3d.cpp PBCollision::Resolve
+PINBALL:0x00406510 567 wip 0.841 src/pinball/pbflip.cpp SegmentsCross
+PINBALL:0x00401bf0 480 wip 0.960 src/pinball/pb3d.cpp PBCamera::Zoom
+PINBALL:0x00401a10 470 wip 0.966 src/pinball/pb3d.cpp PBCamera::SetTarget
+PINBALL:0x00401830 470 wip 0.966 src/pinball/pb3d.cpp PBCamera::SetPos
+PINBALL:0x00403820 413 wip 0.993 src/pinball/pb3d.cpp PointInPolygon
+PINBALL:0x00408480 318 wip 0.990 src/pinball/pbphys.cpp PollJoysticks
+PINBALL:0x00401540 127 equiv 0.990 src/pinball/pb3d.cpp PBTable::Free

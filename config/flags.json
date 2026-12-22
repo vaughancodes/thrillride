@@ -1,0 +1,4 @@
+{
+ "src/toolbox/*": "/nologo /c /O2 /W3 /MT /DWIN32 /D_WINDOWS",
+ "src/toolbox2/*": "/nologo /c /O2 /W3 /MT /DWIN32 /D_WINDOWS"
+}

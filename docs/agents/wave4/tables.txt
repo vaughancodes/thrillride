@@ -1,0 +1,6 @@
+# module:addr size status score file
+TBL6MAIN:0x10002370 1441 wip 0.989 src/tbl6main/part1.cpp
+TBL6MAIN:0x1000b6c0 944 wip 0.993 src/tbl6main/part2.cpp
+TBL6A:0x10002240 852 wip 0.992 src/tbl6a/tbl6a.cpp
+TBL6A:0x10001b60 808 wip 0.917 src/tbl6a/tbl6a.cpp
+TBL6MAIN:0x1000c8f0 734 wip 0.915 src/tbl6main/part2.cpp

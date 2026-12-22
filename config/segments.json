@@ -1,0 +1,11 @@
+{
+ "_doc": "Address ranges per binary -> tracking unit. kind: game (headline %), middleware (tracked, not in headline), library (CRT/import stubs/compiler funclets, excluded). Ranges are [start, end).",
+ "Pinball":  [["0x00401000","0x004310c0","PINBALL","game"],
+              ["0x004310c0","0x004310d0","PINBALL_STUBS","library"],
+              ["0x004310d0","0x004592a0","TOOLBOX","game"],
+              ["0x004592a0","0x00470000","PINBALL_CRT","library"]],
+ "Tbl6Main": [["0x10001000","0x1000dbfc","TBL6MAIN","game"],["0x1000dbfc","0x10020000","TBL6MAIN_CRT","library"]],
+ "Tbl6A":    [["0x10001000","0x10002bfc","TBL6A","game"],["0x10002bfc","0x10010000","TBL6A_CRT","library"]],
+ "Tbl6B":    [["0x10001000","0x10002694","TBL6B","game"],["0x10002694","0x10010000","TBL6B_CRT","library"]],
+ "WONDLL":   [["0x10001000","0x10100000","WONDLL","middleware"]]
+}

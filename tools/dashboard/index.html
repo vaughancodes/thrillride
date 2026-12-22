@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thrillride decomp progress</title>
+<meta name="claude:search" content="Progress dashboard for a matching decompilation of a 2000 Windows pinball game. Shows the share of game code rebuilt byte-for-byte from C++, a progress-over-time chart, per-binary breakdowns and recently decompiled functions, with a linked page of the game's cheat codes. Styled like a pinball scoreboard with a cherry-red marquee.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f3ef,#140b0d);--card:light-dark(#ffffff,#1f1316);--ink:light-dark(#1a1214,#f4ecec);--soft:light-dark(#6b5d60,#b9a8ab);
+--line:light-dark(#e6dedb,#3a2a2e);--cherry:light-dark(#b3122e,#7d0c20);--chrome:light-dark(#e4e7ec,#2a2f37);--lemon:#ffd23f;
+--match:#0aac23;--equiv:#2a7de1;--wip:#fbb315;--todo:light-dark(#d9d0cd,#4a3a3e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.dmd{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h2{font-size:22px;margin-bottom:14px}
+.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-size:13px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+header{background:var(--cherry);color:#fff;padding:22px 0 30px;
+ background-image:radial-gradient(circle at 85% 10%,rgba(255,255,255,.16) 0 120px,transparent 121px),radial-gradient(circle at 92% 70%,rgba(255,210,63,.22) 0 46px,transparent 47px)}
+header .top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+header h1{font-size:clamp(30px,6vw,48px)}
+header .sub{opacity:.85;font-size:14px}
+.board{margin-top:22px;background:#120607;border-radius:18px;padding:18px 20px 20px;border:3px solid #d7dbe1;
+ box-shadow:inset 0 0 0 3px #6d7580,0 10px 30px rgba(0,0,0,.35)}
+.dmd{color:#ff8a1f;font-size:clamp(64px,17vw,150px);letter-spacing:.02em;text-shadow:0 0 18px rgba(255,138,31,.55);
+ background-image:radial-gradient(rgba(0,0,0,.55) 30%,transparent 31%);background-size:5px 5px;-webkit-background-clip:text}
+.board .lab{color:#ffcf9e;font-size:15px;margin-top:4px}
+.bar{display:flex;gap:2px;height:22px;margin-top:16px;border-radius:6px;overflow:hidden;background:#3a1d20}
+.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:14px;color:#f2dede}
+.legend b{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:18px}
+.kpi{background:rgba(255,255,255,.1);border-radius:12px;padding:12px 14px}
+.kpi .v{font:700 28px/1.1 Inter,sans-serif}.kpi .k{font-size:13px;opacity:.85}
+section{padding:30px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:18px}
+#hist{width:100%;height:230px;display:block}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:8px;display:none;z-index:9}
+.mod{padding:10px 0;border-top:1px solid var(--line)}.mod:first-child{border-top:0}
+.mod .h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mod .h span{color:var(--soft);font-size:14px}
+.mod .bar{height:12px;margin-top:6px;background:var(--todo)}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.t-match{background:var(--match);color:#fff}.t-equiv{background:var(--equiv);color:#fff}.t-wip{background:var(--wip);color:#0b0b0b}.t-todo{background:var(--todo)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--soft);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.empty{color:var(--soft);padding:10px 0}
+.phases{display:flex;flex-wrap:wrap;gap:8px}
+.ph{flex:1 1 140px;border-radius:12px;padding:12px;background:var(--chrome);font-size:14px}
+.ph b{display:block;font-size:15px}.ph.on{background:var(--lemon);color:#1a1214}.ph.done{opacity:.6}
+footer{color:var(--soft);font-size:13px;padding:30px 0 40px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .6s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+ <div class="top"><h1>Thrillride decomp</h1><div class="sub"><span id="gen">Loading progress…</span> · <a href="cheats.html" style="color:#fff">Cheat codes</a></div></div>
+ <div class="board" role="img" aria-label="Overall matching progress">
+  <div class="dmd" id="pct">0.0%</div>
+  <div class="lab" id="pctlab">of game code rebuilt byte-for-byte</div>
+  <div class="bar" id="mainbar"></div>
+  <div class="legend" id="legend"></div>
+ </div>
+ <div class="kpis" id="kpis"></div>
+</div></header>
+
+<main class="wrap">
+ <section><h2>Where it stands</h2><div class="phases" id="phases"></div></section>
+ <section class="grid2">
+  <div class="card"><h2>Progress over time</h2><svg id="hist" aria-label="Matched percentage over time"></svg><p class="empty" id="histnote"></p></div>
+  <div class="card"><h2>By binary</h2><div id="mods"></div></div>
+ </section>
+ <section><div class="card"><h2>Recently decompiled</h2><div class="scroll"><table class="stack" id="recent"><thead><tr><th>Function</th><th>Binary</th><th>Size</th><th>Status</th><th>File</th></tr></thead><tbody></tbody></table></div></div></section>
+ <section><div class="card"><h2>Target binaries</h2><div class="scroll"><table class="stack" id="bins"><thead><tr><th>File</th><th>Code</th><th>Built</th><th>Toolchain</th><th>SHA-1</th></tr></thead><tbody></tbody></table></div></div></section>
+</main>
+<footer class="wrap">Match = byte-identical to the original. Equivalent = same logic, small codegen differences. In progress = C++ written, not yet matching. Statically linked runtime functions are counted separately and not included in the percentage.</footer>
+<div class="tip" id="tip"></div>
+
+<script>
+{
+const S={match:['Matching','var(--match)'],equiv:['Equivalent','var(--equiv)'],wip:['In progress','var(--wip)'],todo:['Not started','var(--todo)']};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kb=n=>n>=1048576?(n/1048576).toFixed(2)+' MB':n>=1024?(n/1024).toFixed(1)+' KB':n+' B';
+const $=id=>document.getElementById(id);
+const bars=b=>{const t=b.total.bytes||1;return['match','equiv','wip','todo'].map(k=>`<i style="width:${100*b[k].bytes/t}%;background:${S[k][1]}" title="${S[k][0]}: ${kb(b[k].bytes)}"></i>`).join('')};
+const PH=[['setup','Setup','Disc extracted, compiler identified'],['analysis','Analysis','Ghidra function lists exported'],['decompiling','Decompiling','Rewriting functions in C++'],['done','Matching build','Whole binary rebuilds identically']];
+
+function render(d){
+ const p=d.progress,o=p.overall;
+ $('gen').textContent='Updated '+p.generated;
+ $('pct').textContent=o.pct_match.toFixed(o.pct_match<10?2:1)+'%';
+ $('pctlab').textContent=`of game code rebuilt byte-for-byte · ${o.pct_done.toFixed(1)}% including equivalent`;
+ $('mainbar').innerHTML=bars(o);
+ $('legend').innerHTML=['match','equiv','wip','todo'].map(k=>`<span><b style="background:${S[k][1]}"></b>${S[k][0]} ${o[k].funcs.toLocaleString()}</span>`).join('');
+ const pc=p.pace,eta=pc&&pc.hours_left!=null?(pc.hours_left<1?Math.round(pc.hours_left*60)+' min':pc.hours_left.toFixed(1)+' h'):'—';
+ const k=[[`${o.match.funcs.toLocaleString()} / ${o.total.funcs.toLocaleString()}`,'functions matching'],[kb(o.total.bytes),'game code to decompile'],[pc?kb(pc.bytes_per_hour)+'/h':'—','matching pace so far'],[eta,'left at that pace (optimistic: big functions remain)'],[p.library.funcs.toLocaleString(),'library functions excluded']];
+ $('kpis').innerHTML=k.map(([v,l])=>`<div class="kpi"><div class="v">${esc(v)}</div><div class="k">${esc(l)}</div></div>`).join('');
+ const pi=PH.findIndex(x=>x[0]===p.phase);
+ $('phases').innerHTML=PH.map((x,i)=>`<div class="ph ${i<pi?'done':i===pi?'on':''}"><b>${i<pi?'✓ ':''}${x[1]}</b>${x[2]}</div>`).join('');
+ const mods=Object.entries(p.modules).sort((a,b)=>b[1].total.bytes-a[1].total.bytes);
+ $('mods').innerHTML=mods.length?mods.map(([m,b])=>`<div class="mod"><div class="h"><strong>${esc(m)}</strong><span>${b.pct_match.toFixed(1)}% · ${b.match.funcs}/${b.total.funcs} fns · ${kb(b.total.bytes)}</span></div><div class="bar">${bars(b)}</div></div>`).join(''):'<p class="empty">Function lists appear here after Ghidra analysis.</p>';
+ const tb=$('recent').tBodies[0];
+ tb.innerHTML=p.recent.length?p.recent.map(r=>`<tr><td><code>${esc(r.name)}</code><br><small>${esc(r.addr)}</small></td><td>${esc(r.module)}</td><td>${kb(r.size)}</td><td><span class="tag t-${esc(r.status)}">${esc(S[r.status]?.[0]||r.status)}</span></td><td><code>${esc(r.file)}</code></td></tr>`).join(''):'<tr><td colspan="5" class="empty">No functions decompiled yet.</td></tr>';
+ $('bins').tBodies[0].innerHTML=p.binaries.map(b=>`<tr><td><strong>${esc(b.path)}</strong></td><td>${kb(b.code_bytes)}</td><td>${new Date(b.timestamp*1000).toISOString().slice(0,10)}</td><td>${esc(b.toolchain||('MSVC linker '+b.linker))}</td><td><code>${esc(b.sha1.slice(0,12))}</code></td></tr>`).join('');
+ hist=d.history||[];draw();
+}
+
+let hist=[];const svg=$('hist'),tip=$('tip');
+function draw(){
+ const W=svg.clientWidth,H=svg.clientHeight,L=40,R=10,T=10,B=26;
+ if(hist.length<2){svg.innerHTML='';$('histnote').textContent=hist.length?'The chart fills in as functions are matched.':'No history yet.';return}
+ $('histnote').textContent='';
+ const t=hist.map(h=>new Date(h.t.replace(' ','T')).getTime()),y=hist.map(h=>h.total?100*h.match/h.total:0),y2=hist.map(h=>h.total?100*(h.match+h.equiv)/h.total:0);
+ const t0=t[0],t1=t.at(-1)||t0+1,ymax=Math.max(5,Math.ceil(Math.max(...y2)/5)*5);
+ const X=v=>L+(W-L-R)*(v-t0)/((t1-t0)||1),Y=v=>T+(H-T-B)*(1-v/ymax);
+ const line=a=>a.map((v,i)=>`${i?'L':'M'}${X(t[i]).toFixed(1)},${Y(v).toFixed(1)}`).join('');
+ const ticks=[0,ymax/2,ymax];
+ svg.innerHTML=ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--soft)">${v}%</text>`).join('')+
+  `<path d="${line(y2)}" fill="none" stroke="var(--equiv)" stroke-width="2"/><path d="${line(y)}L${X(t1)},${Y(0)}L${X(t0)},${Y(0)}Z" fill="var(--match)" opacity=".18"/><path d="${line(y)}" fill="none" stroke="var(--match)" stroke-width="2"/>`+
+  `<text x="${L}" y="${H-6}" font-size="12" fill="var(--soft)">${esc(hist[0].t.slice(0,10))}</text><text x="${W-R}" y="${H-6}" text-anchor="end" font-size="12" fill="var(--soft)">${esc(hist.at(-1).t.slice(0,10))}</text>`+
+  `<line id="xh" y1="${T}" y2="${H-B}" stroke="var(--soft)" visibility="hidden"/>`;
+ svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),x=e.clientX-r.left;let i=0,bd=1e9;t.forEach((v,j)=>{const dd=Math.abs(X(v)-x);if(dd<bd){bd=dd;i=j}});
+  const xh=svg.querySelector('#xh');xh.setAttribute('x1',X(t[i]));xh.setAttribute('x2',X(t[i]));xh.setAttribute('visibility','visible');
+  tip.style.display='block';tip.style.left=Math.min(e.clientX+12,innerWidth-190)+'px';tip.style.top=(e.clientY-50)+'px';
+  tip.textContent=`${hist[i].t} · matching ${y[i].toFixed(2)}% · incl. equivalent ${y2[i].toFixed(2)}% · ${hist[i].funcs_match} fns`};
+ svg.onpointerleave=()=>{tip.style.display='none';svg.querySelector('#xh')?.setAttribute('visibility','hidden')};
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(render).catch(e=>{$('gen').textContent='Could not load data.json: '+e.message});
+}
+</script>
+</body>
+</html>

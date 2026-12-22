@@ -1,0 +1,29 @@
+# wip >= 0.95, Toolbox
+# module addr size status score file name
+PINBALL 0x0044c950 1299 wip 0.957 src/toolbox2/tbsound.cpp TBSoundDeviceDirectStream::Play
+PINBALL 0x0044c2f0 1245 wip 0.964 src/toolbox2/tbsound.cpp TBSoundDeviceDirect::Stream
+PINBALL 0x0044f780 1082 wip 0.993 src/toolbox2/tbedit.cpp TBEditNotify
+PINBALL 0x00455b10 560 wip 0.981 src/toolbox2/tbarray2.cpp FUN_00455b10
+PINBALL 0x00452250 525 wip 0.951 src/toolbox2/tblistbox.cpp TBIStringListBox::~TBIStringListBox
+PINBALL 0x0043df10 477 wip 0.954 src/toolbox/tbarray.cpp FUN_0043df10
+PINBALL 0x0044f350 451 wip 0.98 src/toolbox2/tbedit.cpp TBIWinEditButton::Create
+PINBALL 0x0044b670 447 wip 0.975 src/toolbox2/tbsound.cpp TBSoundDeviceDirect::Unload
+PINBALL 0x00441850 440 wip 0.987 src/toolbox/tbreg.cpp TBRegistry::Read
+PINBALL 0x004568b0 404 wip 0.986 src/toolbox2/tbrelpath.cpp TBRelativePath
+PINBALL 0x0044c180 365 wip 0.984 src/toolbox2/tbsound.cpp TBSoundDeviceDirect::LoadBuffer
+PINBALL 0x0044b410 356 wip 0.98 src/toolbox2/tbsound.cpp TBSoundDeviceDirect::Stop
+PINBALL 0x00431830 305 wip 0.96 src/toolbox/tbanim.cpp TBAnim::GetFrameRect
+PINBALL 0x00438080 299 wip 0.996 src/toolbox/tbmsg.cpp TBHotspotAdd
+PINBALL 0x00433790 284 wip 0.975 src/toolbox/tbbitmap.cpp TBBitmapTable::GetBitmap
+PINBALL 0x00439f60 268 wip 0.979 src/toolbox/tbpalette.cpp TBPalette::FindNearest
+PINBALL 0x004381b0 250 wip 0.977 src/toolbox/tbmsg.cpp TBHotspotRemove
+PINBALL 0x004375d0 238 wip 0.957 src/toolbox/tbmsg.cpp TBInput::Update
+PINBALL 0x004376e0 233 wip 0.963 src/toolbox/tbmsg.cpp TBInput::GetMouse
+PINBALL 0x004392c0 233 wip 0.963 src/toolbox/tbwinbuf.cpp TBWinBuffer::TBWinBuffer
+PINBALL 0x0044ed20 228 wip 0.99 src/toolbox2/tbbmpread.cpp TBReadRawBitmap
+PINBALL 0x0043f280 211 wip 0.95 src/toolbox/tbbutton.cpp TBButtonMoveMouse
+PINBALL 0x00451110 190 wip 0.992 src/toolbox2/tbscroll.cpp TBIScrollBar::Save
+PINBALL 0x00433010 174 wip 0.952 src/toolbox/tbfile.cpp TBFile::FindFile
+PINBALL 0x0044e770 115 wip 0.981 src/toolbox2/tbbmpread.cpp TBReadPackedBitmap
+PINBALL 0x004561a0 110 wip 0.962 src/toolbox2/tbbmptext.cpp TBBitmapTextControl::GetTextWidth
+PINBALL 0x00439040 96 wip 0.963 src/toolbox/tbinterface.cpp TBInterface::Unload

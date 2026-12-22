@@ -1,0 +1,12 @@
+# Wave 30 – io_core
+
+Owned files (touch nothing else): src/pinball/pbinit.cpp, src/pinball/pbtblapi.cpp, src/supt/crypt.cpp, src/toolbox2/tbbfile.cpp, src/toolbox2/tbbmpread.cpp, src/toolbox2/tbpacked.cpp, src/toolbox2/tbsound.cpp
+
+file addr score status name (closest first):
+
+    src/toolbox2/tbbfile.cpp 0x0044d8b0 0.978 wip TBBFile::FindChunk
+    src/toolbox2/tbsound.cpp 0x0044c950 0.956 wip TBSoundDeviceDirectStream::Play
+    src/toolbox2/tbsound.cpp 0x0044b0b0 0.919 wip TBSoundDeviceDirect::Play
+    src/pinball/pbinit.cpp 0x00426e90 0.878 wip PBInit_BonusCountDown
+    src/pinball/pbinit.cpp 0x00427fd0 0.839 wip PBInit_SetTableMusic
+    src/pinball/pbtblapi.cpp 0x00425a40 0.866 wip PBApi_NewGame

@@ -1,0 +1,27 @@
+PINBALL:0x004149d0 1292 todo 0.000 src/pinball/pbintvault.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x004110a0 737 todo 0.000 src/pinball/pbintprefs.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0040e490 364 todo 0.000 src/pinball/pbintmain.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0040c790 253 todo 0.000 src/pinball/pbinthigh.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0040bee0 225 todo 0.000 src/pinball/pbinthigh.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00410500 219 todo 0.000 src/pinball/pbintprefs.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0040d4e0 10 todo 0.000 src/pinball/pbinthint.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0040a279 3 todo 0.000 src/pinball/pbintentry.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0040a89d 3 todo 0.000 src/pinball/pbintentry.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0040b169 3 todo 0.000 src/pinball/pbintentry.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0040bfc1 3 todo 0.000 src/pinball/pbinthigh.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0040c88d 3 todo 0.000 src/pinball/pbinthigh.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0040f835 3 todo 0.000 src/pinball/pbintnewgame.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00410d0a 2 todo 0.000 src/pinball/pbintprefs.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0042bfce 2 todo 0.000 src/pinball/pbinetscore.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00408600 1620 equiv 0.990 src/pinball/pbintcred.cpp ?CreditsScroll@@YIIPAUTBItem@@I@Z
+PINBALL:0x00409d20 1502 wip 0.984 src/pinball/pbintentry.cpp ?GenericProc@@YGJPAUHWND__@@IIJ@Z
+PINBALL:0x00411390 1396 wip 0.955 src/pinball/pbintprefsadv.cpp ?PrefsAdvScreen@@YIXXZ
+PINBALL:0x00430550 1031 wip 0.984 src/pinball/pbwon.cpp ?Exchange@PBWonScores@@QAEHPBD0PAUPBWonTable@@1@Z
+PINBALL:0x0042a680 1016 wip 0.982 src/pinball/pbinetscore.cpp ?PBInet_NewAccountDialog@@YIHPADH0H0H@Z
+PINBALL:0x00411b90 996 wip 0.888 src/pinball/pbintprefsadv.cpp ?IntroAnim2@@YIXXZ
+PINBALL:0x0042b300 513 wip 0.980 src/pinball/pbinetscore.cpp ?PBPlunger_Update@@YIX_N@Z
+PINBALL:0x0040bb10 475 wip 0.989 src/pinball/pbinthigh.cpp ?UpdateScoreMarquee@@YIXXZ
+PINBALL:0x0040e2b0 470 wip 0.989 src/pinball/pbintmain.cpp ?UpdateMainMarquee@@YIXXZ
+PINBALL:0x0040a630 326 wip 0.923 src/pinball/pbintentry.cpp ?GenericButtonClick@@YIIPAUTBItem@@I@Z
+PINBALL:0x0040de10 320 wip 0.894 src/pinball/pbintmain.cpp ?MainMenuProc@@YGHPAUHWND__@@HHH@Z
+PINBALL:0x00412550 232 wip 0.952 src/pinball/pbintvault.cpp ?DetectBitDepth@@YIXXZ

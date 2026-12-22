@@ -1,0 +1,11 @@
+PINBALL:0x00408600 1620 equiv 0.990 src/pinball/pbintcred.cpp CreditsScroll
+PINBALL:0x00409d20 1369 wip 0.984 src/pinball/pbintentry.cpp GenericProc
+PINBALL:0x00411390 1344 wip 0.979 src/pinball/pbintprefsadv.cpp PrefsAdvScreen
+PINBALL:0x00430550 1033 wip 0.984 src/pinball/pbwon.cpp PBWonScores::Exchange
+PINBALL:0x0042a680 1008 wip 0.982 src/pinball/pbinetscore.cpp PBInet_NewAccountDialog
+PINBALL:0x00411b90 924 wip 0.888 src/pinball/pbintprefsadv.cpp IntroAnim2
+PINBALL:0x0042b300 511 wip 0.980 src/pinball/pbinetscore.cpp PBPlunger_Update
+PINBALL:0x0040bb10 473 wip 0.989 src/pinball/pbinthigh.cpp UpdateScoreMarquee
+PINBALL:0x0040e2b0 468 wip 0.989 src/pinball/pbintmain.cpp UpdateMainMarquee
+PINBALL:0x0040a630 321 wip 0.923 src/pinball/pbintentry.cpp GenericButtonClick
+PINBALL:0x00412550 238 wip 0.952 src/pinball/pbintvault.cpp DetectBitDepth

@@ -1,0 +1,10 @@
+# module:addr size status score file
+PINBALL:0x0044c950 1299 wip 0.957 src/toolbox2/tbsound.cpp
+PINBALL:0x0044c2f0 1245 wip 0.964 src/toolbox2/tbsound.cpp
+PINBALL:0x0044dba0 1152 equiv 0.99 src/toolbox2/tbavi.cpp
+PINBALL:0x0044f780 1075 wip 0.993 src/toolbox2/tbedit.cpp
+PINBALL:0x0044ee10 1067 wip 0.909 src/toolbox2/tbbmpread.cpp
+PINBALL:0x0044e7f0 980 wip 0.904 src/toolbox2/tbbmpread.cpp
+PINBALL:0x00451220 910 wip 0.989 src/toolbox2/tbscroll.cpp
+PINBALL:0x0044d8b0 703 wip 0.87 src/toolbox2/tbbfile.cpp
+PINBALL:0x00451fe0 622 equiv 0.99 src/toolbox2/tblistbox.cpp

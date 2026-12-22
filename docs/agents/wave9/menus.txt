@@ -1,0 +1,13 @@
+PINBALL:0x00408600 1620 equiv 0.990 src/pinball/pbintcred.cpp 
+PINBALL:0x00409d20 1502 wip 0.809 src/pinball/pbintentry.cpp 
+PINBALL:0x00411390 1396 wip 0.898 src/pinball/pbintprefsadv.cpp 
+PINBALL:0x0040f3c0 1287 wip 0.887 src/pinball/pbintnewgame.cpp 
+PINBALL:0x00430550 1031 wip 0.863 src/pinball/pbwon.cpp 
+PINBALL:0x0042a680 1016 wip 0.860 src/pinball/pbinetscore.cpp 
+PINBALL:0x00411b90 996 wip 0.490 src/pinball/pbintprefsadv.cpp 
+PINBALL:0x0042b300 513 wip 0.980 src/pinball/pbinetscore.cpp 
+PINBALL:0x0040bb10 475 wip 0.989 src/pinball/pbinthigh.cpp 
+PINBALL:0x0040e2b0 470 wip 0.989 src/pinball/pbintmain.cpp 
+PINBALL:0x0040a630 326 wip 0.923 src/pinball/pbintentry.cpp 
+PINBALL:0x0040de10 320 wip 0.894 src/pinball/pbintmain.cpp 
+PINBALL:0x00412550 234 wip 0.918 src/pinball/pbintvault.cpp 

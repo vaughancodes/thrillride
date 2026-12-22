@@ -1,0 +1,23 @@
+PINBALL:0x00440670 1514 todo 0.000 src/toolbox/tbpushbtn.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0043aeb0 1262 todo 0.000 src/toolbox/tbeditbtn.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0043aa30 1140 todo 0.000 src/toolbox/tbeditbtn.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00440c70 637 todo 0.000 src/toolbox/tbpushbtn.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00439630 339 todo 0.000 src/toolbox/tbwinbuf.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0043b660 307 todo 0.000 src/toolbox/tbeditbtn.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0043d220 11 todo 0.000 src/toolbox/tbeditbtn.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00440c60 11 todo 0.000 src/toolbox/tbpushbtn.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00438059 3 todo 0.000 src/toolbox/tbmsg.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00440440 3 todo 0.000 src/toolbox/tbbutton.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00437fd6 2 todo 0.000 src/toolbox/tbmsg.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0043c9c0 891 wip 0.967 src/toolbox/tbeditbtn.cpp ?Select@TBIEditButton@@QAEX_N@Z
+PINBALL:0x0043fb90 614 wip 0.995 src/toolbox/tbbutton.cpp ??0TBIButton@@QAE@PAVTBInterface@@HPAVTBFile@@@Z
+PINBALL:0x0043a0d0 543 wip 0.944 src/toolbox/tbpalette.cpp ?AddSystemColors@TBPalette@@QAEXXZ
+PINBALL:0x0043f7a0 493 wip 0.661 src/toolbox/tbbutton.cpp ?TBButtonNextTab@@YIIII@Z
+PINBALL:0x0043f9b0 473 equiv 0.990 src/toolbox/tbbutton.cpp ?TBButtonNearest@@YIIIHHI@Z
+PINBALL:0x004422e0 418 wip 0.866 src/toolbox/tbdirty.cpp ?AddLine@TBDirty@@QAEXPAH0@Z
+PINBALL:0x00440180 389 wip 0.960 src/toolbox/tbbutton.cpp ?TBButtonRedrawRect@@YIXIPAVTBRect@@I@Z
+PINBALL:0x00440500 248 wip 0.889 src/toolbox/tbbutton.cpp ??0TBIPushButton@@QAE@PAVTBInterface@@HPAVTBFile@@@Z
+PINBALL:0x00432450 239 wip 0.956 src/toolbox/tbfile.cpp ?Hash@TBVolume@@QAEHPBD@Z
+PINBALL:0x00433010 178 wip 0.952 src/toolbox/tbfile.cpp ?FindFile@TBFile@@SIPADPBD@Z
+PINBALL:0x00437440 152 wip 0.957 src/toolbox/tbmsg.cpp ?Get@TBStrings@@SIPADI@Z
+PINBALL:0x0043a070 84 equiv 0.990 src/toolbox/tbpalette.cpp ??8TBPalette@@QAE_NABV0@@Z

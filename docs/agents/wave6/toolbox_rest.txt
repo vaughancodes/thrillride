@@ -1,0 +1,27 @@
+# module:addr size status score file   (largest first)
+PINBALL:0x0043f360 900 wip 0.185 src/toolbox/tbbutton.cpp
+PINBALL:0x00441f70 862 wip 0.847 src/toolbox/tbdirty.cpp
+PINBALL:0x0043e860 670 wip 0.761 src/toolbox/tbtextctl.cpp
+PINBALL:0x0043fb90 614 wip 0.995 src/toolbox/tbbutton.cpp
+PINBALL:0x004383c0 574 wip 0.93 src/toolbox/tbrect.cpp
+PINBALL:0x00439400 533 equiv 0.99 src/toolbox/tbwinbuf.cpp
+PINBALL:0x004398f0 529 wip 0.978 src/toolbox/tbwinbuf.cpp
+PINBALL:0x0043a0d0 523 wip 0.677 src/toolbox/tbpalette.cpp
+PINBALL:0x0043f7a0 486 wip 0.596 src/toolbox/tbbutton.cpp
+PINBALL:0x0043f9b0 469 wip 0.896 src/toolbox/tbbutton.cpp
+PINBALL:0x00441850 440 equiv 0.99 src/toolbox/tbreg.cpp
+PINBALL:0x004422e0 418 wip 0.831 src/toolbox/tbdirty.cpp
+PINBALL:0x00440180 389 wip 0.946 src/toolbox/tbbutton.cpp
+PINBALL:0x0043ffb0 328 equiv 0.99 src/toolbox/tbbutton.cpp
+PINBALL:0x00442490 302 wip 0.938 src/toolbox/tbdirty.cpp
+PINBALL:0x00440500 284 wip 0.734 src/toolbox/tbbutton.cpp
+PINBALL:0x00433790 283 wip 0.975 src/toolbox/tbbitmap.cpp
+PINBALL:0x004392c0 233 wip 0.963 src/toolbox/tbwinbuf.cpp
+PINBALL:0x00432450 232 wip 0.88 src/toolbox/tbfile.cpp
+PINBALL:0x004376e0 220 wip 0.963 src/toolbox/tbmsg.cpp
+PINBALL:0x00441ea0 197 wip 0.948 src/toolbox/tbdirty.cpp
+PINBALL:0x00433010 178 wip 0.952 src/toolbox/tbfile.cpp
+PINBALL:0x00437440 147 wip 0.901 src/toolbox/tbmsg.cpp
+PINBALL:0x0043a070 82 wip 0.829 src/toolbox/tbpalette.cpp
+PINBALL:0x004388d0 75 equiv 0.99 src/toolbox/tbrect.cpp
+PINBALL:0x00439820 42 wip 0.857 src/toolbox/tbwinbuf.cpp

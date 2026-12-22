@@ -1,0 +1,7 @@
+src/tbl6a/crt.cpp
+src/tbl6a/tbl6a.cpp
+src/tbl6b/crt.cpp
+src/tbl6b/tbl6b.cpp
+src/tbl6main/crt.cpp
+src/tbl6main/part1.cpp
+src/tbl6main/part2.cpp

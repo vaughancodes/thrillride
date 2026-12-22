@@ -1,0 +1,22 @@
+# module:addr size status score file   (largest first)
+PINBALL:0x00434100 2528 wip 0.43 src/toolbox/tbwindow.cpp
+PINBALL:0x0043d420 2461 wip 0.741 src/toolbox/tbeditbtn.cpp
+PINBALL:0x00431af0 1132 wip 0.558 src/toolbox/tbanim.cpp
+PINBALL:0x00436200 1072 wip 0.756 src/toolbox/tbfont.cpp
+PINBALL:0x0043c9c0 910 wip 0.886 src/toolbox/tbeditbtn.cpp
+PINBALL:0x0043c660 854 wip 0.976 src/toolbox/tbeditbtn.cpp
+PINBALL:0x00433a50 845 wip 0.435 src/toolbox/tbwindow.cpp
+PINBALL:0x00435d90 802 equiv 0.99 src/toolbox/tbfont.cpp
+PINBALL:0x00437100 637 wip 0.577 src/toolbox/tbtext.cpp
+PINBALL:0x00435500 576 wip 0.662 src/toolbox/tbfont.cpp
+PINBALL:0x00435ae0 546 wip 0.985 src/toolbox/tbfont.cpp
+PINBALL:0x00433d90 546 wip 0.89 src/toolbox/tbwindow.cpp
+PINBALL:0x00435310 517 wip 0.688 src/toolbox/tbfont.cpp
+PINBALL:0x004367b0 420 wip 0.76 src/toolbox/tbfont.cpp
+PINBALL:0x00436b00 396 wip 0.805 src/toolbox/tbfont.cpp
+PINBALL:0x00436980 368 wip 0.814 src/toolbox/tbfont.cpp
+PINBALL:0x0043d0e0 301 wip 0.947 src/toolbox/tbeditbtn.cpp
+PINBALL:0x00431830 301 wip 0.96 src/toolbox/tbanim.cpp
+PINBALL:0x00435930 251 wip 0.905 src/toolbox/tbfont.cpp
+PINBALL:0x00435830 244 wip 0.848 src/toolbox/tbfont.cpp
+PINBALL:0x00436120 142 wip 0.846 src/toolbox/tbfont.cpp

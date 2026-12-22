@@ -1,0 +1,9 @@
+TBL6MAIN:0x10003620 1354 wip 0.911 src/tbl6main/part1.cpp MysteryAward
+TBL6MAIN:0x1000b6c0 944 wip 0.996 src/tbl6main/part2.cpp Fn1000b6c0
+TBL6A:0x10002240 852 wip 0.996 src/tbl6a/tbl6a.cpp UpdateLamps
+TBL6MAIN:0x1000c8f0 698 wip 0.940 src/tbl6main/part2.cpp Fn1000c8f0
+TBL6MAIN:0x1000cbe0 613 wip 0.944 src/tbl6main/part2.cpp Fn1000cbe0
+TBL6MAIN:0x10004ac0 520 wip 0.928 src/tbl6main/part1.cpp Fn10004ac0
+TBL6A:0x10001770 363 wip 0.984 src/tbl6a/tbl6a.cpp Car::Advance
+TBL6MAIN:0x10007cd0 349 wip 0.969 src/tbl6main/part2.cpp Fn10007cd0
+TBL6A:0x10001a10 335 equiv 0.990 src/tbl6a/tbl6a.cpp Car::Blocked

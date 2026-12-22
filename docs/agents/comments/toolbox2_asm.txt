@@ -1,0 +1,7 @@
+src/toolbox2/asm_adpcm.cpp
+src/toolbox2/asm_blend16.cpp
+src/toolbox2/asm_blend16b.cpp
+src/toolbox2/asm_blend8.cpp
+src/toolbox2/asm_blit1.cpp
+src/toolbox2/asm_blit2.cpp
+src/toolbox2/asm_rowflip.cpp

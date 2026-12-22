@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thrillride cheat codes</title>
+<meta name="claude:search" content="Every cheat code in a 2000 Windows pinball game, checked against its decompiled source. A scoreboard-styled page with the codes in large lettering, grouped by table, each with what it does and whether players' lists include it. Also called a cheat sheet or secrets list.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f3ef,#140b0d);--card:light-dark(#ffffff,#1f1316);--ink:light-dark(#1a1214,#f4ecec);--soft:light-dark(#6b5d60,#b9a8ab);
+--line:light-dark(#e6dedb,#3a2a2e);--cherry:light-dark(#b3122e,#7d0c20);--lemon:#ffd23f;--sure:#0aac23;--likely:#2a7de1;--vague:#fbb315}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.code{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+a{color:inherit}
+header{background:var(--cherry);color:#fff;padding:22px 0 30px;
+ background-image:radial-gradient(circle at 85% 10%,rgba(255,255,255,.16) 0 120px,transparent 121px),radial-gradient(circle at 92% 70%,rgba(255,210,63,.22) 0 46px,transparent 47px)}
+header .top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+header h1{font-size:clamp(30px,6vw,48px)}
+header .back{font-size:14px;opacity:.9}
+.board{margin-top:22px;background:#120607;border-radius:18px;padding:18px 20px 20px;border:3px solid #d7dbe1;
+ box-shadow:inset 0 0 0 3px #6d7580,0 10px 30px rgba(0,0,0,.35);color:#ffcf9e}
+.board .dmd{font-family:Bungee,Impact,sans-serif;color:#ff8a1f;font-size:clamp(40px,10vw,92px);line-height:1.05;text-shadow:0 0 18px rgba(255,138,31,.55);
+ background-image:radial-gradient(rgba(0,0,0,.55) 30%,transparent 31%);background-size:5px 5px;-webkit-background-clip:text}
+.board p{margin:8px 0 0;max-width:68ch}
+.keys{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+kbd{font:700 15px Inter,sans-serif;background:#2a1418;border:2px solid #6d7580;border-bottom-width:4px;border-radius:8px;padding:4px 10px;color:#fff}
+.keys span{color:#ffcf9e}
+main section{padding:30px 0 6px}
+h2{font-size:22px;margin-bottom:6px}
+.note{color:var(--soft);font-size:14px;margin:0 0 14px;max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.c .code{font-size:22px;color:var(--cherry);overflow-wrap:anywhere}
+:root[data-theme=dark] .c .code{color:#ff6b81}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .c .code{color:#ff6b81}}
+.c p{margin:6px 0 8px;font-size:15px}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.both{background:var(--sure);color:#fff}.decomp{background:var(--cherry);color:#fff}
+.warn{border-color:var(--cherry);border-width:2px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;color:var(--soft);margin-bottom:14px}
+footer{color:var(--soft);font-size:13px;padding:30px 0 40px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <div class="top"><h1>Cheat codes</h1><a class="back" href="index.html">← Decomp progress</a></div>
+ <div class="board">
+  <div class="dmd" id="count">38 codes</div>
+  <p>Every code the game checks for, from the decompiled source, with effect names from the players&#39; list where it has them. In the files each code is stored with a junk character after every letter so it doesn't show in a hex dump; the game compares every other character.</p>
+  <div class="keys"><span>Pause, then type</span><kbd>!</kbd><span>and the code, then</span><kbd>Enter</kbd><span>· case doesn't matter</span></div>
+ </div>
+</div></header>
+
+<main class="wrap">
+ <div class="legend" style="margin-top:22px"><span><span class="tag both">Fan list + code</span> on the players&#39; list and confirmed in the code</span><span><span class="tag decomp">Only in the code</span> missing from the players&#39; list</span></div>
+ <div id="groups"></div>
+</main>
+
+<footer class="wrap">Effect names follow the players&#39; cheat list; each code was checked against its handler in the decompiled table code. The players&#39; list leaves out NIGHTOWL and the three ASSERT developer codes, and doesn&#39;t say that IMABOZO also works on both sub-tables.</footer>
+
+<script>
+{
+const G = [
+ {t:"Any table", n:"Built into the game itself, checked before the table's own codes.", c:[
+  ["GO","Autoplay: the game works the flippers for you. Press a flipper key to stop.","both"],
+  ["ASSERT1","Developer test: shows the game's error dialogs. The second one is fatal and closes the game.","decomp",1],
+  ["ASSERT2","Developer test: the same with the release-build error text. Closes the game.","decomp",1],
+  ["ASSERT3","Developer test: a general assert failure. Closes the game.","decomp",1]]},
+ {t:"Thrillride main table", n:"Most of these show a confirmation only if the player's show-cheats setting is on, but they work either way. Ride and table codes do nothing while another ride or mode is running.", c:[
+  ["SPILLS","Thrill Ride event.","both"],
+  ["AFTERDARK","Nighttime Fantasy event.","both"],
+  ["FWERK","Fireworks during the Nighttime Fantasy event (only while it is running).","both"],
+  ["OXENFREE","Hide And Seek event.","both"],
+  ["MOO","The cow appears during the next Hide And Seek event.","both"],
+  ["EDISON","Lights Out event (lights every letter of its bank).","both"],
+  ["GOTMILK","Chocolate-milk waterfall on the main table, with its own sound.","both"],
+  ["OPENSESAME","Opens the Thrill-Zone gate.","both"],
+  ["TONY","Great Bear ride.","both"],
+  ["ZEROG","Lightning Racer ride catches some air.","both"],
+  ["SSSSS","SideWinder ride.","both"],
+  ["IMDIZZY","Sooper-Dooper-Looper ride.","both"],
+  ["MOON","Tidal Force ride.","both"],
+  ["SMOOCH","Kissing Tower.","both"],
+  ["NGRIND","Bumper Cars (puts the ball at the ride's start).","both"],
+  ["FLYWITHME","Flying Falcon.","both"],
+  ["IFUBUILDIT","Go to the Lightning Racer virtual coaster table.","both"],
+  ["COOLIT","Go to the Canyon River Rafting table.","both"],
+  ["1942","Midway Frenzy, a 30-second mode.","both"],
+  ["ENJOY","Lights the Fun Zone, if possible.","both"],
+  ["MORE","Lights the extra ball; collect it at the trap that awards it.","both"],
+  ["PLUS1","Advances the bonus multiplier by 1 and shows the new value.","both"],
+  ["HOLDIT","Holds the bonus multiplier.","both"],
+  ["TPLIVES","Extra ball, straight away.","both"],
+  ["GIMME","Random Snack and Gift bonus (the mystery award).","both"],
+  ["PIN","Lights a random Pinwheel light.","both"],
+  ["BENDER","Resets the kickbacks.","both"],
+  ["LOCKRC","Locks a ball for Roller-Coaster Multiball.","both"],
+  ["LOCKLF","Locks a ball for Log-Flume Multiball.","both"],
+  ["NIGHTOWL","Nighttime Fantasy never ends: once it starts (e.g. with AFTERDARK) it stays on for the rest of the game. On its own you only hear the accept cheer.","decomp"],
+  ["IMABOZO","Extended Shoot Again timer for practice: 180 seconds. Works on all three tables.","both"]]},
+ {t:"Canyon River Rafting (sub-table A)", n:"Only while playing this table.", c:[
+  ["TITANIC","All the rocks sink (drops all 15 rock targets).","both"],
+  ["IMABOZO","180-second Shoot Again timer.","both"]]},
+ {t:"Lightning Racer coaster (sub-table B)", n:"Only while playing this table.", c:[
+  ["IMABOZO","180-second Shoot Again timer.","both"]]}
+];
+const L = {both:"Fan list + code", decomp:"Only in the code"};
+const esc = s => s.replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+document.getElementById("groups").innerHTML = G.map(g => `<section><h2>${esc(g.t)}</h2><p class="note">${esc(g.n)}</p><div class="grid">${
+  g.c.map(([code, d, k, w]) => `<div class="c${w ? " warn" : ""}"><div class="code">${esc(code)}</div><p>${esc(d)}</p><span class="tag ${k}">${L[k]}</span></div>`).join("")
+}</div></section>`).join("");
+const n = new Set(G.flatMap(g => g.c.map(c => c[0]))).size;
+document.getElementById("count").textContent = n + " codes";
+addEventListener("claude:export", e => e.detail.setRows("#groups", G.flatMap(g => g.c.map(([code, d, k]) => ({Table: g.t, Code: code, Effect: d, Confidence: L[k]})))));
+}
+</script>
+</body>
+</html>

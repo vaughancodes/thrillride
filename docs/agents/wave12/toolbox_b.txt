@@ -1,0 +1,16 @@
+PINBALL:0x00440670 1514 wip 0.913 src/toolbox/tbpushbtn.cpp TBIPushButton::OnEvent
+PINBALL:0x0043aeb0 1262 wip 0.975 src/toolbox/tbeditbtn.cpp TBIEditButton::Draw
+PINBALL:0x0043aa30 1140 wip 0.971 src/toolbox/tbeditbtn.cpp TBIEditButton::OnEvent
+PINBALL:0x0043c9c0 909 wip 0.973 src/toolbox/tbeditbtn.cpp TBIEditButton::Select
+PINBALL:0x00440c70 637 wip 0.888 src/toolbox/tbpushbtn.cpp TBIPushButton::UpdateFrame
+PINBALL:0x0043fb90 616 wip 0.995 src/toolbox/tbbutton.cpp TBIButton::TBIButton
+PINBALL:0x0043a0d0 529 wip 0.944 src/toolbox/tbpalette.cpp TBPalette::AddSystemColors
+PINBALL:0x0043f7a0 521 wip 0.661 src/toolbox/tbbutton.cpp TBButtonNextTab
+PINBALL:0x0043f9b0 473 equiv 0.990 src/toolbox/tbbutton.cpp TBButtonNearest
+PINBALL:0x004422e0 426 wip 0.866 src/toolbox/tbdirty.cpp TBDirty::AddLine
+PINBALL:0x00440180 390 wip 0.960 src/toolbox/tbbutton.cpp TBButtonRedrawRect
+PINBALL:0x00432450 240 wip 0.956 src/toolbox/tbfile.cpp TBVolume::Hash
+PINBALL:0x00440500 219 wip 0.889 src/toolbox/tbbutton.cpp TBIPushButton::TBIPushButton
+PINBALL:0x00433010 174 wip 0.952 src/toolbox/tbfile.cpp TBFile::FindFile
+PINBALL:0x00437440 151 wip 0.982 src/toolbox/tbmsg.cpp TBStrings::Get
+PINBALL:0x0043a070 84 equiv 0.990 src/toolbox/tbpalette.cpp =??8TBPalette@@QAE_NABV0@@Z

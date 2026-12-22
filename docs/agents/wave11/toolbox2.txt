@@ -1,0 +1,33 @@
+PINBALL:0x0044fda0 2399 todo 0.000 src/toolbox2/tbedit.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x004541f0 1696 todo 0.000 src/toolbox2/tbilistbox.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x004535b0 1688 todo 0.000 src/toolbox2/tblistbox.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00450b60 1037 todo 0.000 src/toolbox2/tbscroll.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00452b90 928 todo 0.000 src/toolbox2/tblistbox.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x004548b0 850 todo 0.000 src/toolbox2/tbilistbox.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x004515c0 480 todo 0.000 src/toolbox2/tbscroll.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00450f80 398 todo 0.000 src/toolbox2/tbscroll.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00454d80 300 todo 0.000 src/toolbox2/tbilistbox.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00455950 30 todo 0.000 src/toolbox2/tbilistbox.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x004515b0 11 todo 0.000 src/toolbox2/tbscroll.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00450f6d 3 todo 0.000 src/toolbox2/tbscroll.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00455915 3 todo 0.000 src/toolbox2/tbilistbox.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00451f9a 2 todo 0.000 src/toolbox2/tbscroll.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00447180 1917 wip 0.623 src/toolbox2/tbspans.cpp ?DrawSpans@TBBuffer@@QAEXPAUTBSpanImage@@HHM@Z
+PINBALL:0x0044c950 1296 wip 0.998 src/toolbox2/tbsound.cpp ?Play@TBSoundDeviceDirectStream@@UAEIIIIHHH@Z
+PINBALL:0x0044dba0 1152 equiv 0.990 src/toolbox2/tbavi.cpp ?Play@TBAvi@@UAE_NPAUHWND__@@PBDHHHHI@Z
+PINBALL:0x0044f780 1075 wip 0.993 src/toolbox2/tbedit.cpp ?TBEditNotify@@YGJPAUHWND__@@IIJ@Z
+PINBALL:0x004564c0 992 wip 0.995 src/toolbox2/tblayout.cpp ?Compute@TBTextLayout@@QAE_NPAVTBTextControl@@_N@Z
+PINBALL:0x0044e7f0 953 wip 0.988 src/toolbox2/tbbmpread.cpp ?ReadFormat2@TBBitmapTable@@QAEXPBDH@Z
+PINBALL:0x00451220 913 equiv 0.990 src/toolbox2/tbscroll.cpp ?HitPart@TBIScrollBar@@QAEHH@Z
+PINBALL:0x0044b0b0 864 wip 0.954 src/toolbox2/tbsound.cpp ?Play@TBSoundDeviceDirect@@UAEIIIIHHH@Z
+PINBALL:0x0044d8b0 700 wip 0.976 src/toolbox2/tbbfile.cpp ?FindChunk@TBBFile@@UAE_NPBDH@Z
+PINBALL:0x0044e420 597 wip 0.959 src/toolbox2/tbbmpread.cpp ?ReadFormat1@TBBitmapTable@@QAEXPBDH@Z
+PINBALL:0x0044f350 451 equiv 0.990 src/toolbox2/tbedit.cpp ?Create@TBIWinEditButton@@QAEXXZ
+PINBALL:0x00457f30 431 equiv 0.990 src/toolbox2/tbpacked.cpp ?ReadPacked@TBFile@@QAEIPAPAXI_N@Z
+PINBALL:0x004568b0 405 wip 0.986 src/toolbox2/tbrelpath.cpp ?TBRelativePath@@YIPADPBD0@Z
+PINBALL:0x00456280 400 wip 0.969 src/toolbox2/tbbmptext.cpp ?DrawString@TBBitmapTextControl@@UAEXPBDHHI@Z
+PINBALL:0x0044b410 356 wip 0.980 src/toolbox2/tbsound.cpp ?Stop@TBSoundDeviceDirect@@UAEXI@Z
+PINBALL:0x0044ed20 229 wip 0.990 src/toolbox2/tbbmpread.cpp ?TBReadRawBitmap@@YIHPAVTBFile@@PAUTBBitmap@@H@Z
+PINBALL:0x0044d400 201 wip 0.927 src/toolbox2/tbatom.cpp ?TBAtomLoad@@YIHHPAVTBFile@@PBD@Z
+PINBALL:0x00451110 194 equiv 0.990 src/toolbox2/tbscroll.cpp ?Save@TBIScrollBar@@UAE_NPAVTBBFile@@@Z
+PINBALL:0x00452460 184 wip 0.569 src/toolbox2/tbarray2.cpp ?Clear@?$TBArray@UTBListString@@@@QAEXXZ

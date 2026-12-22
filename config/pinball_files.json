@@ -1,0 +1,149 @@
+[
+ {
+  "file": "pb3d.cpp",
+  "start": "0x401000",
+  "end": "0x404830",
+  "funcs": 45,
+  "bytes": 13616
+ },
+ {
+  "file": "pbflip.cpp",
+  "start": "0x404830",
+  "end": "0x4068e0",
+  "funcs": 24,
+  "bytes": 8186
+ },
+ {
+  "file": "pbgrid.cpp",
+  "start": "0x4068e0",
+  "end": "0x407e20",
+  "funcs": 13,
+  "bytes": 5328
+ },
+ {
+  "file": "pbphys.cpp",
+  "start": "0x407e20",
+  "end": "0x408d50",
+  "funcs": 14,
+  "bytes": 1823
+ },
+ {
+  "file": "pbintcred.cpp",
+  "start": "0x408d50",
+  "end": "0x4090f0",
+  "funcs": 2,
+  "bytes": 640
+ },
+ {
+  "file": "pbintentry.cpp",
+  "start": "0x4090f0",
+  "end": "0x40b590",
+  "funcs": 28,
+  "bytes": 7452
+ },
+ {
+  "file": "pbinthigh.cpp",
+  "start": "0x40b590",
+  "end": "0x40c950",
+  "funcs": 6,
+  "bytes": 4334
+ },
+ {
+  "file": "pbinthint.cpp",
+  "start": "0x40c950",
+  "end": "0x40d4f0",
+  "funcs": 4,
+  "bytes": 2929
+ },
+ {
+  "file": "pbintmain.cpp",
+  "start": "0x40d4f0",
+  "end": "0x40e750",
+  "funcs": 6,
+  "bytes": 4227
+ },
+ {
+  "file": "pbintnewgame.cpp",
+  "start": "0x40e750",
+  "end": "0x40fc60",
+  "funcs": 9,
+  "bytes": 4868
+ },
+ {
+  "file": "pbintprefs.cpp",
+  "start": "0x40fc60",
+  "end": "0x411390",
+  "funcs": 8,
+  "bytes": 4682
+ },
+ {
+  "file": "pbintprefsadv.cpp",
+  "start": "0x411390",
+  "end": "0x412070",
+  "funcs": 3,
+  "bytes": 2962
+ },
+ {
+  "file": "pbintvault.cpp",
+  "start": "0x412070",
+  "end": "0x415190",
+  "funcs": 36,
+  "bytes": 10831
+ },
+ {
+  "file": "pbanim.cpp",
+  "start": "0x415190",
+  "end": "0x415c10",
+  "funcs": 21,
+  "bytes": 2150
+ },
+ {
+  "file": "pbdraw.cpp",
+  "start": "0x415c10",
+  "end": "0x426420",
+  "funcs": 309,
+  "bytes": 47203
+ },
+ {
+  "file": "pbgame.cpp",
+  "start": "0x426420",
+  "end": "0x426720",
+  "funcs": 5,
+  "bytes": 733
+ },
+ {
+  "file": "pbinit.cpp",
+  "start": "0x426720",
+  "end": "0x428a20",
+  "funcs": 30,
+  "bytes": 8706
+ },
+ {
+  "file": "pbtimer.cpp",
+  "start": "0x428a20",
+  "end": "0x42a0b0",
+  "funcs": 29,
+  "bytes": 5345
+ },
+ {
+  "file": "pbinetscore.cpp",
+  "start": "0x42a0b0",
+  "end": "0x42c080",
+  "funcs": 27,
+  "bytes": 6647
+ },
+ {
+  "file": "resopen.cpp",
+  "start": "0x42c080",
+  "end": "0x42c350",
+  "funcs": 7,
+  "bytes": 655
+ },
+ {
+  "file": "crypt.cpp",
+  "start": "0x42c350",
+  "end": "0x4310c0",
+  "funcs": 70,
+  "bytes": 16308
+ }
+]

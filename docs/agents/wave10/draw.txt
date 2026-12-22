@@ -1,0 +1,15 @@
+PINBALL:0x004191e0 1088 wip 0.969 src/pinball/tbbuffer_draw.cpp 
+PINBALL:0x00423980 907 wip 0.960 src/pinball/pbfx.cpp 
+PINBALL:0x0041b7c0 743 wip 0.983 src/pinball/tbbuffer_draw.cpp 
+PINBALL:0x0041a240 697 equiv 0.990 src/pinball/tbbuffer_draw.cpp 
+PINBALL:0x00420d30 631 wip 0.995 src/pinball/pbmessage.cpp 
+PINBALL:0x0042f1e0 484 wip 0.890 src/pinball/pbmap.cpp 
+PINBALL:0x004181e0 471 wip 0.988 src/pinball/pbarle.cpp 
+PINBALL:0x00423d40 377 wip 0.987 src/pinball/pbfx.cpp 
+PINBALL:0x0041b4b0 344 wip 0.901 src/pinball/tbbuffer_draw.cpp 
+PINBALL:0x0041aa90 343 equiv 0.990 src/pinball/tbbuffer.cpp 
+PINBALL:0x0041d6c0 342 equiv 0.990 src/pinball/pbscore.cpp 
+PINBALL:0x0042c8a0 289 wip 0.730 src/pinball/pbblend.cpp 
+PINBALL:0x00422b00 283 wip 0.964 src/pinball/pbfx.cpp 
+PINBALL:0x004211f0 268 equiv 0.990 src/pinball/pbmessage.cpp 
+PINBALL:0x00424260 223 equiv 0.990 src/pinball/pbfx.cpp 

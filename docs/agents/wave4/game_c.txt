@@ -1,0 +1,8 @@
+# module:addr size status score file
+PINBALL:0x0041e150 713 wip 0.872 src/pinball/pbscoreb.cpp
+PINBALL:0x0041a240 697 equiv 0.99 src/pinball/tbbuffer_draw.cpp
+PINBALL:0x00415250 683 wip 0.996 src/pinball/pbanim.cpp
+PINBALL:0x0040a8b0 664 wip 0.967 src/pinball/pbintentry.cpp
+PINBALL:0x00425fc0 659 wip 0.98 src/pinball/pbsave.cpp
+PINBALL:0x00420d30 631 wip 0.99 src/pinball/pbmessage.cpp
+PINBALL:0x0040e040 623 wip 0.987 src/pinball/pbintmain.cpp

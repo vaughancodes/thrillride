@@ -1,0 +1,6 @@
+# module:addr size status score file
+PINBALL:0x0043c660 931 wip 0.856 src/toolbox/tbeditbtn.cpp
+PINBALL:0x0043c9c0 910 wip 0.886 src/toolbox/tbeditbtn.cpp
+PINBALL:0x00435d90 803 wip 0.9 src/toolbox/tbfont.cpp
+PINBALL:0x0043a770 696 wip 0.935 src/toolbox/tbeditbtn.cpp
+PINBALL:0x0043fb90 613 wip 0.851 src/toolbox/tbbutton.cpp

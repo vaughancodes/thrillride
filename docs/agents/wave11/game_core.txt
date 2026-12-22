@@ -1,0 +1,15 @@
+PINBALL:0x0042df30 452 todo 0.000 src/pinball/pbutil.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0042e100 196 todo 0.000 src/pinball/pbutil.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00417fa0 39 todo 0.000 src/pinball/pbobjanim.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00425480 26 todo 0.000 src/pinball/pbtblapi.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00417900 9 todo 0.000 src/pinball/pblight.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00417e41 3 todo 0.000 src/pinball/pblight.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x004294d1 3 todo 0.000 src/pinball/pbtimer.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x0042d635 3 todo 0.000 src/pinball/pbsupt.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00426e90 2336 wip 0.983 src/pinball/pbinit.cpp ?PBInit_BonusCountDown@@YIHXZ
+PINBALL:0x00424fa0 911 wip 0.988 src/pinball/pbtblapi.cpp ?PBRaft_Event@@YIXHPAURaftObj@@@Z
+PINBALL:0x00426cf0 409 equiv 0.990 src/pinball/pbinit.cpp ?PBInit_EndBall@@YIXXZ
+PINBALL:0x00425a40 358 wip 0.950 src/pinball/pbtblapi.cpp ?PBApi_NewGame@@YIXXZ
+PINBALL:0x0042c480 313 wip 0.969 src/supt/crypt.cpp ?CryptRead@@YI_NPAVTBStream@@PAXI_N@Z
+PINBALL:0x004254f0 308 wip 0.989 src/pinball/pbtblapi.cpp ?Center@PBLightIndex@@QAE?AUPBVec3@@XZ
+PINBALL:0x00427fd0 80 wip 0.947 src/pinball/pbinit.cpp ?PBInit_SetTableMusic@@YIX_N@Z

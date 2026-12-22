@@ -1,0 +1,519 @@
+[
+ {
+  "path": "Pinball.exe",
+  "size": 499712,
+  "sha1": "7cc35012774f16af87ad82d182b1523458246dc8",
+  "machine": "0x14c",
+  "timestamp": 960574701,
+  "linker": "6.00",
+  "image_base": 4194304,
+  "entry": 4566268,
+  "dll": false,
+  "code_bytes": 412114,
+  "sections": [
+   {
+    "name": ".text",
+    "va": 4198400,
+    "vsize": 412114,
+    "rawsize": 413696,
+    "exec": true
+   },
+   {
+    "name": ".rdata",
+    "va": 4612096,
+    "vsize": 27862,
+    "rawsize": 28672,
+    "exec": false
+   },
+   {
+    "name": ".data",
+    "va": 4640768,
+    "vsize": 157696,
+    "rawsize": 36864,
+    "exec": false
+   },
+   {
+    "name": ".rsrc",
+    "va": 4800512,
+    "vsize": 14840,
+    "rawsize": 16384,
+    "exec": false
+   }
+  ],
+  "imports": {
+   "KERNEL32.dll": 90,
+   "USER32.dll": 94,
+   "WINMM.dll": 7,
+   "GDI32.dll": 23,
+   "comdlg32.dll": 3,
+   "ADVAPI32.dll": 7,
+   "SHELL32.dll": 1,
+   "DINPUT.dll": 1
+  },
+  "n_exports": 0,
+  "rich": [
+   {
+    "prodid": 12,
+    "build": 7291,
+    "count": 4,
+    "tool": "Utc12 Basic"
+   },
+   {
+    "prodid": 11,
+    "build": 8168,
+    "count": 14,
+    "tool": "Utc12 C++ (VC6)"
+   },
+   {
+    "prodid": 14,
+    "build": 7299,
+    "count": 32,
+    "tool": "Masm 6.14 (VC6 SP)"
+   },
+   {
+    "prodid": 10,
+    "build": 8168,
+    "count": 126,
+    "tool": "Utc12 C (VC6)"
+   },
+   {
+    "prodid": 0,
+    "build": 0,
+    "count": 1,
+    "tool": "prodid 0x0"
+   },
+   {
+    "prodid": 18,
+    "build": 8444,
+    "count": 12,
+    "tool": "Linker 5.12"
+   },
+   {
+    "prodid": 19,
+    "build": 8034,
+    "count": 17,
+    "tool": "Linker 6.12"
+   },
+   {
+    "prodid": 1,
+    "build": 0,
+    "count": 246,
+    "tool": "Import (old)"
+   },
+   {
+    "prodid": 11,
+    "build": 8447,
+    "count": 127,
+    "tool": "Utc12 C++ (VC6)"
+   },
+   {
+    "prodid": 6,
+    "build": 1735,
+    "count": 1,
+    "tool": "CVTRES 5.00"
+   }
+  ]
+ },
+ {
+  "path": "Tbl6A.dll",
+  "size": 53248,
+  "sha1": "afc1c6adc04cd9384de53b2365174a71071184da",
+  "machine": "0x14c",
+  "timestamp": 960574629,
+  "linker": "6.00",
+  "image_base": 268435456,
+  "entry": 268447407,
+  "dll": true,
+  "code_bytes": 28066,
+  "sections": [
+   {
+    "name": ".text",
+    "va": 268439552,
+    "vsize": 28066,
+    "rawsize": 28672,
+    "exec": true
+   },
+   {
+    "name": ".rdata",
+    "va": 268468224,
+    "vsize": 3035,
+    "rawsize": 4096,
+    "exec": false
+   },
+   {
+    "name": ".data",
+    "va": 268472320,
+    "vsize": 7908,
+    "rawsize": 8192,
+    "exec": false
+   },
+   {
+    "name": ".rsrc",
+    "va": 268480512,
+    "vsize": 720,
+    "rawsize": 4096,
+    "exec": false
+   },
+   {
+    "name": ".reloc",
+    "va": 268484608,
+    "vsize": 3722,
+    "rawsize": 4096,
+    "exec": false
+   }
+  ],
+  "imports": {
+   "KERNEL32.dll": 49
+  },
+  "n_exports": 5,
+  "rich": [
+   {
+    "prodid": 11,
+    "build": 8168,
+    "count": 3,
+    "tool": "Utc12 C++ (VC6)"
+   },
+   {
+    "prodid": 10,
+    "build": 8168,
+    "count": 75,
+    "tool": "Utc12 C (VC6)"
+   },
+   {
+    "prodid": 14,
+    "build": 7299,
+    "count": 20,
+    "tool": "Masm 6.14 (VC6 SP)"
+   },
+   {
+    "prodid": 1,
+    "build": 0,
+    "count": 66,
+    "tool": "Import (old)"
+   },
+   {
+    "prodid": 19,
+    "build": 8034,
+    "count": 3,
+    "tool": "Linker 6.12"
+   },
+   {
+    "prodid": 11,
+    "build": 8447,
+    "count": 1,
+    "tool": "Utc12 C++ (VC6)"
+   },
+   {
+    "prodid": 6,
+    "build": 1735,
+    "count": 1,
+    "tool": "CVTRES 5.00"
+   },
+   {
+    "prodid": 4,
+    "build": 8447,
+    "count": 1,
+    "tool": "Linker 6.00"
+   }
+  ]
+ },
+ {
+  "path": "Tbl6B.dll",
+  "size": 45056,
+  "sha1": "34bc2b86d08f73f505f544850c421e10ae0a48bb",
+  "machine": "0x14c",
+  "timestamp": 960574635,
+  "linker": "6.00",
+  "image_base": 268435456,
+  "entry": 268445332,
+  "dll": true,
+  "code_bytes": 24178,
+  "sections": [
+   {
+    "name": ".text",
+    "va": 268439552,
+    "vsize": 24178,
+    "rawsize": 24576,
+    "exec": true
+   },
+   {
+    "name": ".rdata",
+    "va": 268464128,
+    "vsize": 3116,
+    "rawsize": 4096,
+    "exec": false
+   },
+   {
+    "name": ".data",
+    "va": 268468224,
+    "vsize": 21412,
+    "rawsize": 4096,
+    "exec": false
+   },
+   {
+    "name": ".rsrc",
+    "va": 268492800,
+    "vsize": 720,
+    "rawsize": 4096,
+    "exec": false
+   },
+   {
+    "name": ".reloc",
+    "va": 268496896,
+    "vsize": 3690,
+    "rawsize": 4096,
+    "exec": false
+   }
+  ],
+  "imports": {
+   "KERNEL32.dll": 46
+  },
+  "n_exports": 12,
+  "rich": [
+   {
+    "prodid": 11,
+    "build": 8168,
+    "count": 1,
+    "tool": "Utc12 C++ (VC6)"
+   },
+   {
+    "prodid": 10,
+    "build": 8168,
+    "count": 72,
+    "tool": "Utc12 C (VC6)"
+   },
+   {
+    "prodid": 14,
+    "build": 7299,
+    "count": 19,
+    "tool": "Masm 6.14 (VC6 SP)"
+   },
+   {
+    "prodid": 1,
+    "build": 0,
+    "count": 65,
+    "tool": "Import (old)"
+   },
+   {
+    "prodid": 19,
+    "build": 8034,
+    "count": 3,
+    "tool": "Linker 6.12"
+   },
+   {
+    "prodid": 11,
+    "build": 8447,
+    "count": 1,
+    "tool": "Utc12 C++ (VC6)"
+   },
+   {
+    "prodid": 6,
+    "build": 1735,
+    "count": 1,
+    "tool": "CVTRES 5.00"
+   },
+   {
+    "prodid": 4,
+    "build": 8447,
+    "count": 1,
+    "tool": "Linker 6.00"
+   }
+  ]
+ },
+ {
+  "path": "Tbl6Main.dll",
+  "size": 118784,
+  "sha1": "ed03996552bd9ede678a047e615f75a583064d09",
+  "machine": "0x14c",
+  "timestamp": 960574643,
+  "linker": "6.00",
+  "image_base": 268435456,
+  "entry": 268493091,
+  "dll": true,
+  "code_bytes": 79938,
+  "sections": [
+   {
+    "name": ".text",
+    "va": 268439552,
+    "vsize": 79938,
+    "rawsize": 81920,
+    "exec": true
+   },
+   {
+    "name": ".rdata",
+    "va": 268521472,
+    "vsize": 8094,
+    "rawsize": 8192,
+    "exec": false
+   },
+   {
+    "name": ".data",
+    "va": 268529664,
+    "vsize": 12132,
+    "rawsize": 8192,
+    "exec": false
+   },
+   {
+    "name": ".rsrc",
+    "va": 268541952,
+    "vsize": 720,
+    "rawsize": 4096,
+    "exec": false
+   },
+   {
+    "name": ".reloc",
+    "va": 268546048,
+    "vsize": 9500,
+    "rawsize": 12288,
+    "exec": false
+   }
+  ],
+  "imports": {
+   "KERNEL32.dll": 56
+  },
+  "n_exports": 59,
+  "rich": [
+   {
+    "prodid": 11,
+    "build": 8168,
+    "count": 6,
+    "tool": "Utc12 C++ (VC6)"
+   },
+   {
+    "prodid": 10,
+    "build": 8168,
+    "count": 89,
+    "tool": "Utc12 C (VC6)"
+   },
+   {
+    "prodid": 14,
+    "build": 7299,
+    "count": 21,
+    "tool": "Masm 6.14 (VC6 SP)"
+   },
+   {
+    "prodid": 1,
+    "build": 0,
+    "count": 72,
+    "tool": "Import (old)"
+   },
+   {
+    "prodid": 19,
+    "build": 8034,
+    "count": 3,
+    "tool": "Linker 6.12"
+   },
+   {
+    "prodid": 11,
+    "build": 8447,
+    "count": 3,
+    "tool": "Utc12 C++ (VC6)"
+   },
+   {
+    "prodid": 6,
+    "build": 1735,
+    "count": 1,
+    "tool": "CVTRES 5.00"
+   },
+   {
+    "prodid": 4,
+    "build": 8447,
+    "count": 1,
+    "tool": "Linker 6.00"
+   }
+  ]
+ },
+ {
+  "path": "WONDLL.dll",
+  "size": 950272,
+  "sha1": "b22e109f6b17d67ed1d19f955561f5dd5ca7c50e",
+  "machine": "0x14c",
+  "timestamp": 954291795,
+  "linker": "6.00",
+  "image_base": 268435456,
+  "entry": 268948820,
+  "dll": true,
+  "code_bytes": 623178,
+  "sections": [
+   {
+    "name": ".text",
+    "va": 268439552,
+    "vsize": 623178,
+    "rawsize": 626688,
+    "exec": true
+   },
+   {
+    "name": ".rdata",
+    "va": 269066240,
+    "vsize": 171365,
+    "rawsize": 172032,
+    "exec": false
+   },
+   {
+    "name": ".data",
+    "va": 269238272,
+    "vsize": 81396,
+    "rawsize": 73728,
+    "exec": false
+   },
+   {
+    "name": ".reloc",
+    "va": 269320192,
+    "vsize": 71468,
+    "rawsize": 73728,
+    "exec": false
+   }
+  ],
+  "imports": {
+   "WINMM.dll": 3,
+   "KERNEL32.dll": 89,
+   "USER32.dll": 2,
+   "ADVAPI32.dll": 9
+  },
+  "n_exports": 419,
+  "rich": [
+   {
+    "prodid": 12,
+    "build": 7291,
+    "count": 6,
+    "tool": "Utc12 Basic"
+   },
+   {
+    "prodid": 14,
+    "build": 7299,
+    "count": 34,
+    "tool": "Masm 6.14 (VC6 SP)"
+   },
+   {
+    "prodid": 10,
+    "build": 8168,
+    "count": 160,
+    "tool": "Utc12 C (VC6)"
+   },
+   {
+    "prodid": 11,
+    "build": 8168,
+    "count": 95,
+    "tool": "Utc12 C++ (VC6)"
+   },
+   {
+    "prodid": 1,
+    "build": 0,
+    "count": 107,
+    "tool": "Import (old)"
+   },
+   {
+    "prodid": 19,
+    "build": 8034,
+    "count": 9,
+    "tool": "Linker 6.12"
+   },
+   {
+    "prodid": 4,
+    "build": 8168,
+    "count": 1,
+    "tool": "Linker 6.00"
+   }
+  ]
+ }
+]

@@ -1,0 +1,15 @@
+PINBALL:0x0043c9c0 891 wip 0.967 src/toolbox/tbeditbtn.cpp 
+PINBALL:0x0043c660 854 wip 0.991 src/toolbox/tbeditbtn.cpp 
+PINBALL:0x0043fb90 614 wip 0.995 src/toolbox/tbbutton.cpp 
+PINBALL:0x0043a0d0 543 wip 0.944 src/toolbox/tbpalette.cpp 
+PINBALL:0x00439400 533 equiv 0.990 src/toolbox/tbwinbuf.cpp 
+PINBALL:0x0043f7a0 493 wip 0.661 src/toolbox/tbbutton.cpp 
+PINBALL:0x0043f9b0 473 equiv 0.990 src/toolbox/tbbutton.cpp 
+PINBALL:0x004422e0 418 wip 0.866 src/toolbox/tbdirty.cpp 
+PINBALL:0x00440180 389 wip 0.960 src/toolbox/tbbutton.cpp 
+PINBALL:0x00440500 248 wip 0.889 src/toolbox/tbbutton.cpp 
+PINBALL:0x004392c0 233 wip 0.963 src/toolbox/tbwinbuf.cpp 
+PINBALL:0x00432450 232 wip 0.914 src/toolbox/tbfile.cpp 
+PINBALL:0x00433010 178 wip 0.952 src/toolbox/tbfile.cpp 
+PINBALL:0x00437440 147 wip 0.901 src/toolbox/tbmsg.cpp 
+PINBALL:0x0043a070 84 equiv 0.990 src/toolbox/tbpalette.cpp 

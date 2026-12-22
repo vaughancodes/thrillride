@@ -1,0 +1,11 @@
+src/pinball/pbinetscore.cpp
+src/pinball/pbintcred.cpp
+src/pinball/pbintentry.cpp
+src/pinball/pbinthigh.cpp
+src/pinball/pbinthint.cpp
+src/pinball/pbintmain.cpp
+src/pinball/pbintnewgame.cpp
+src/pinball/pbintprefs.cpp
+src/pinball/pbintprefsadv.cpp
+src/pinball/pbintvault.cpp
+src/pinball/pbwon.cpp

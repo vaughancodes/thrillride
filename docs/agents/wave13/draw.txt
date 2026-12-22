@@ -1,0 +1,12 @@
+PINBALL:0x004191e0 1062 wip 0.969 src/pinball/tbbuffer_draw.cpp TBBuffer::DrawBitmap
+PINBALL:0x0041b7c0 747 wip 0.996 src/pinball/tbbuffer_draw.cpp TBBlit16ZT
+PINBALL:0x0041a240 697 equiv 0.990 src/pinball/tbbuffer_draw.cpp TBBuffer::FillRect
+PINBALL:0x00420d30 631 wip 0.995 src/pinball/pbmessage.cpp ModeMessage::ModeMessage
+PINBALL:0x0042f1e0 494 wip 0.904 src/pinball/pbmap.cpp PBMap::DrawCircle
+PINBALL:0x004181e0 471 wip 0.988 src/pinball/pbarle.cpp PBArle_Draw
+PINBALL:0x00423d40 377 wip 0.987 src/pinball/pbfx.cpp SlideEffect::Step
+PINBALL:0x0041aa90 343 wip 0.992 src/pinball/tbbuffer.cpp =?SetClipRect@TBBuffer@@QAEXPAVTBRect@@@Z
+PINBALL:0x0041d6c0 342 equiv 0.990 src/pinball/pbscore.cpp ScoreBoardContainer::AddMessage
+PINBALL:0x0041b4b0 334 wip 0.954 src/pinball/tbbuffer_draw.cpp TBClipSpans
+PINBALL:0x00422b00 280 wip 0.964 src/pinball/pbfx.cpp GlowEffect::Update
+PINBALL:0x00424260 223 equiv 0.990 src/pinball/pbfx.cpp EffectSequence::~EffectSequence

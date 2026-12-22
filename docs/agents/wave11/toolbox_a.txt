@@ -1,0 +1,13 @@
+PINBALL:0x0043e400 540 todo 0.000 src/toolbox/tbtextctl.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00431f3d 3 todo 0.000 src/toolbox/tbanim.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00434aa5 3 todo 0.000 src/toolbox/tbwindow.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00435219 3 todo 0.000 src/toolbox/tbwindow.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00435a19 3 todo 0.000 src/toolbox/tbfont.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x004352d6 2 todo 0.000 src/toolbox/tbwindow.cpp (NEW: never decompiled; put it in this file in address order, or a new file if it clearly belongs to another unit)
+PINBALL:0x00434100 2536 wip 0.945 src/toolbox/tbwindow.cpp ?TBParentWndProc@@YGJPAUHWND__@@IIJ@Z
+PINBALL:0x00431af0 1132 wip 0.972 src/toolbox/tbanim.cpp ?DrawFrame@TBAnim@@QAEXPAUTBAnimFrame@@HHI@Z
+PINBALL:0x00436200 1065 wip 0.982 src/toolbox/tbfont.cpp ?DrawString@TBFont@@QAEXPAVTBBuffer@@PBEHHH@Z
+PINBALL:0x00433a50 830 wip 0.993 src/toolbox/tbwindow.cpp ?CreateParent@TBWindow@@SIPAUHWND__@@PBDP6GJPAU2@IIJ@ZKHHHH@Z
+PINBALL:0x004367b0 456 wip 0.890 src/toolbox/tbfont.cpp ?TBBlitGlyphAA8@@YIXPAEHHH0HHEPAVTBPalette@@@Z
+PINBALL:0x00436980 381 equiv 0.990 src/toolbox/tbfont.cpp ?TBBlitGlyphAA555@@YIXPAGHHHPAEHHI@Z
+PINBALL:0x00435830 244 wip 0.848 src/toolbox/tbfont.cpp ?TBMakeDialogTemplate@@YIPAUDLGTEMPLATE@@PBDKHHHH@Z

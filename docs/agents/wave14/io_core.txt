@@ -1,0 +1,14 @@
+PINBALL:0x00457f30 431 wip 0.988 src/toolbox2/tbpacked.cpp TBFile::ReadPacked
+PINBALL:0x0044d8b0 685 wip 0.978 src/toolbox2/tbbfile.cpp TBBFile::FindChunk
+PINBALL:0x0042c480 319 wip 0.965 src/supt/crypt.cpp CryptRead
+PINBALL:0x004254f0 308 wip 0.961 src/pinball/pbtblapi.cpp PBLightIndex::Center
+PINBALL:0x0044c950 1296 wip 0.954 src/toolbox2/tbsound.cpp TBSoundDeviceDirectStream::Play
+PINBALL:0x0044ed20 228 wip 0.943 src/toolbox2/tbbmpread.cpp TBReadRawBitmap
+PINBALL:0x0044e420 592 wip 0.925 src/toolbox2/tbbmpread.cpp TBBitmapTable::ReadFormat1
+PINBALL:0x00424fa0 913 wip 0.922 src/pinball/pbtblapi.cpp PBRaft_Event
+PINBALL:0x0044b0b0 851 wip 0.919 src/toolbox2/tbsound.cpp TBSoundDeviceDirect::Play
+PINBALL:0x00426e90 2307 wip 0.876 src/pinball/pbinit.cpp PBInit_BonusCountDown
+PINBALL:0x00426cf0 409 equiv 0.851 src/pinball/pbinit.cpp PBInit_EndBall
+PINBALL:0x00427fd0 79 wip 0.839 src/pinball/pbinit.cpp PBInit_SetTableMusic
+PINBALL:0x00425a40 358 wip 0.832 src/pinball/pbtblapi.cpp PBApi_NewGame
+PINBALL:0x00447180 1947 wip 0.566 src/toolbox2/tbspans.cpp TBBuffer::DrawSpans

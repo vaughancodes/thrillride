@@ -1,0 +1,6 @@
+PINBALL:0x00431af0 1101 wip 0.961 src/toolbox/tbanim.cpp TBAnim::DrawFrame
+PINBALL:0x00436980 381 equiv 0.953 src/toolbox/tbfont.cpp TBBlitGlyphAA555
+PINBALL:0x00436200 1066 wip 0.948 src/toolbox/tbfont.cpp TBFont::DrawString
+PINBALL:0x00434100 1871 wip 0.923 src/toolbox/tbwindow.cpp TBParentWndProc
+PINBALL:0x00435830 244 wip 0.853 src/toolbox/tbfont.cpp TBMakeDialogTemplate
+PINBALL:0x0043e400 540 wip 0.834 src/toolbox/tbtextctl.cpp TBFontTextControl::DrawString

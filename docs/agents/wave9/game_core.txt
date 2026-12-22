@@ -1,0 +1,14 @@
+PINBALL:0x00426e90 2336 wip 0.969 src/pinball/pbinit.cpp 
+PINBALL:0x00424fa0 913 wip 0.953 src/pinball/pbtblapi.cpp 
+PINBALL:0x0042e700 902 equiv 0.990 src/pinball/pbutil.cpp 
+PINBALL:0x00415250 683 wip 0.996 src/pinball/pbanim.cpp 
+PINBALL:0x00425fc0 659 equiv 0.990 src/pinball/pbsave.cpp 
+PINBALL:0x00426cf0 409 equiv 0.990 src/pinball/pbinit.cpp 
+PINBALL:0x00425a40 358 wip 0.950 src/pinball/pbtblapi.cpp 
+PINBALL:0x0042c480 313 wip 0.969 src/supt/crypt.cpp 
+PINBALL:0x004254f0 312 wip 0.935 src/pinball/pbtblapi.cpp 
+PINBALL:0x0042ca50 306 equiv 0.990 src/pinball/pbsupt.cpp 
+PINBALL:0x0042c350 284 wip 0.956 src/supt/crypt.cpp 
+PINBALL:0x0042e390 281 wip 0.989 src/pinball/pbutil.cpp 
+PINBALL:0x0042e590 280 wip 0.835 src/pinball/pbutil.cpp 
+PINBALL:0x00427fd0 81 wip 0.947 src/pinball/pbinit.cpp 

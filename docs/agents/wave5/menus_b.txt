@@ -1,0 +1,25 @@
+# module:addr size status score file   (largest first)
+PINBALL:0x00412ed0 1658 wip 0.998 src/pinball/pbintvault.cpp
+PINBALL:0x0040e750 1613 wip 0.812 src/pinball/pbintnewgame.cpp
+PINBALL:0x00409d20 1526 wip 0.795 src/pinball/pbintentry.cpp
+PINBALL:0x0040c010 1458 wip 0.65 src/pinball/pbinthigh.cpp
+PINBALL:0x0040b590 1402 wip 0.678 src/pinball/pbinthigh.cpp
+PINBALL:0x00411390 1395 wip 0.671 src/pinball/pbintprefsadv.cpp
+PINBALL:0x0040f3c0 1287 wip 0.865 src/pinball/pbintnewgame.cpp
+PINBALL:0x0040edf0 1265 wip 0.69 src/pinball/pbintnewgame.cpp
+PINBALL:0x00412070 1253 wip 0.783 src/pinball/pbintvault.cpp
+PINBALL:0x00411b90 996 wip 0.428 src/pinball/pbintprefsadv.cpp
+PINBALL:0x004118d0 694 wip 0.709 src/pinball/pbintprefsadv.cpp
+PINBALL:0x0040a8b0 664 wip 0.967 src/pinball/pbintentry.cpp
+PINBALL:0x004099d0 512 wip 0.946 src/pinball/pbintentry.cpp
+PINBALL:0x004146a0 493 wip 0.974 src/pinball/pbintvault.cpp
+PINBALL:0x0040bcf0 487 wip 0.829 src/pinball/pbinthigh.cpp
+PINBALL:0x0040bb10 473 wip 0.977 src/pinball/pbinthigh.cpp
+PINBALL:0x0040c5d0 433 wip 0.886 src/pinball/pbinthigh.cpp
+PINBALL:0x0040a630 326 wip 0.923 src/pinball/pbintentry.cpp
+PINBALL:0x00414890 291 wip 0.855 src/pinball/pbintvault.cpp
+PINBALL:0x00412550 220 wip 0.872 src/pinball/pbintvault.cpp
+PINBALL:0x00414f20 178 wip 0.965 src/pinball/pbintvault.cpp
+PINBALL:0x00413960 135 wip 0.933 src/pinball/pbintvault.cpp
+PINBALL:0x00413550 107 wip 0.938 src/pinball/pbintvault.cpp
+PINBALL:0x00414490 84 wip 0.905 src/pinball/pbintvault.cpp
