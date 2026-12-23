@@ -212,7 +212,7 @@ void __fastcall HintParseLine(const char* line, int* v)
     int extra = 12345678;
     for (int i = 0; i < 10; i++)
         v[i] = -1;
-    sscanf(line, "%d;%d; %d;%d; %d;%d; %d; %d;%d;%d %d", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5],
+    sscanf(line, "%d,%d, %d,%d, %d,%d, %d, %d,%d,%d %d", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5],
            &v[6], &v[7], &v[8], &v[9], &extra);
 }
 
