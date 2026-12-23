@@ -1,10 +1,8 @@
-// pbtblapi.cpp (name unknown): game services called by the table code, 0x00424fa0-0x00425bb0.
-// 0x00424fa0 comes from an included header "..\Tbl6A\Tbl6aRaft.h" (assert path).
+// pbtblapi.cpp (name unknown): game services called by the table code.
+// PBRaft_Event comes from an included header "..\Tbl6A\Tbl6aRaft.h" (assert path).
 // Mostly one-line accessors handed to the table DLLs (balls, lights, zones, player record,
 // random numbers, sounds, anims), plus PBApi_Idle (one game tick for table-driven loops)
 // and the new-game reset.
-// DECOMP: the #line below pins __LINE__ for the raft assert: between it and the assert, only
-// end-of-line comments.
 #include <windows.h>
 #include <stdio.h>
 #include "pinball/pbtblapi.h"
@@ -12,7 +10,7 @@
 
 
 #line 0x3b1 "D:\\PB\\GAME\\Source\\..\\Tbl6A\\Tbl6aRaft.h"
-// FUNCTION: PINBALL 0x00424fa0
+
 void __fastcall PBRaft_Event(int event, RaftObj* obj)   // 1 = free, 2 = load, else draw obj
 {
     if (event == 1) {
@@ -41,7 +39,7 @@ void __fastcall PBRaft_Event(int event, RaftObj* obj)   // 1 = free, 2 = load, e
     if (!g_raftImg || !g_raftImg->m_bitmaps)
         return;
     Vec3 p = obj->pos;
-    PBTable* td = g_table;   // DECOMP: named local: the load waits for the p copy (eax)
+    PBTable* td = g_table;
     if (!td->m_camera->WorldToScreen(p))
         return;
     p.z -= 10.0f;                        // sort just in front of its position
@@ -58,16 +56,14 @@ void __fastcall PBRaft_Event(int event, RaftObj* obj)   // 1 = free, 2 = load, e
     TBBitmap* im = &img->m_bitmaps[frame];
     TBPoint hot = img->m_rel[frame];
     {
-        int w = im->width;               // DECOMP: w/h locals + im before hot: original register use
+        int w = im->width;
         int h = im->height;
         TBRect r((int)(hot.x + p.x - off.x), (int)(hot.y + p.y - off.y), w, h);
         PBDraw_AddImage(&r, (int)p.z, img, frame, 0);
     }
-    if (g_detail >= 99) {            // DECOMP: nested (img loaded after the detail test)
+    if (g_detail >= 99) {
         img = g_raftImgA;
         if (img && img->m_bitmaps && frame < img->m_count) {
-            // DECOMP: im2 read through g_raftImgA (== img): the original reloads m_bitmaps for it instead
-            // of reusing the test's load; im2 bound before hot2 and w named after it (load order).
             TBBitmap* im2 = &g_raftImgA->m_bitmaps[frame];
             TBPoint hot2 = img->m_rel[frame];
             int w2 = im2->width;
@@ -79,39 +75,33 @@ void __fastcall PBRaft_Event(int event, RaftObj* obj)   // 1 = free, 2 = load, e
 
 // --- accessors for the table DLL (g_balls is 16 entries of 0xf0, lights 100 bytes each) ---
 
-// FUNCTION: PINBALL 0x00425340
 PBBall* __fastcall PBApi_GetCurBall()
 {
     return g_curBall;
 }
 
-// FUNCTION: PINBALL 0x00425350
 PBBall* __fastcall PBApi_GetBall(int i)
 {
     return &g_balls[i];
 }
 
-// FUNCTION: PINBALL 0x00425370
 PBBall* __fastcall PBApi_SetCurBall(PBBall* b)
 {
     return g_curBall = b;
 }
 
-// FUNCTION: PINBALL 0x00425380
 int* __fastcall PBApi_GetGame()
 {
     return &g_numFlippers;
 }
 
-// FUNCTION: PINBALL 0x00425390
 PBWire* __fastcall PBApi_GetObject(int i)
 {
     return &g_objects[i];
 }
 
-// Refreshes two display fields (bpp at 0x47b754 and 0x47b758) in the shared block before
+// Refreshes two display fields (bpp at g_bitDepth and g_audioDepth) in the shared block before
 // handing it out.
-// FUNCTION: PINBALL 0x004253a0
 char* __fastcall PBApi_GetSettings()
 {
     g_gameBitDepth = g_bitDepth;
@@ -119,7 +109,6 @@ char* __fastcall PBApi_GetSettings()
     return (char*)&g_gameSettings;
 }
 
-// FUNCTION: PINBALL 0x004253c0
 Vec3* __fastcall PBApi_GetObjectRect(int i)
 {
     PBWire* l = PBApi_GetObject(i);
@@ -128,14 +117,12 @@ Vec3* __fastcall PBApi_GetObjectRect(int i)
     return 0;
 }
 
-// FUNCTION: PINBALL 0x004253d0
 void __fastcall PBApi_Zero(void* p, size_t n)
 {
     if (p)
         memset(p, 0, n);
 }
 
-// FUNCTION: PINBALL 0x004253f0
 unsigned int __fastcall PBApi_Random(int range)
 {
     return g_random.Rand(range);
@@ -143,7 +130,6 @@ unsigned int __fastcall PBApi_Random(int range)
 
 // Random int in [lo, hi]. With g_gameTournament set in a multi-player game, chan (0-15) selects a
 // per-player generator, so each player gets their own sequence; otherwise the global one.
-// FUNCTION: PINBALL 0x00425400
 int __fastcall PBApi_RandomRange(int lo, int hi, int chan)
 {
     int n = hi - lo + 1;
@@ -154,14 +140,12 @@ int __fastcall PBApi_RandomRange(int lo, int hi, int chan)
     return g_random.Rand(n) + lo;
 }
 
-// FUNCTION: PINBALL 0x00425470
 PBFlipper* __fastcall PBApi_GetFlipper(int i)
 {
     return g_flippers[i];
 }
 
 // Table API +0x84: zone i as a flipper, its collision outline re-rotated to the current angle (+0xe4).
-// FUNCTION: PINBALL 0x00425480
 PBFlipper* __fastcall PBApi_GetFlipperShape(int i)
 {
     PBFlipper* f = PBApi_GetFlipper(i);
@@ -169,32 +153,27 @@ PBFlipper* __fastcall PBApi_GetFlipperShape(int i)
     return f;
 }
 
-// FUNCTION: PINBALL 0x004254a0
 void __fastcall PBApi_DirtyFlipper(int i)
 {
     g_flippers[i]->m_dirty = 1;
 }
 
-// FUNCTION: PINBALL 0x004254b0
 void __fastcall PBApi_SetDoubleScoring(bool v)
 {
     g_curPlayerRec->doubleScoring = v;
 }
 
-// FUNCTION: PINBALL 0x004254c0
 PBPlayer* __fastcall PBApi_GetCurPlayer()
 {
     return g_curPlayerRec;
 }
 
-// FUNCTION: PINBALL 0x004254d0
 void __fastcall PBApi_QueueMusic(int a, int b, int unused)
 {
     PBQueueMusic(a, b, -1);
 }
 
 // Anim slot for id, as a 0-based index (-1 = none).
-// FUNCTION: PINBALL 0x004254e0
 int __fastcall PBApi_FindAnim(int id)
 {
     return PBAnim_Find(id) - 1;
@@ -202,9 +181,6 @@ int __fastcall PBApi_FindAnim(int id)
 
 // Average of all vertices of the light's polygons (polygon vertex lists end at 0xffff).
 // `this` is really the light index, not an object.
-// DECOMP: field-by-field zero init of c (not the ctor) fixes the fadd operand order; the scale is a
-// float operator* (MSVC keeps 1/count unrounded on the x87 stack, as the original does).
-// FUNCTION: PINBALL 0x004254f0
 Vec3 PBLightIndex::Center()
 {
     int i = (int)this;
@@ -233,7 +209,6 @@ Vec3 PBLightIndex::Center()
 // One frame of the game for code that loops on its own (table animations, waits): pump
 // messages (quit if the window closed), then either the paused path (g_paused) or the full
 // update: physics, timers, lights, anims, drawing. Table reload requests are handled here.
-// FUNCTION: PINBALL 0x00425630
 void __fastcall PBApi_Idle(int a)
 {
     if (!TBPumpMessages(a, 0))
@@ -268,7 +243,6 @@ void __fastcall PBApi_Idle(int a)
     }
 }
 
-// FUNCTION: PINBALL 0x004256e0
 void __fastcall PBApi_LoadSound(int id, int load)
 {
     if (load)
@@ -277,7 +251,6 @@ void __fastcall PBApi_LoadSound(int id, int load)
         TBSound_Unload(id);
 }
 
-// FUNCTION: PINBALL 0x004256f0
 void __fastcall PBApi_LoadSounds(int* ids, int load)
 {
     if (ids && *ids) {
@@ -290,7 +263,6 @@ void __fastcall PBApi_LoadSounds(int* ids, int load)
     }
 }
 
-// FUNCTION: PINBALL 0x00425720
 TBAnim* __fastcall PBApi_LoadAnim(const char* name)
 {
     TBAnim* a = TBLoadAnim(name, 0);
@@ -300,7 +272,6 @@ TBAnim* __fastcall PBApi_LoadAnim(const char* name)
 }
 
 // Release is deferred (count frames) so anything still drawing the anim this frame is safe.
-// FUNCTION: PINBALL 0x00425740
 void __fastcall PBApi_FreeAnim(TBAnim** pa, int count)
 {
     if (pa && *pa) {
@@ -312,7 +283,6 @@ void __fastcall PBApi_FreeAnim(TBAnim** pa, int count)
 // which: 1-4 = the table's anim sets (<table>1..4.TBA: obstructions, flippers, lights,
 // ambients), anything else is a TBAnim* itself. Draws frame of sequence seq; false if out
 // of range.
-// FUNCTION: PINBALL 0x00425760
 bool __fastcall PBApi_DrawFrame(int which, int seq, int frame, unsigned int flags, int z, int x, int y)
 {
     TBAnim* a = (TBAnim*)which;
@@ -341,7 +311,6 @@ bool __fastcall PBApi_DrawFrame(int which, int seq, int frame, unsigned int flag
     return true;
 }
 
-// FUNCTION: PINBALL 0x00425800
 void __fastcall PBApi_AddDraw(void* r)
 {
     PBDraw_AddAnim((TBRect*)r, 0, 0, 0, 0x10);
@@ -349,7 +318,6 @@ void __fastcall PBApi_AddDraw(void* r)
 
 // Retarget every playing slot that uses anim (and seq, if > 0) to newAnim/newSeq; a null
 // newAnim stops those slots instead.
-// FUNCTION: PINBALL 0x00425810
 void __fastcall PBApi_ReplaceAnim(TBAnim* anim, int seq, TBAnim* newAnim, int newSeq)
 {
     if (anim) {
@@ -367,7 +335,6 @@ void __fastcall PBApi_ReplaceAnim(TBAnim* anim, int seq, TBAnim* newAnim, int ne
     }
 }
 
-// FUNCTION: PINBALL 0x00425870
 void __fastcall PBApi_RedrawAnim(int id)
 {
     if (id) {
@@ -377,14 +344,12 @@ void __fastcall PBApi_RedrawAnim(int id)
     }
 }
 
-// FUNCTION: PINBALL 0x004258a0
 ScoreBoardContainer* __fastcall PBApi_GetScoreBoard()
 {
     return g_scoreBoard;
 }
 
 // Draw the "paused" text into the back buffer (on = highlight colour); on < 0 frees the font.
-// FUNCTION: PINBALL 0x004258b0
 void __fastcall PBApi_ShowPaused(int on)
 {
     if (on < 0) {
@@ -412,7 +377,6 @@ void __fastcall PBApi_ShowPaused(int on)
 
 // Request a table change; the load happens on the next PBApi_ReloadTable (from PBApi_Idle
 // or the main loop). mode is also stored in the player record (+0x80).
-// FUNCTION: PINBALL 0x004259e0
 void __fastcall PBApi_SetTable(const char* name, int mode, int b)
 {
     PBInit_FlushMusic();
@@ -423,7 +387,6 @@ void __fastcall PBApi_SetTable(const char* name, int mode, int b)
     g_curPlayerRec->loadMode = mode;
 }
 
-// FUNCTION: PINBALL 0x00425a20
 bool __fastcall PBApi_ReloadTable()
 {
     if (g_tableLoadMode) {
@@ -436,41 +399,27 @@ bool __fastcall PBApi_ReloadTable()
 }
 
 // Reset every player record for a new game and reseed the random generators.
-// DECOMP: the RNG loop walks one pointer through all players' sets (the original's back edge skips
-// the pointer init); earlier source reseeded player 0's set every time.
-// DECOMP: the original reaches these globals as members of ONE object (the game-state block
-// 0x0047bb58..0x0047c39c): MSVC's alias analysis then treats the settings copy, the player-record
-// stores and the numPlayers/numBalls loads as may-alias, which is what fixes the load order of
-// g_numPlayers (after the copy) and g_gameNumBalls (after the first four record stores). The separate
-// externs in pbtblapi.h name the same addresses; this view starts at g_gameStartMode.
-// DECOMP (wave 37): the numBalls load sits after the first four record stores but before the
-// negScore low-half store, and that store goes between the two sprintf pushes. Reproduced by (1)
-// reading numBalls through the separate g_gameSettings symbol (p-> stores, which point into
-// g_gameBlock, do not block it), (2) a volatile store to bonus's high half as a barrier that pins the
-// load after the first four stores, (3) negScore's low half written by name (g_gameBlock.players[i])
-// so it may-aliases the later p-> stores and is scheduled ahead of push ecx and the ballsLeft store.
 // The original's form of the barrier is unknown.
-struct PBGameBlock {                 // 0x0047bb8c
-    int gameStartMode;               // g_gameStartMode 0x0047bb8c
+struct PBGameBlock {
+    int gameStartMode;               // g_gameStartMode
     bool endOfBall; char pad91[2]; bool gameOver;   // g_endOfBall, g_gameOver
     bool newBall; char pad95[3];     // g_newBall
     int tiltWarnTimer;               // g_tiltWarnTimer
     char pad9c[8];
     int lastTurnPlayer;              // g_lastTurnPlayer
     char padA8[0x18];
-    bool cheated; char padC1; bool noHighScores; bool newHighScore;   // g_cheated 0x0047bbc0..
-    PBRngStore rng[4][16];           // g_playerRng 0x0047bbc4
-    int numPlayers;                  // g_numPlayers 0x0047bdc4
-    int curPlayer;                   // g_curPlayer 0x0047bdc8
+    bool cheated; char padC1; bool noHighScores; bool newHighScore;   // g_cheated
+    PBRngStore rng[4][16];           // g_playerRng
+    int numPlayers;                  // g_numPlayers
+    int curPlayer;                   // g_curPlayer
     char pdcc[4];
-    PBPlayer players[4];             // g_players 0x0047bdd0
+    PBPlayer players[4];             // g_players
     bool forceLaunch; char pad051[7];   // g_forceLaunch
     int ambientSound;                // g_ambientSound
-    PBSettings settings;             // g_gameSettings 0x0047c05c (+0x10 = g_gameNumBalls)
+    PBSettings settings;             // g_gameSettings (+0x10 = g_gameNumBalls)
 };
 extern PBGameBlock g_gameBlock;
 
-// FUNCTION: PINBALL 0x00425a40
 void __fastcall PBApi_NewGame()
 {
     ClearBalls();
@@ -479,10 +428,10 @@ void __fastcall PBApi_NewGame()
     g_curPlayerRec = g_gameBlock.players;
     for (int i = 0; i < g_gameBlock.numPlayers; i++) {
         PBPlayer* p = &g_gameBlock.players[i];
-        ((int*)&p->score)[0] = 0;               // DECOMP: 64-bit fields cleared a half at a time
+        ((int*)&p->score)[0] = 0;
         ((int*)&p->bonus)[0] = 0;
         ((int*)&p->score)[1] = 0;
-        *(volatile int*)&((int*)&p->bonus)[1] = 0;   // DECOMP: stand-in scheduling barrier (see above)
+        *(volatile int*)&((int*)&p->bonus)[1] = 0;
         ((int*)&g_gameBlock.players[i].negScore)[0] = 0;
         p->ballsLeft = *(int*)&g_gameSettings.pad[0x10];
         p->brassRings = 0;
@@ -502,7 +451,7 @@ void __fastcall PBApi_NewGame()
         p->negRidePhotos = 0;
         p->negThrillPoints = 0;
         p->negLightsOut = 0;
-        sprintf(p->name, g_settings.names[i]);   // DECOMP: 0x0045a06e = sprintf
+        sprintf(p->name, g_settings.names[i]);
     }
     g_random.Warmup(timeGetTime() % 1000);
     unsigned int t = timeGetTime() & 0x1fffffff;

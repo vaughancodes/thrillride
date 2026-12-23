@@ -1,10 +1,10 @@
-// PBPlayer: one player's game record (0xa0 bytes, 4 at 0x0047bdd0). g_curPlayerRec points at the
+// PBPlayer: one player's game record (0xa0 bytes, 4 at g_players). g_curPlayerRec points at the
 // player whose turn it is. Tables reach it through the API (GetCurPlayer +0x7c, AddStats +0x30).
 #ifndef PINBALL_PBPLAYER_H
 #define PINBALL_PBPLAYER_H
 
 struct PBPlayer {
-    bool IsValid();                  // 0x0042ce90 (PBSupt_ScoreValid): stats match their negations
+    bool IsValid();                  // (PBSupt_ScoreValid): stats match their negations
 
     int ballsLeft;                   // +0x00 balls still to play (starts at the game's ball count)
     int extraBalls;                  // +0x04 pending extra balls (same player shoots again)
@@ -32,7 +32,7 @@ struct PBPlayer {
     int negLightsOut;                // +0x9c
 };
 
-extern PBPlayer g_players[4];        // 0x0047bdd0
-extern PBPlayer* g_curPlayerRec;     // 0x00489434
+extern PBPlayer g_players[4];
+extern PBPlayer* g_curPlayerRec;
 
 #endif

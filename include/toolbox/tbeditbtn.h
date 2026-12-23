@@ -1,4 +1,4 @@
-// TBIEditButton / TBITextBox: editable text buttons (0x43a350-0x43e3c0).
+// TBIEditButton / TBITextBox: editable text buttons.
 #ifndef TOOLBOX_TBEDITBTN_H
 #define TOOLBOX_TBEDITBTN_H
 
@@ -6,17 +6,17 @@
 #include "toolbox/tbarray.h"
 #include "toolbox/tbtextctl.h"
 
-class TBIScrollBar;   // toolbox2 (vt 0x467ad4)
+class TBIScrollBar;   // toolbox2 (vt)
 struct TBPoint;       // toolbox/tbmsg.h
 class TBIScrollBarBuddy;
 
 // Minimal view of toolbox2's TBIScrollBar (include/toolbox2/tbiui.h).
 class TBIScrollBar {
 public:
-    void SetBuddy(TBIScrollBarBuddy* b);                    // 0x451d70
+    void SetBuddy(TBIScrollBarBuddy* b);
 };
 
-// vtable 0x467918 (interface a scroll bar uses to drive its buddy), size 8
+// (interface a scroll bar uses to drive its buddy), size 8
 // (its inline ctor zeroes 6 dwords from m_scrollBar, i.e. also TBIEditButton::m_scrollPad).
 class TBIScrollBarBuddy {
 public:
@@ -29,8 +29,8 @@ public:
     virtual void SetScrollPos(int pos) = 0;                 // 0
     virtual int GetScrollPos() = 0;                         // 1
     virtual int GetScrollRange() = 0;                       // 2
-    virtual int GetPageSize() { return 0; }                 // 3  (folded 0x419e10)
-    virtual void Resize(int dw, int dh) {}                  // 4  (folded 0x41ca80)
+    virtual int GetPageSize() { return 0; }                 // 3 (folded)
+    virtual void Resize(int dw, int dh) {}                  // 4 (folded)
 
     TBIScrollBar* m_scrollBar;   // +0x04 (+0x88 in TBIEditButton)
 };
@@ -49,47 +49,47 @@ struct TBIEditColor {
     int back;   // background (-1 = the interface image behind the button)
 };
 
-// vtable 0x4678e4 (+0x84: 0x4678cc), size 0x11c
+// (+0x84), size 0x11c
 class TBIEditButton : public TBIButton, public TBIScrollBarBuddy {
 public:
-    TBIEditButton(TBInterface* itf, int type, TBFile* file); // 0x43a350
-    virtual ~TBIEditButton();                               // 0x43a660
-    void Reset();                                           // 0x43a770
-    virtual void Draw();                                    // 0  0x43aeb0
-    virtual unsigned int OnEvent(unsigned int flags);       // 1  0x43aa30
-    virtual int OnFocus(int how);                           // 3  0x43b660
-    virtual bool Save(TBFile* file);                        // 10 0x43b3b0
-    void SetTextControl(TBTextControl* ctl, const char* name); // 0x43b7b0
-    void GetTextRect(TBRect* r, bool local);                // 0x43b9f0
-    int GetPageLines();                                     // 0x43c270
-    void SetMargins(int l, int t, int r, int b);            // 0x43c4b0
-    unsigned int SetStyle(unsigned int style);              // 0x43c4f0
-    unsigned int ModifyStyle(unsigned int bits, int mode);  // 0x43c580 (1 set, 0 clear, -1 toggle)
-    void SetSelection(int start, int end);                  // 0x43c5e0
-    void Select(bool scroll);                               // 0x43c9c0
-    int SetTopLine(int line);                               // 0x43ce70
-    int GetLines(int* total, int* page);                    // 0x43cee0 (returns m_topLine)
-    void SetText(const char* text, int len);                // 0x43c070 (\n \t \r escapes; len 0 = strlen, -1 = keep size)
-    int SetMaxLength(int len);                              // 0x43c290
-    int PosFromPoint(TBPoint* pt, int* line);               // 0x43baa0
-    TBPoint GetCharPos(int pos, unsigned int line, bool raw); // 0x43bd10
-    int GetVisibleEnd(bool exact);                          // 0x43bf10
-    bool IsCaretVisible();                                  // 0x43cd50
-    void ScrollBy(int delta);                               // 0x43d000
-    void AutoScroll();                                      // 0x43d0e0
-    int TrimToFit();                                        // 0x43d230 (drops chars before the caret until one line fits)
-    unsigned int OnKey(int vk, unsigned int ch, unsigned int mods); // 0x43d420 (returns 0..4, see .cpp)
-    int Insert(const char* text);                           // 0x43c660 (returns chars inserted)
-    char* GetDisplayText();                                 // 0x43c1a0
-    static const char* __fastcall GetTextById(unsigned int id);   // 0x43ddc0
-    static bool __fastcall SetTextById(unsigned int id, const char* text, int len); // 0x43de20
+    TBIEditButton(TBInterface* itf, int type, TBFile* file);
+    virtual ~TBIEditButton();
+    void Reset();
+    virtual void Draw();                                    // 0
+    virtual unsigned int OnEvent(unsigned int flags);       // 1
+    virtual int OnFocus(int how);                           // 3
+    virtual bool Save(TBFile* file);                        // 10
+    void SetTextControl(TBTextControl* ctl, const char* name);
+    void GetTextRect(TBRect* r, bool local);
+    int GetPageLines();
+    void SetMargins(int l, int t, int r, int b);
+    unsigned int SetStyle(unsigned int style);
+    unsigned int ModifyStyle(unsigned int bits, int mode);  // 1 set, 0 clear, -1 toggle
+    void SetSelection(int start, int end);
+    void Select(bool scroll);
+    int SetTopLine(int line);
+    int GetLines(int* total, int* page);                    // returns m_topLine
+    void SetText(const char* text, int len);                // \n \t \r escapes; len 0 = strlen, -1 = keep size
+    int SetMaxLength(int len);
+    int PosFromPoint(TBPoint* pt, int* line);
+    TBPoint GetCharPos(int pos, unsigned int line, bool raw);
+    int GetVisibleEnd(bool exact);
+    bool IsCaretVisible();
+    void ScrollBy(int delta);
+    void AutoScroll();
+    int TrimToFit();                                        // drops chars before the caret until one line fits
+    unsigned int OnKey(int vk, unsigned int ch, unsigned int mods); // returns 0..4, see .cpp
+    int Insert(const char* text);                           // returns chars inserted
+    char* GetDisplayText();
+    static const char* __fastcall GetTextById(unsigned int id);
+    static bool __fastcall SetTextById(unsigned int id, const char* text, int len);
 
     // TBIScrollBarBuddy
-    virtual void SetScrollPos(int pos);                     // 0x43de60
-    virtual int GetScrollPos();                             // 0x43de80
-    virtual int GetScrollRange();                           // 0x43de90
-    virtual int GetPageSize();                              // 0x43dec0
-    virtual void Resize(int dw, int dh);                    // 0x43ded0
+    virtual void SetScrollPos(int pos);
+    virtual int GetScrollPos();
+    virtual int GetScrollRange();
+    virtual int GetPageSize();
+    virtual void Resize(int dw, int dh);
 
     int m_scrollPad[5];                // +0x8c
     TBArray<char> m_text;       // +0xa0
@@ -121,7 +121,7 @@ public:
     char m_pad119[3];
 };
 
-// vtable 0x4677dc (+0x84: 0x4677c4)
+// +0x84
 class TBITextBox : public TBIEditButton {
 public:
 };

@@ -7,9 +7,9 @@
 #define PBGAME_FILE "D:\\PB\\GAME\\Source\\pbgame.cpp"
 #define MAX_BUFFERS 10
 
-static int s_bufSize[MAX_BUFFERS];   // 0x0047b1c8
-static int s_bufId[MAX_BUFFERS];     // 0x0047b1f0
-static void* s_buf[MAX_BUFFERS];     // 0x0047b218
+static int s_bufSize[MAX_BUFFERS];
+static int s_bufId[MAX_BUFFERS];
+static void* s_buf[MAX_BUFFERS];
 
 static inline int FindBufferId(int id)
 {
@@ -42,7 +42,6 @@ static inline int ReadInt(TBStream* s)
 }
 
 // Copies `size` bytes of data under `id`, replacing an existing buffer with that id.
-// FUNCTION: PINBALL 0x00426420
 bool __fastcall PBGame_StoreBuffer(void* data, size_t size, int id)
 {
     if (!data)
@@ -66,7 +65,6 @@ bool __fastcall PBGame_StoreBuffer(void* data, size_t size, int id)
 }
 
 // Copies buffer `id` back out and frees it. Fails if it is missing or its size differs.
-// FUNCTION: PINBALL 0x00426510
 bool __fastcall PBGame_FetchBuffer(void* data, size_t size, int id)
 {
     if (data) {
@@ -86,7 +84,6 @@ bool __fastcall PBGame_FetchBuffer(void* data, size_t size, int id)
     return false;
 }
 
-// FUNCTION: PINBALL 0x00426590
 bool __fastcall PBGame_SaveBuffers(TBStream* s)
 {
     int count = 0;
@@ -105,7 +102,6 @@ bool __fastcall PBGame_SaveBuffers(TBStream* s)
 }
 
 // Replaces all buffers with the ones in the stream (slots are filled from 0 in file order).
-// FUNCTION: PINBALL 0x00426620
 bool __fastcall PBGame_LoadBuffers(TBStream* s)
 {
     int count = ReadInt(s);
@@ -124,7 +120,6 @@ bool __fastcall PBGame_LoadBuffers(TBStream* s)
     return true;
 }
 
-// FUNCTION: PINBALL 0x004266f0
 void __fastcall PBGame_FreeBuffers()
 {
     for (int i = 0; i < MAX_BUFFERS; i++) {

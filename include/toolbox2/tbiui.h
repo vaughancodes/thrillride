@@ -1,5 +1,5 @@
-// Toolbox interface buttons: TBIWinEditButton (vtable 0x00467a9c) and TBIScrollBar (0x00467ad4).
-// Base classes TBHotspot (0x004668c4) / TBIButton (0x00467810) live in toolbox1's range; only the
+// Toolbox interface buttons: TBIWinEditButton and TBIScrollBar.
+// Base classes TBHotspot / TBIButton live in toolbox1's range; only the
 // layout is reconstructed here. TBIButton's members are named after pbint.h's TBItem view.
 #ifndef TB2_TBIUI_H
 #define TB2_TBIUI_H
@@ -11,11 +11,11 @@ class TBBFile {
 public:
     virtual unsigned int Read(void* buf, unsigned int n);         // 0
     virtual unsigned int Write(const void* buf, unsigned int n);  // 1
-    long Seek(long off, int whence);                              // 0x00432da0
+    long Seek(long off, int whence);
 };
-extern int g_tbError;   // 0x0048da98 (4: write failed)
+extern int g_tbError;   // 4: write failed
 
-// Toolbox drawing buffer (game range 0x418a30..); only the members used here.
+// Toolbox drawing buffer (game); only the members used here.
 class TBIBuffer {
 public:
     virtual ~TBIBuffer();
@@ -29,9 +29,9 @@ public:
     virtual void GetDC();                   // +0x20
     virtual void ReleaseDC();               // +0x24
     virtual HWND GetHwnd();                 // +0x28
-    unsigned int SetColor(unsigned int c);  // 0x0041acc0
-    unsigned int SetFlags(unsigned int f);  // 0x0041ae50
-    unsigned int ClearFlags(unsigned int f);// 0x0041aed0
+    unsigned int SetColor(unsigned int c);
+    unsigned int SetFlags(unsigned int f);
+    unsigned int ClearFlags(unsigned int f);
     int m_type;             // +0x04
     int m_next;             // +0x08 TBBuffer* ring
     unsigned char* m_bits;  // +0x0c
@@ -62,7 +62,7 @@ struct TBIColor {
 struct TBIPalette {
     char pad[0x400];
     TBIColor rgb[256];      // +0x400
-    int FindNearest(const unsigned char* rgb, int first, int count);  // 0x00439f60
+    int FindNearest(const unsigned char* rgb, int first, int count);
 };
 
 struct TBIRect {
@@ -83,7 +83,7 @@ class TBIButton;
 typedef unsigned int (__fastcall* TBIButtonFn)(TBIButton* b, unsigned int flags);
 typedef unsigned int (__fastcall* TBIButtonIdFn)(int id, unsigned int flags);
 
-TBIButton* __fastcall TBFindItem(int id, int group);   // 0x004382b0
+TBIButton* __fastcall TBFindItem(int id, int group);
 
 // Single inheritance as in toolbox1 (include/toolbox/tbbutton.h): TBIButton -> TBHotspot -> TBRect,
 // vptr at +0, rect at +4.
@@ -97,18 +97,18 @@ public:
 
 class TBIButton : public TBHotspot {
 public:
-    TBIButton(int itf, int type, TBBFile* f);                // 0x0043fb90
+    TBIButton(int itf, int type, TBBFile* f);
     virtual ~TBIButton() {}                             // 4
-    virtual void Move(int dx, int dy, bool keepImage);  // 5 0x004403a0
-    virtual void Resize(int dw, int dh, bool keepImage);                // 6 0x004403e0
-    virtual void SetImage(unsigned int frame, TBIRect* r); // 7 0x00440400
-    virtual void Enable(bool on);                       // 8 0x00440440
-    virtual int GetInfo(TBIClassInfo* info);       // 9 0x00455270
-    virtual bool Save(TBBFile* f);                      // 10 0x0043ffb0
-    virtual int GetColor(int i);                        // 11 0x00440450 (also sound ids)
+    virtual void Move(int dx, int dy, bool keepImage);  // 5
+    virtual void Resize(int dw, int dh, bool keepImage);                // 6
+    virtual void SetImage(unsigned int frame, TBIRect* r); // 7
+    virtual void Enable(bool on);                       // 8
+    virtual int GetInfo(TBIClassInfo* info);       // 9
+    virtual bool Save(TBBFile* f);                      // 10
+    virtual int GetColor(int i);                        // 11 (also sound ids)
 
-    void BaseDraw();                                    // 0x0043fe20
-    bool BaseSave(TBBFile* f);                          // 0x0043ffb0
+    void BaseDraw();
+    bool BaseSave(TBBFile* f);
 
     TBIButton* m_next;      // +0x14
     int m_prev;             // +0x18
@@ -137,19 +137,19 @@ public:
     int m_colors[4];        // +0x74
 };
 
-// vtable 0x00467a9c: a Win32 EDIT control placed over the interface.
+// a Win32 EDIT control placed over the interface.
 class TBIWinEditButton : public TBIButton {
 public:
-    TBIWinEditButton(int itf, int type, TBBFile* f);         // 0x0044f240
-    ~TBIWinEditButton();                                // 0x0044f330
-    void Create();                                      // 0x0044f350
-    virtual void Draw();                                // 0x0044f520
-    virtual unsigned int Handle(unsigned int flags);    // 0x0044f5c0
-    virtual bool Save(TBBFile* f);                      // 0x0044f700
-    virtual void Move(int dx, int dy, bool keepImage);  // 0x0044fc10
-    virtual void Resize(int dw, int dh, bool keepImage);                // 0x0044fc70
-    virtual void Enable(bool on);                       // 0x0044fcb0
-    virtual int GetInfo(TBIClassInfo* info);       // 0x0044fcf0
+    TBIWinEditButton(int itf, int type, TBBFile* f);
+    ~TBIWinEditButton();
+    void Create();
+    virtual void Draw();
+    virtual unsigned int Handle(unsigned int flags);
+    virtual bool Save(TBBFile* f);
+    virtual void Move(int dx, int dy, bool keepImage);
+    virtual void Resize(int dw, int dh, bool keepImage);
+    virtual void Enable(bool on);
+    virtual int GetInfo(TBIClassInfo* info);
 
     HWND m_hwnd;            // +0x84 EDIT window (created lazily)
     char* m_text;           // +0x88 text buffer, kept in sync on EN_CHANGE
@@ -159,7 +159,7 @@ public:
     unsigned int m_bgColor; // +0x98 background colour
 };
 
-// Object attached to a scroll bar (vtable 0x00467918; a secondary base of TBIEditButton/TBIListBox).
+// Object attached to a scroll bar (a secondary base of TBIEditButton/TBIListBox).
 class TBIScrollBar;
 class TBIScrollBarBuddy {
 public:
@@ -185,29 +185,28 @@ struct TBIScrollPart {
     int m_length;           // +0x18
 };
 
-// vtable 0x00467ad4
 class TBIScrollBar : public TBIButton {
 public:
-    TBIScrollBar(int itf, int type, TBBFile* f);             // 0x00450a00
-    ~TBIScrollBar();                                    // 0x00450ad0
-    void Init();                                        // 0x00450af0
-    virtual unsigned int Handle(unsigned int flags);    // 0x00450b60
-    virtual void Draw();                                // 0x00450f80
-    virtual bool Save(TBBFile* f);                      // 0x00451110
-    virtual int OnFocus(int how);                       // 0x004511d0
-    int HitPart(int part);                              // 0x00451220
-    virtual void SetImage(unsigned int frame, TBIRect* r); // 0x004515c0
-    virtual void Resize(int dw, int dh, bool keepImage);                // 0x004517a0
-    void UpdateBuddy();                                 // 0x004517e0
-    unsigned int SetPartImage(int part, unsigned int image); // 0x00451960
-    void SetRange(int lo, int hi);                      // 0x00451af0
-    float SetPos(float pos);                            // 0x00451c00 (returns the old position)
-    int SetPage(int page);                              // 0x00451cf0
-    int SetBuddyId(int id);                             // 0x00451d10
-    void SetBuddy(TBIScrollBarBuddy* b);                // 0x00451d70
-    int Scroll(int delta);                              // 0x00451e10
-    int TrackLength();                                  // 0x00451e30
-    int ThumbOffset();                                  // 0x00451e40
+    TBIScrollBar(int itf, int type, TBBFile* f);
+    ~TBIScrollBar();
+    void Init();
+    virtual unsigned int Handle(unsigned int flags);
+    virtual void Draw();
+    virtual bool Save(TBBFile* f);
+    virtual int OnFocus(int how);
+    int HitPart(int part);
+    virtual void SetImage(unsigned int frame, TBIRect* r);
+    virtual void Resize(int dw, int dh, bool keepImage);
+    void UpdateBuddy();
+    unsigned int SetPartImage(int part, unsigned int image);
+    void SetRange(int lo, int hi);
+    float SetPos(float pos);                            // returns the old position
+    int SetPage(int page);
+    int SetBuddyId(int id);
+    void SetBuddy(TBIScrollBarBuddy* b);
+    int Scroll(int delta);
+    int TrackLength();
+    int ThumbOffset();
 
     int Horiz() { return m_horiz; }
     bool IsEmpty() { return m_max - m_min == 0 && (m_sbFlags & 0x10); }

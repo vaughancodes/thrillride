@@ -4,25 +4,20 @@
 // Advanced options screen ("PrefsAdv.tbi": game rules such as balls, tilt, extra balls, ball
 // saves; item texts are in pbintprefs.cpp), and the two start-up intro animations.
 
-static TBInterface* g_advIfc;      // 0x0047836c
-TBBuffer* g_advBuf;         // 0x00478370
-TBFont* g_advFont1;         // 0x00478374
-TBFont* g_advFontHdr;       // 0x00478378
-TBFont* g_advFont2;         // 0x0047837c
-TBFont* g_advFontBtn;       // 0x00478380
-TBFont* g_advFontRate;      // 0x00478384
-int g_advResult;            // 0x00478388 0x3e81 OK, 0x3e82 CANCEL, -1 quit
-extern const char g_advRestartMsg[];    // 0x0046fee8 (pooled literal)
+static TBInterface* g_advIfc;
+TBBuffer* g_advBuf;
+TBFont* g_advFont1;
+TBFont* g_advFontHdr;
+TBFont* g_advFont2;
+TBFont* g_advFontBtn;
+TBFont* g_advFontRate;
+int g_advResult;            // 0x3e81 OK, 0x3e82 CANCEL, -1 quit
+extern const char g_advRestartMsg[];    // pooled literal
 
-// DECOMP: stand-in. MSVC 6 (8447) tail-duplicates the EH epilogue into jmp-ending switch cases
-// more eagerly in the FIRST function compiled in a translation unit (compiler_rules.md, wave 27 E);
-// the original's single shared epilogue needs some function compiled before PrefsAdvScreen in this
-// file (in the original most likely an inline/COMDAT function the linker dropped or folded).
 void __fastcall PrefsAdv_FirstFunctionStandIn() {}
 
 // Runs the advanced options screen. CANCEL restores the whole prefs block; OK saves it and
 // warns that a graphics/sound quality change needs a restart.
-// FUNCTION: PINBALL 0x00411390
 void __fastcall PrefsAdvScreen()
 {
     PrefsBlock saved = *(PrefsBlock*)&g_prefs;
@@ -97,7 +92,7 @@ void __fastcall PrefsAdvScreen()
     SetFadeImage(1, (TBResource*)g_advBuf);
     SetScreenHook(oldProc);
     g_overlayBuf = 0;
-    { TBInterface* n = 0; delete n; }   // DECOMP: no-code stand-in for the original's EH state 3 (NULL action, parent r's state 2)
+    { TBInterface* n = 0; delete n; }
     delete g_advIfc;
     if (g_advBuf)
         delete g_advBuf;
@@ -126,12 +121,11 @@ void __fastcall PrefsAdvScreen()
     }
 }
 
-bool g_introRunning;        // 0x00478394
+bool g_introRunning;
 void __fastcall IntroAnim2();
 
 // First intro animation (introsa.tba, with sound 0xed8), then IntroAnim2. A mouse button or key
 // skips the current one.
-// FUNCTION: PINBALL 0x004118d0
 void __fastcall IntroAnim1()
 {
     TBPauseInput();
@@ -195,7 +189,6 @@ void __fastcall IntroAnim1()
 
 // Second intro animation (tp_anm.tba) with sound effects cued on specific frames, followed by
 // the "intro" movie.
-// FUNCTION: PINBALL 0x00411b90
 void __fastcall IntroAnim2()
 {
     TBPauseInput();

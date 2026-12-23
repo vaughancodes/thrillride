@@ -1,5 +1,5 @@
-// tbbuffer_draw.cpp: TBBuffer drawing methods, Pinball.exe 0x004191e0-0x0041a980.
-// Part of the TBBuffer translation unit (0x00418a30-0x0041bc10, built with /GX); to be merged
+// tbbuffer_draw.cpp: TBBuffer drawing methods, Pinball.exe.
+// Part of the TBBuffer translation unit (built with /GX); to be merged
 // into tbbuffer.cpp by the pbdrawA lead.
 //
 // Every draw call clips to the clip rect, picks a blitter from a table indexed by the buffer's
@@ -21,11 +21,11 @@ public:
     void Draw(TBBuffer* buf, const char* text, int x, int y, int n);
 };
 
-// Toolbox text controls (base ctor 0x0043e620; GDI text control vtable 0x00466ab4).
+// Toolbox text controls (base ctor TBTextControl::TBTextControl; GDI text control).
 class TBTextControl
 {
 public:
-    TBTextControl(const char* text, int flags);                       // 0x0043e620
+    TBTextControl(const char* text, int flags);
     virtual ~TBTextControl() {}
     virtual int GetTextWidth(const char* s, unsigned int len, int unused);
     virtual int GetTextHeight(const char* s, unsigned int len);
@@ -50,20 +50,20 @@ public:
 struct TBPt { int x, y; };
 struct TBEdges { int left, top, right, bottom; };
 
-// Span pool (pbpool.cpp, 0x0047b0e8): the polygon/line rasterizers write span lists here.
+// Span pool (pbpool.cpp, g_pool): the polygon/line rasterizers write span lists here.
 struct PBPool
 {
-    int firstRow, rowCount;     // 0x47b0e8, 0x47b0ec
-    int capacity, remaining;    // 0x47b0f0 (0x800), 0x47b0f4
-    int unused;                 // 0x47b0f8 zeroed by the ctor, never read
-    char* cur;                  // 0x47b0fc
-    char* base;                 // 0x47b100
+    int firstRow, rowCount;
+    int capacity, remaining;    // 0x800
+    int unused;                 // zeroed by the ctor, never read
+    char* cur;
+    char* base;
 };
 extern PBPool g_pool;
 
-// Clip a line (inclusive edges); 0 if fully outside. In this TU at 0x0041b280.
+// Clip a line (inclusive edges); 0 if fully outside. In this TU at TBClipLine.
 int __fastcall TBClipLine(TBPt* a, TBPt* b, TBEdges* e);
-// Liang-Barsky step in 16.16 (0x0041b450).
+// Liang-Barsky step in 16.16 (TBClipT).
 int __fastcall TBClipT(int p, int q, int* tE, int* tL);
 
 // Toolbox asm rasterizers (src/toolbox2/asm_blit2.cpp), cdecl.
@@ -84,27 +84,27 @@ struct TBSpan
     TBSpan* next;         // 0x3c
 };
 
-// Clip the span list in g_pool to a rectangle; true if nothing is left. In this TU at 0x0041b4b0.
+// Clip the span list in g_pool to a rectangle; true if nothing is left. In this TU at TBClipSpans.
 bool __fastcall TBClipSpans(PBPool* pool, TBRect* clip);
 
 // Solid fill / copy blitters indexed by mode bits (1: flags&1, 2: flags&0x100, 4: flags&0x80,
 // 8: flags&4, 0x10: flags&0x200). fn(dst, rowSkip, w, h, color, parity).
 typedef void (__cdecl* TBFillFn)(char* dst, int skip, int w, int h, unsigned int color, int parity);
-extern TBFillFn g_tbFill16[];   // 0x00474560
-extern TBFillFn g_tbFill8[];    // 0x004745e0
+extern TBFillFn g_tbFill16[];
+extern TBFillFn g_tbFill8[];
 
-// Rotated 8-bit blitters (0x00474460), indexed like g_tbFill*.
+// Rotated 8-bit blitters (g_tbRotBlit8), indexed like g_tbFill*.
 // fn(dst, src, w, h, srcStepX, srcStepY, dstSkip, parity)
 typedef void (__cdecl* TBRotBlitFn)(char* dst, char* src, int w, int h, int sx, int sy, int skip, int parity);
-extern TBRotBlitFn g_tbRotBlit8[];  // 0x00474460
+extern TBRotBlitFn g_tbRotBlit8[];
 
 
-// Pinball hook in front of every bitmap draw (0x004181e0, other TU): true = handled.
+// Pinball hook in front of every bitmap draw (PBArle_Draw, other TU): true = handled.
 // It is PBArle_Draw (pbarle.cpp), which accepts only RLE images (type 1..5, 0x1234 magic).
-bool __fastcall PBArle_Draw(TBBuffer* buf, void* img, int x, int y, int a, int b);   // 0x004181e0
-void __cdecl TBError(const char* fmt, ...);   // 0x00402040 (compiled out)
+bool __fastcall PBArle_Draw(TBBuffer* buf, void* img, int x, int y, int a, int b);
+void __cdecl TBError(const char* fmt, ...);   // compiled out
 
-extern short* g_tbZPtr;         // 0x0047b124 z-buffer pointer for the z-tested blitters
+extern short* g_tbZPtr;         // z-buffer pointer for the z-tested blitters
 
 // Bitmap blitters fn(dst, src, w, h, srcSkip, dstSkip, extra, parity); extra = mirror bit
 // or remap table.
@@ -112,26 +112,22 @@ typedef void (__cdecl* TBBlitFn)(char* dst, char* src, int w, int h, int srcSkip
                                  int extra, int parity);
 typedef void (__cdecl* TBRemapBlitFn)(char* dst, char* src, int w, int h, int srcSkip, int dstSkip,
                                       unsigned short* remap, int parity);
-extern TBBlitFn g_tbBlit16[];           // 0x00473ed8 16 -> 16
-extern TBRemapBlitFn g_tbBlit8to16[];   // 0x00473ff8
-extern TBRemapBlitFn g_tbBlit8to16M[];  // 0x00474078 (mirrored)
-extern TBBlitFn g_tbBlit8[];            // 0x00474318 8 -> 8
-void __cdecl TBBlit8Z(char*, char*, int, int, int, int, int, int);      // 0x0041b600
-void __cdecl TBBlit16Z(short*, short*, int, int, int, int, int, int);     // 0x0041b6e0
-void __cdecl TBBlit16ZT(unsigned short*, unsigned short*, int, int, int, int, int, int); // 0x0041b7c0
-extern unsigned char g_tbShade[32];    // 0x0046e290
-void __cdecl TBBlit16T(unsigned short*, unsigned short*, int, int, int, int, int, int); // 0x0041bab0
+extern TBBlitFn g_tbBlit16[];           // 16 -> 16
+extern TBRemapBlitFn g_tbBlit8to16[];
+extern TBRemapBlitFn g_tbBlit8to16M[];  // mirrored
+extern TBBlitFn g_tbBlit8[];            // 8 -> 8
+void __cdecl TBBlit8Z(char*, char*, int, int, int, int, int, int);
+void __cdecl TBBlit16Z(short*, short*, int, int, int, int, int, int);
+void __cdecl TBBlit16ZT(unsigned short*, unsigned short*, int, int, int, int, int, int);
+extern unsigned char g_tbShade[32];
+void __cdecl TBBlit16T(unsigned short*, unsigned short*, int, int, int, int, int, int);
 
 // ---- end helpers ----
 
-// DECOMP: stand-in. DrawBitmap is the first original function of this TU, but its shared
-// epilogue (cost 10) is only kept un-duplicated when some other function body is emitted
-// first (compiler_rules.md E1); the original TU probably compiled an inline/COMDAT first.
 void __fastcall TBBufferDraw_FirstFunctionStandIn() {}
 
 // Draw img (TBBitmap) with its top-left at (x, y).  8-bit images can go to 8- or 16-bit buffers
 // (the latter through the image's remap table); 16-bit images only to 16-bit buffers.
-// FUNCTION: PINBALL 0x004191e0
 void TBBuffer::DrawBitmap(void* bmp, int x, int y, int fl)
 {
     TBBitmap* img = (TBBitmap*)bmp;
@@ -256,7 +252,6 @@ void TBBuffer::DrawBitmap(void* bmp, int x, int y, int fl)
 }
 
 // 90-degree rotated draw: the image's w/h swap on screen.  Only 8-bit to 8-bit is implemented.
-// FUNCTION: PINBALL 0x00419620
 void TBBuffer::DrawRotated(TBBitmap* img, int x, int y, unsigned int fl)
 {
     if (!img || this == g_tbNullBuffer)
@@ -349,13 +344,12 @@ void TBBuffer::DrawRotated(TBBitmap* img, int x, int y, unsigned int fl)
 typedef void (__cdecl* TBScaleFn)(char* src, int ys, int sw, int sh, int fsw, int fsh, char* dst,
                                   int dstSkip, int w, int h, int fw, int fh, int cx, int cy,
                                   int extra, int parity);
-extern TBScaleFn g_tbScale16[];     // 0x00473f58 16 -> 16
-extern TBScaleFn g_tbScale8to16[];  // 0x004740f8
-extern TBScaleFn g_tbScale8to16M[]; // 0x00474178 (mirrored)
-extern TBScaleFn g_tbScale8[];      // 0x00474398 8 -> 8
+extern TBScaleFn g_tbScale16[];     // 16 -> 16
+extern TBScaleFn g_tbScale8to16[];
+extern TBScaleFn g_tbScale8to16M[]; // mirrored
+extern TBScaleFn g_tbScale8[];      // 8 -> 8
 
 // Draw img stretched to w x h at (x, y); same format rules as DrawBitmap.
-// FUNCTION: PINBALL 0x00419900
 void TBBuffer::DrawScaled(void* bmp, int x, int y, int w, int h, int fl)
 {
     TBBitmap* img = (TBBitmap*)bmp;
@@ -481,37 +475,29 @@ done:
 }
 
 // Plain memory buffers need no locking (TBDDBuffer overrides Lock/Unlock).
-// FUNCTION: PINBALL 0x00419de0
-// SYMBOL: ?Lock@TBBuffer@@UAEXH@Z
 void TBBuffer::Lock(int a)
 {
 }
 
-// FUNCTION: PINBALL 0x00419df0
 void TBBuffer::SetPalette(TBPalette* p)
 {
     if (palette)
         *palette = *p;
 }
 
-// FUNCTION: PINBALL 0x00419e10
-// SYMBOL: ?GetDC@TBBuffer@@UAEHXZ
 int TBBuffer::GetDC()
 {
     return 0;
 }
 
-// FUNCTION: PINBALL 0x00419e20
-// SYMBOL: ?GetPixelFormat@TBBuffer@@UAEHXZ
 int TBBuffer::GetPixelFormat()
 {
     return pixelFormat;
 }
 
-extern TBScaleFn g_tbScaleRot8[];   // 0x004744e0 8 -> 8, rotated
+extern TBScaleFn g_tbScaleRot8[];   // 8 -> 8, rotated
 
 // Stretched + rotated; 8-bit to 8-bit only.
-// FUNCTION: PINBALL 0x00419e30
 void TBBuffer::DrawScaledRotated(TBBitmap* bmp, int x, int y, int w, int h, unsigned int fl)
 {
     TBBitmap* img = (TBBitmap*)bmp;
@@ -619,7 +605,6 @@ void TBBuffer::DrawScaledRotated(TBBitmap* bmp, int x, int y, int w, int h, unsi
 }
 
 // Throw away the dirty rects without presenting them.
-// FUNCTION: PINBALL 0x0041a230
 void TBBuffer::ClearDirty()
 {
     if (surface)
@@ -627,7 +612,6 @@ void TBBuffer::ClearDirty()
 }
 
 // Filled rect in the current colour with flag 8, else a 1-pixel outline.
-// FUNCTION: PINBALL 0x0041a240
 void TBBuffer::FillRect(TBRect* r)
 {
     int x = r->x;
@@ -701,7 +685,6 @@ done:
 
 // Line from (r->x, r->y) to (r->w, r->h): the rect holds two end points here.  The line is
 // rasterised into spans in g_pool, then filled.  Note it calls Remove, not Add, on the dirty list.
-// FUNCTION: PINBALL 0x0041a500
 void TBBuffer::DrawLine(TBRect* r)
 {
     if (this == g_tbNullBuffer)
@@ -735,7 +718,6 @@ void TBBuffer::DrawLine(TBRect* r)
 }
 
 // Ellipse centred on (r->x, r->y) with radii r->w, r->h; filled with flag 8.
-// FUNCTION: PINBALL 0x0041a650
 void TBBuffer::DrawEllipse(TBRect* r)
 {
     if (this == 0 || this == g_tbNullBuffer)
@@ -773,7 +755,6 @@ void TBBuffer::DrawEllipse(TBRect* r)
 }
 
 // Single pixel in the current colour (dirty rect not clipped).
-// FUNCTION: PINBALL 0x0041a7e0
 void TBBuffer::Plot(const TBPoint& p)
 {
     if (p.x >= clip.x && p.x < clip.x + clip.w && p.y >= clip.y && p.y < clip.y + clip.h) {
@@ -792,7 +773,6 @@ void TBBuffer::Plot(const TBPoint& p)
 }
 
 // Draw with the buffer's TBFont when it has one, otherwise through a GDI text control.
-// FUNCTION: PINBALL 0x0041a870
 void TBBuffer::DrawText(const char* s, int x, int y)
 {
     if (font) {
@@ -805,7 +785,6 @@ void TBBuffer::DrawText(const char* s, int x, int y)
     SetCurrent(old);
 }
 
-// FUNCTION: PINBALL 0x0041a920
 void TBBuffer::GetClipRect(TBRect* r)
 {
     if (r)
@@ -813,7 +792,6 @@ void TBBuffer::GetClipRect(TBRect* r)
 }
 
 // Clip as {left, top, right, bottom} (right/bottom exclusive), stored in a TBRect.
-// FUNCTION: PINBALL 0x0041a950
 void TBBuffer::GetClipEdges(TBRect* r)
 {
     if (r) {
@@ -825,7 +803,6 @@ void TBBuffer::GetClipEdges(TBRect* r)
 }
 
 // Liang-Barsky with t in 16.16 fixed point (0x10000 = whole line); end points rounded.
-// FUNCTION: PINBALL 0x0041b280
 int __fastcall TBClipLine(TBPt* a, TBPt* b, TBEdges* e)
 {
     unsigned int left;
@@ -869,7 +846,6 @@ int __fastcall TBClipLine(TBPt* a, TBPt* b, TBEdges* e)
 }
 
 // One edge test: p = direction component, q = distance to the edge.  0 = line rejected.
-// FUNCTION: PINBALL 0x0041b450
 int __fastcall TBClipT(int p, int q, int* tE, int* tL)
 {
     int ok = 1;
@@ -893,7 +869,6 @@ int __fastcall TBClipT(int p, int q, int* tE, int* tL)
 
 // Trims the span rows in pool to clip (rows above/below dropped, spans cut at left/right, fully
 // outside spans flagged hidden).  Returns true when nothing is visible.
-// FUNCTION: PINBALL 0x0041b4b0
 bool __fastcall TBClipSpans(PBPool* pool, TBRect* clip)
 {
     int skip = 0;
@@ -958,7 +933,6 @@ bool __fastcall TBClipSpans(PBPool* pool, TBRect* clip)
 }
 
 // 8-bit z-tested copy (z rows are 800 wide); mirror walks the source right to left.
-// FUNCTION: PINBALL 0x0041b600
 void __cdecl TBBlit8Z(char* dst, char* src, int w, int h, int srcSkip, int dstSkip, int mirror, int parity)
 {
     short* z = g_tbZPtr;
@@ -994,7 +968,6 @@ void __cdecl TBBlit8Z(char* dst, char* src, int w, int h, int srcSkip, int dstSk
 }
 
 // 16-bit z-tested copy.
-// FUNCTION: PINBALL 0x0041b6e0
 void __cdecl TBBlit16Z(short* dst, short* src, int w, int h, int srcSkip, int dstSkip, int mirror, int parity)
 {
     short* z = g_tbZPtr;
@@ -1032,9 +1005,6 @@ void __cdecl TBBlit16Z(short* dst, short* src, int w, int h, int srcSkip, int ds
 // 16-bit z-tested blend.  Small images (< 30x25) are treated as shade masks: the source
 // blue channel scales the destination (through g_tbShade, or directly on the mirrored path).
 // Larger images are averaged 50/50 with the destination.
-// DECOMP: `short c` on the mirrored path scores closer (same results: every use masks to 5 bits)
-// although the original shifts with shr; the exact type there is still open.
-// FUNCTION: PINBALL 0x0041b7c0
 void __cdecl TBBlit16ZT(unsigned short* dst, unsigned short* src, int w, int h, int srcSkip, int dstSkip, int mirror, int parity)
 {
     short* z = g_tbZPtr;
@@ -1083,10 +1053,6 @@ void __cdecl TBBlit16ZT(unsigned short* dst, unsigned short* src, int w, int h, 
                         g = (((d >> 5) & 0x1f) * a) / 32;
                         b = ((d & 0x1f) * a) / 32;
                     } else {
-                        // DECOMP: short c with unsigned-cast shifts (shr). The two terms need DIFFERENT casts:
-                        // one shared `(unsigned int)c` is CSE'd into a long-lived temp that moves c/d to other
-                        // registers. d is one function-scope variable shared by both loops (with r, g, b):
-                        // block-local d's put c and d in swapped registers here.
                         r = (((unsigned short)c >> 10) & 0x1f) + ((d >> 10) & 0x1f);
                         g = (((unsigned int)c >> 5) & 0x1f) + ((d >> 5) & 0x1f);
                         b = (d & 0x1f) + (c & 0x1f);
@@ -1108,7 +1074,6 @@ void __cdecl TBBlit16ZT(unsigned short* dst, unsigned short* src, int w, int h, 
 }
 
 // 16-bit 50/50 blend with the destination, no z-test.
-// FUNCTION: PINBALL 0x0041bab0
 void __cdecl TBBlit16T(unsigned short* dst, unsigned short* src, int w, int h, int srcSkip, int dstSkip, int mirror, int parity)
 {
     if (!mirror) {

@@ -15,11 +15,10 @@
 // (0x1000000 black, 0x1108441 dark grey shadow, 0x17fe0bd yellow, 0x103e022 green, 0x17fffff white).
 // Toolbox message 0x2400 is an item notification (wp = item id), 0x2403 the idle tick.
 
-TBWinBuffer* g_entryBuf;        // 0x00476c40
-TBPalette* g_entryPal;          // 0x00476c44
+TBWinBuffer* g_entryBuf;
+TBPalette* g_entryPal;
 
 // Dialog proc for EntryDialog: Enter/OK ends with 1, Esc/Cancel with 0.
-// FUNCTION: PINBALL 0x00408fe0
 LRESULT CALLBACK EntryDlgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {
@@ -58,7 +57,6 @@ LRESULT CALLBACK EntryDlgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 
 // Modal text entry. Edits buf in place (len includes the terminator); returns true on OK.
 // Pauses the game and saves/restores the current interface and focus around the dialog.
-// FUNCTION: PINBALL 0x004090f0
 bool __fastcall EntryDialog(const char* title, char* buf, int len)
 {
     PauseGame(true);
@@ -105,51 +103,18 @@ bool __fastcall EntryDialog(const char* title, char* buf, int len)
 }
 
 // Generic interface buttons (TBHotspot list: g_genHot -> g_genBtn[0..2]).
-// DECOMP: each global's ctor/dtor $E stubs are annotated right after its definition.
-TBHotspot g_genHot;             // 0x00476d88
-// FUNCTION: PINBALL 0x004093c0
-// SYMBOL: _$E4
-// FUNCTION: PINBALL 0x004093d0
-// SYMBOL: _$E1
-// FUNCTION: PINBALL 0x004093e0
-// SYMBOL: _$E3
-// FUNCTION: PINBALL 0x004093f0
-// SYMBOL: _$E2
-TBHotspot g_genBtn1;            // 0x00476d38
-// FUNCTION: PINBALL 0x00409400
-// SYMBOL: _$E9
-// FUNCTION: PINBALL 0x00409410
-// SYMBOL: _$E6
-// FUNCTION: PINBALL 0x00409420
-// SYMBOL: _$E8
-// FUNCTION: PINBALL 0x00409430
-// SYMBOL: _$E7
-TBHotspot g_genBtn2;            // 0x00476ce0
-// FUNCTION: PINBALL 0x00409440
-// SYMBOL: _$E14
-// FUNCTION: PINBALL 0x00409450
-// SYMBOL: _$E11
-// FUNCTION: PINBALL 0x00409460
-// SYMBOL: _$E13
-// FUNCTION: PINBALL 0x00409470
-// SYMBOL: _$E12
-TBHotspot g_genBtn3;            // 0x00476c58
-// FUNCTION: PINBALL 0x00409480
-// SYMBOL: _$E19
-// FUNCTION: PINBALL 0x00409490
-// SYMBOL: _$E16
-// FUNCTION: PINBALL 0x004094a0
-// SYMBOL: _$E18
-// FUNCTION: PINBALL 0x004094b0
-// SYMBOL: _$E17
+TBHotspot g_genHot;
+TBHotspot g_genBtn1;
+TBHotspot g_genBtn2;
+TBHotspot g_genBtn3;
 
-TBPalette* g_genericPal;        // 0x00476ca8
-TBWinBuffer* g_genericBuf;      // 0x00476cb0
-TBResource* g_genericImg;       // 0x00476cd0
-TBFont* g_genericFont;          // 0x00476e5c
-TBFont* g_genericFont20;        // 0x00476e60
+TBPalette* g_genericPal;
+TBWinBuffer* g_genericBuf;
+TBResource* g_genericImg;
+TBFont* g_genericFont;
+TBFont* g_genericFont20;
 
-// Generic box layouts (0x00466828, 0x40 each): [0] small box, [1] large box for long text.
+// Generic box layouts (0x40 each): [0] small box, [1] large box for long text.
 struct GenBoxDef {
     int w, h;           // +0x00
     int tx, ty, tw;     // +0x08 text rect
@@ -168,13 +133,13 @@ extern const char* g_genText;
 extern const char* g_genBtnText1;
 extern const char* g_genBtnText2;
 extern const char* g_genBtnText3;
-int g_genIds[4];                // 0x00476c48 (button ids for the dialog proc, 0-terminated)
-int* g_genBtnX;                 // 0x00476e64
-int __fastcall TBSetCursorR(int id, int prio);                  // 0x00437980 (returns previous)
-int __fastcall TBHotspotAdd(TBHotspot* h);                      // 0x00438080
-void* __fastcall TBHotspotRemove(unsigned int id, unsigned int group); // 0x004381b0
-void __cdecl PBDebugf(const char* fmt, ...);                    // 0x00402040 (empty)
-LRESULT CALLBACK GenericProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp); // 0x00409d20
+int g_genIds[4];                // button ids for the dialog proc, 0-terminated
+int* g_genBtnX;
+int __fastcall TBSetCursorR(int id, int prio);                  // returns previous
+int __fastcall TBHotspotAdd(TBHotspot* h);
+void* __fastcall TBHotspotRemove(unsigned int id, unsigned int group);
+void __cdecl PBDebugf(const char* fmt, ...);                    // empty
+LRESULT CALLBACK GenericProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
 void __fastcall GenericDrawBg(TBItem* item);
 UINT __fastcall GenericNoClick(TBItem* item, UINT flags);
 void __fastcall GenericDrawButton(TBItem* item);
@@ -185,7 +150,6 @@ UINT __fastcall GenericButtonClick(TBItem* item, UINT flags);
 // them are set). Returns 1 for button 1, 0 for button 2, 2 for button 3, -1 if there are no
 // buttons and it was dismissed. format is the text box alignment/format flags.
 // Returns 1 immediately if a generic box (item 99) is already up.
-// FUNCTION: PINBALL 0x004094c0
 int __fastcall GenericInterface(const char* text, const char* button, const char* button2,
                                 const char* button3, const char* font, int format)
 {
@@ -307,7 +271,6 @@ int __fastcall GenericInterface(const char* text, const char* button, const char
 }
 
 // Draws a non-modal generic box (layout n) centred on cx,cy straight into buf; returns its rect.
-// FUNCTION: PINBALL 0x004099d0
 TBRect* __fastcall GenericBox(TBBuffer* buf, int n, int cx, int cy, const char* text,
                               const char* font, int format)
 {
@@ -344,15 +307,8 @@ TBRect* __fastcall GenericBox(TBBuffer* buf, int n, int cx, int cy, const char* 
     return &s_rect;
 }
 
-// FUNCTION: PINBALL 0x00409be0
-// SYMBOL: _$E23
-
-// FUNCTION: PINBALL 0x00409bf0
-// SYMBOL: _$E22
-
 // Loads the generic box art for layout n (n < 0: fonts only) and the box/button fonts.
 // Already-loaded resources are kept.
-// FUNCTION: PINBALL 0x00409c00
 void __fastcall LoadGenericRes(const char* font, int n)
 {
     if (!g_genericImg && n >= 0)
@@ -365,7 +321,6 @@ void __fastcall LoadGenericRes(const char* font, int n)
         TBMessage("Couldn't load generic font", false);
 }
 
-// FUNCTION: PINBALL 0x00409c80
 void __fastcall FreeGenericRes()
 {
     if (g_genericImg)
@@ -385,20 +340,19 @@ void __fastcall FreeGenericRes()
     g_genericBuf = 0;
 }
 
-int __fastcall PollJoysticks();                                            // 0x00408480
-bool __fastcall JoyButton(int stick, int button);               // 0x004085c0
-extern int g_useJoystick;               // 0x0047b6dc
-extern int g_joyButtons[2][6];          // 0x0047b6e0
-void __fastcall TBButtonMoveMouse(unsigned int id, int x, int y); // 0x0043f280
-void __fastcall TBHotspotRedraw(int a, int b);                        // 0x00438730
-extern TBPoint g_mouse;                 // 0x0048a9d0
-extern bool g_demoMode;                   // 0x0047c052
-DWORD g_genTimeout;                     // 0x00476e6c
+int __fastcall PollJoysticks();
+bool __fastcall JoyButton(int stick, int button);
+extern int g_useJoystick;
+extern int g_joyButtons[2][6];
+void __fastcall TBButtonMoveMouse(unsigned int id, int x, int y);
+void __fastcall TBHotspotRedraw(int a, int b);
+extern TBPoint g_mouse;
+extern bool g_demoMode;
+DWORD g_genTimeout;
 
 // Dialog proc for GenericInterface. Keys: the first letter of a button's text picks it (if no
 // other button starts with the same letter), Enter = 1, Esc = 0. Joystick buttons move the mouse
 // onto a button or press the default one. If g_demoMode is set the box closes itself with 1 after 5s.
-// FUNCTION: PINBALL 0x00409d20
 LRESULT CALLBACK GenericProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {
@@ -536,21 +490,20 @@ LRESULT CALLBACK GenericProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 }
 
 // Generic interface draw/click procs (Ghidra missed these; reached via TBSetItemProcs).
-TBHotspot* g_genButtons[];      // 0x0046d868
-int g_genCount;                 // 0x00476cd4
-int g_genClicked;               // 0x00476cd8
-int g_genArmed;                 // 0x00476d30
-GenArea* g_genArea;             // 0x00476e68
-int g_genFormat;                // 0x00476e58
-const char* g_genText;          // 0x00476ccc
-const char* g_genBtnText1;      // 0x00476cc8
-const char* g_genBtnText2;      // 0x00476cac
-const char* g_genBtnText3;      // 0x00476dfc
+TBHotspot* g_genButtons[];
+int g_genCount;
+int g_genClicked;
+int g_genArmed;
+GenArea* g_genArea;
+int g_genFormat;
+const char* g_genText;
+const char* g_genBtnText1;
+const char* g_genBtnText2;
+const char* g_genBtnText3;
 
-#pragma inline_depth(0)  // DECOMP: the original calls PBText::PBText out of line here
+#pragma inline_depth(0)
 // Draw proc for the box: background frame, button plates (frame 2 for the first, 1 for the rest),
 // then the message text with a shadow.
-// FUNCTION: PINBALL 0x0040a300
 void __fastcall GenericDrawBg(TBItem* item)
 {
     g_genericBuf->Blit(g_genericImg->GetFrame(0), 0, 0, 0);
@@ -575,16 +528,11 @@ void __fastcall GenericDrawBg(TBItem* item)
     s_text.Draw();
 }
 
-// FUNCTION: PINBALL 0x0040a460
-// SYMBOL: _$E25
-
-// FUNCTION: PINBALL 0x0040a470
 UINT __fastcall GenericNoClick(TBItem* item, UINT flags)
 {
     return 0x200;
 }
 
-// FUNCTION: PINBALL 0x0040a480
 void __fastcall GenericDrawButton(TBItem* item)
 {
     UINT color;
@@ -635,12 +583,9 @@ void __fastcall GenericDrawButton(TBItem* item)
 }
 
 #pragma inline_depth()
-// FUNCTION: PINBALL 0x0040a620
-// SYMBOL: _$E27
 
 // Click proc for the box buttons: tracks hover/pressed state in m_24 and returns 0x200 when the
 // button is released over itself (the click), 0x100 while it holds the focus.
-// FUNCTION: PINBALL 0x0040a630
 UINT __fastcall GenericButtonClick(TBItem* item, UINT flags)
 {
     int buttons = g_tbMouseLeft;
@@ -648,8 +593,6 @@ UINT __fastcall GenericButtonClick(TBItem* item, UINT flags)
         return 0;
     g_genClicked = 1;
     int old = item->type;
-    // DECOMP: the original reuses the flags parameter as the "mouse inside" flag (edx); when
-    // !g_mouseValid the incoming flags value stands in for it.
     if (g_mouseValid) {
         if (g_mouseBuffer == item->buffer && g_mouseX >= item->rect.x
             && g_mouseX < item->rect.x + item->rect.w && g_mouseY >= item->rect.y
@@ -691,11 +634,6 @@ UINT __fastcall GenericButtonClick(TBItem* item, UINT flags)
     return item == g_focusItem ? 0x100 : 0;
 }
 
-// FUNCTION: PINBALL 0x0040a780
-// SYMBOL: ??0PBText@@QAE@PAVTBFont@@@Z
-// DECOMP: out-of-line copy of the inline PBText ctor, emitted by the inline_depth(0) block above.
-
-// FUNCTION: PINBALL 0x0040a7a0
 TBHotspot::TBHotspot()
 {
     for (int i = 0; i < 15; i++)
@@ -703,24 +641,11 @@ TBHotspot::TBHotspot()
 }
 
 HighScoreTable g_highScores;
-// FUNCTION: PINBALL 0x0040a7d0
-// SYMBOL: _$E29
-// FUNCTION: PINBALL 0x0040a7e0
-// SYMBOL: _$E28
 HighScoreTable g_highScores2;
-// FUNCTION: PINBALL 0x0040a800
-// SYMBOL: _$E32
-// FUNCTION: PINBALL 0x0040a810
-// SYMBOL: _$E31
 PlayTimes g_playTimes;
-// FUNCTION: PINBALL 0x0040a830
-// SYMBOL: _$E35
-// FUNCTION: PINBALL 0x0040a840
-// SYMBOL: _$E34
 
 // Play-time bookkeeping stored with a high score: 1 = start, 2/3 = accumulate the current time
 // into a/b, 4 = store a random value.
-// FUNCTION: PINBALL 0x0040a860
 void __fastcall PlayTimer(int op)
 {
     DWORD now = timeGetTime();
@@ -744,7 +669,6 @@ void __fastcall PlayTimer(int op)
 // settings preset; GetTableIndex gives 0-2 for the presets, 3 for custom settings),
 // most brass rings, ride photos and thrill points. Shows a box per record, saves the file if any
 // were set. Skipped for invalid players and when g_restoredGame/g_cheated/g_noHighScores are set.
-// FUNCTION: PINBALL 0x0040a8b0
 bool __fastcall CheckHighScore(PBPlayer* pl)
 {
     char buf[512];
@@ -803,7 +727,6 @@ bool __fastcall CheckHighScore(PBPlayer* pl)
 }
 
 // Reads both tables from ThrillRideScores.dat; a missing or bad file is replaced with defaults.
-// FUNCTION: PINBALL 0x0040ab50
 void LoadHighScores()
 {
     TBFile f;
@@ -817,7 +740,6 @@ void LoadHighScores()
     SaveHighScores();
 }
 
-// FUNCTION: PINBALL 0x0040ac00
 void SaveHighScores()
 {
     TBFile f;
@@ -832,7 +754,6 @@ void SaveHighScores()
 }
 
 // Wipes the in-memory tables (they are only loaded while a high-score screen or check needs them).
-// FUNCTION: PINBALL 0x0040acd0
 void __fastcall ClearHighScores()
 {
     memset(&g_highScores, 0, sizeof(g_highScores));
@@ -841,7 +762,6 @@ void __fastcall ClearHighScores()
 
 int __cdecl CompareHighScores(const void* a, const void* b);
 
-// FUNCTION: PINBALL 0x0040acf0
 void SortHighScores()
 {
     for (int c = 0; c < 4; c++)
@@ -849,7 +769,6 @@ void SortHighScores()
 }
 
 // qsort callback: descending by score.
-// FUNCTION: PINBALL 0x0040ad20
 int __cdecl CompareHighScores(const void* a, const void* b)
 {
     __int64 d = ((HighScore*)b)->score - ((HighScore*)a)->score;
@@ -862,7 +781,6 @@ int __cdecl CompareHighScores(const void* a, const void* b)
 
 // Default tables: each preset's list gets five canned names (strings 20063..20067) with descending
 // scores; g_highScores2 (the net table) is filled with placeholder name/extra strings 20068/20069.
-// FUNCTION: PINBALL 0x0040ad60
 void ResetHighScores()
 {
     int c, i;
@@ -909,7 +827,6 @@ TBFont* g_hsFont18c;
 
 // High-score screens entry point: loads fonts and scores, then flips between the local screen
 // and the net screen (return 1 = show the other one) until one returns 0.
-// FUNCTION: PINBALL 0x0040aee0
 void HighScores()
 {
     if (!g_hsFont24)
@@ -965,7 +882,6 @@ void HighScores()
 
 // Marquee line idx (0-3 = top score of each preset's list, 4-6 = rings/photos/thrills record) from the
 // local or net table. Appends it to out if out is non-null; returns false if the entry is empty.
-// FUNCTION: PINBALL 0x0040b070
 bool __fastcall GetScoreLine(char* out, int net, int idx)
 {
     HighScoreTable* t = net ? &g_highScores2 : &g_highScores;
@@ -1003,14 +919,13 @@ bool __fastcall GetScoreLine(char* out, int net, int idx)
     return true;
 }
 
-char* g_marqueeSep = "                    ";  // 0x0046d980
-TBBuffer* g_marqueeBuf;     // 0x00477f60
-int g_marqueePos;           // 0x00477f64
+char* g_marqueeSep = "                    ";
+TBBuffer* g_marqueeBuf;
+int g_marqueePos;
 void __fastcall SetMarquee(const char* text, const char* font);
 
 // Builds the scrolling dot-matrix marquee from the score records, each prefixed with one of
 // three random captions from MARQUEE.TBT (ids 12012 + 3*line).
-// FUNCTION: PINBALL 0x0040b190
 void __fastcall BuildMarquee(int net)
 {
     char buf[1024];
@@ -1029,7 +944,6 @@ void __fastcall BuildMarquee(int net)
 
 // Renders text into an 8-bit, 20-pixel-high strip (at least 500 wide) that the menu scrolls.
 // text == 0 just frees it.
-// FUNCTION: PINBALL 0x0040b290
 void __fastcall SetMarquee(const char* text, const char* font)
 {
     if (g_marqueeBuf)
@@ -1049,12 +963,11 @@ void __fastcall SetMarquee(const char* text, const char* font)
     }
 }
 
-TBBuffer* g_hsBuffer;   // 0x00477f38
+TBBuffer* g_hsBuffer;
 
 // Draws text into button id on the high-score buffer: redraws the background of the parent
 // group item (id rounded down to a multiple of 100), then a shadow and the text.
 // align: 0 centre, 1 left, 2 right. shadow != 0 keeps the current colour instead of green.
-// FUNCTION: PINBALL 0x0040b380
 void __fastcall DrawBoxText(const char* text, int id, TBFont* font, TBBuffer* unused, int align, int shadow)
 {
     TBGetButton(id);
@@ -1075,7 +988,7 @@ void __fastcall DrawBoxText(const char* text, int id, TBFont* font, TBBuffer* un
             img->Draw(0, br.x, br.y, 0);
     }
     int y = (r.h - ts.h) / 2 + r.y;
-    int x;                      // DECOMP: unset for other align values, as in the original
+    int x;
     switch (align) {
     case 0:
         x = (r.w - ts.w) / 2 + r.x;

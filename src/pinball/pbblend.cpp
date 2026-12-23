@@ -1,4 +1,4 @@
-// Unnamed source file between Supt\Crypt.cpp and pbsupt.cpp (0x0042c5c0..): 16-bit (RGB555)
+// Unnamed source file between Supt\Crypt.cpp and pbsupt.cpp: 16-bit (RGB555)
 // pixel blend loops, mostly inline asm, selected by alpha.  Original file name unknown.
 //
 // Every blender has the same shape: dst[i] = a[i]*alpha/256 + b[i]*(256-alpha)/256 for n pixels,
@@ -11,7 +11,6 @@
                                             // would shift into the next channel
 
 // 3/4 a + 1/4 b, built from halvings (a/2 + a/4 + b/4).
-// FUNCTION: PINBALL 0x0042c5c0
 void __fastcall Blend75(const void* a, const void* b, void* dst, int n, int alpha)
 {
     __asm {
@@ -44,7 +43,6 @@ void __fastcall Blend75(const void* a, const void* b, void* dst, int n, int alph
 }
 
 // (a + b) / 2.
-// FUNCTION: PINBALL 0x0042c620
 void __fastcall Blend50(const void* a, const void* b, void* dst, int n, int alpha)
 {
     __asm {
@@ -71,7 +69,6 @@ void __fastcall Blend50(const void* a, const void* b, void* dst, int n, int alph
 }
 
 // 1/4 a + 3/4 b: Blend75 with the sources swapped.
-// FUNCTION: PINBALL 0x0042c670
 void __fastcall Blend25(const void* a, const void* b, void* dst, int n, int alpha)
 {
     __asm {
@@ -104,7 +101,6 @@ void __fastcall Blend25(const void* a, const void* b, void* dst, int n, int alph
 }
 
 // alpha ~255: straight copy of a (n pixels = n*2 bytes).
-// FUNCTION: PINBALL 0x0042c6d0
 void __fastcall BlendCopyA(const void* a, const void* b, void* dst, int n, int alpha)
 {
     if (dst != a)
@@ -112,7 +108,6 @@ void __fastcall BlendCopyA(const void* a, const void* b, void* dst, int n, int a
 }
 
 // alpha ~0: straight copy of b.
-// FUNCTION: PINBALL 0x0042c700
 void __fastcall BlendCopyB(const void* a, const void* b, void* dst, int n, int alpha)
 {
     if (dst != b)
@@ -121,21 +116,20 @@ void __fastcall BlendCopyB(const void* a, const void* b, void* dst, int n, int a
 
 typedef void (__fastcall* BlendFn)(const void* a, const void* b, void* dst, int n, int alpha);
 
-void __fastcall BlendMMX(const void* a, const void* b, void* dst, int n, int alpha);    // 0x0042c7d0
-void __fastcall BlendAlpha(const void* a, const void* b, void* dst, int n, int alpha);  // 0x0042c8a0
+void __fastcall BlendMMX(const void* a, const void* b, void* dst, int n, int alpha);
+void __fastcall BlendAlpha(const void* a, const void* b, void* dst, int n, int alpha);
 bool __fastcall HasMMX();
 void __fastcall BlendNone(const void* a, const void* b, void* dst, int n, int alpha);
 
-static int s_haveMMX = -1;           // 0x00472d6c  -1 = not probed yet
-extern bool g_usingMMX;              // 0x00489514
-extern bool g_disableMMX;            // 0x0046f69e
+static int s_haveMMX = -1;           // 1 = not probed yet
+extern bool g_usingMMX;
+extern bool g_disableMMX;
 // Quantised blenders indexed by alpha/51 (0, 25, 50, 75, 100% of a).
-static BlendFn const s_blendSteps[5] = { BlendCopyB, Blend25, Blend50, Blend75, BlendCopyA };   // 0x004676c0
+static BlendFn const s_blendSteps[5] = { BlendCopyB, Blend25, Blend50, Blend75, BlendCopyA };
 
 // Choose a blender for alpha (0..255) at bpp.  Near-opaque/near-clear alphas become plain copies;
 // only 15-bit (555) surfaces are blended, anything else gets the no-op.  flags: 1 = don't use MMX,
 // 2 = use the cheap shift-and-add steps instead of a true alpha multiply.
-// FUNCTION: PINBALL 0x0042c730
 BlendFn __fastcall GetBlendFunc(int alpha, int bpp, int flags)
 {
     if (s_haveMMX < 0) {
@@ -155,12 +149,11 @@ BlendFn __fastcall GetBlendFunc(int alpha, int bpp, int flags)
 }
 
 // 555 channel masks, replicated for four pixels per MMX register.
-static const __int64 s_maskR = 0x7c007c007c007c00;   // 0x004676a8
-static const __int64 s_maskG = 0x03e003e003e003e0;   // 0x004676b0
-static const __int64 s_maskB = 0x001f001f001f001f;   // 0x004676b8
+static const __int64 s_maskR = 0x7c007c007c007c00;
+static const __int64 s_maskG = 0x03e003e003e003e0;
+static const __int64 s_maskB = 0x001f001f001f001f;
 
 // Exact alpha blend, 4 pixels per pass: per channel, b + ((a - b) * alpha >> 8).
-// FUNCTION: PINBALL 0x0042c7d0
 void __fastcall BlendMMX(const void* a, const void* b, void* dst, int n, int alpha)
 {
     __asm {
@@ -215,9 +208,6 @@ void __fastcall BlendMMX(const void* a, const void* b, void* dst, int n, int alp
 
 // Same result as BlendMMX in plain C, two pixels per dword.  Each 5-bit channel at bit s:
 // t = b's channel, c = a's channel, out = t + (c - t) * alpha / 256.
-// DECOMP: one statement per channel with plain int temps c/t; a macro expression per channel let
-// the scheduler interleave the channels (0.73).
-// FUNCTION: PINBALL 0x0042c8a0
 void __fastcall BlendAlpha(const void* a, const void* b, void* dst, int n, int alpha)
 {
     for (int i = 0; i < n; i += 2) {
@@ -241,7 +231,6 @@ void __fastcall BlendAlpha(const void* a, const void* b, void* dst, int n, int a
 #pragma warning(disable : 4035)
 // CPUID feature bit 23 (MMX).  386/486 are ruled out first since they may lack CPUID; can be
 // forced off with g_disableMMX.
-// FUNCTION: PINBALL 0x0042c9c0
 bool __fastcall HasMMX()
 {
     DWORD features = 0;
@@ -271,7 +260,6 @@ bool __fastcall HasMMX()
 #pragma warning(default : 4035)
 
 // Used for unsupported pixel depths: leaves dst alone.
-// FUNCTION: PINBALL 0x0042ca20
 void __fastcall BlendNone(const void* a, const void* b, void* dst, int n, int alpha)
 {
 }

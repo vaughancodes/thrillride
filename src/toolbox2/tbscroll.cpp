@@ -2,17 +2,14 @@
 #include "toolbox2/tbiui.h"
 #include "toolbox2/tbtimer.h"
 
-// TBIScrollBar: interface scroll bar with up/down buttons, thumb and track (vtable 0x00467ad4).
+// TBIScrollBar: interface scroll bar with up/down buttons, thumb and track.
 // Each part's look is an animation sequence in the button's background (first frame = normal,
 // next = hover/pressed). Positions are floats in [m_min, m_max]; part offsets and lengths are in
 // pixels along the bar. A "buddy" (list box, edit) can be attached; UpdateBuddy keeps the two in
 // sync both ways. Parts with no image fall back to the track filling the space between buttons.
-// DECOMP: `(char)(m_sbFlags >> 2) & 1` tests the horizontal bit; written that way for the
-// DECOMP: original's shr/test sequence.
 
 // File data after the TBIButton part: u32 version (ignored), u32 flags, u32 buddy item id,
 // u16 repeat rate, u16 step, then the four part image ids.
-// FUNCTION: PINBALL 0x00450a00
 TBIScrollBar::TBIScrollBar(int itf, int type, TBBFile* f) : TBIButton(itf, type, f)
 {
     Init();
@@ -34,14 +31,12 @@ TBIScrollBar::TBIScrollBar(int itf, int type, TBBFile* f) : TBIButton(itf, type,
     }
 }
 
-// FUNCTION: PINBALL 0x00450ad0
 TBIScrollBar::~TBIScrollBar()
 {
     if (m_buddy)
         m_buddy->m_bar = 0;
 }
 
-// FUNCTION: PINBALL 0x00450af0
 void TBIScrollBar::Init()
 {
     memset(&m_buddyId, 0, 0xa4);
@@ -58,41 +53,40 @@ void TBIScrollBar::Init()
 // Animation of a button background (toolbox1 TBAnim); only GetFrameRect.
 class TBIAnim {
 public:
-    unsigned int FindSequence(unsigned int id);         // 0x00431760
-    int SequenceLength(unsigned int id);                // 0x004317b0
-    bool GetFrameRect(unsigned int frame, TBIRect* r);  // 0x00431830
+    unsigned int FindSequence(unsigned int id);
+    int SequenceLength(unsigned int id);
+    bool GetFrameRect(unsigned int frame, TBIRect* r);
 };
 struct TBIBackground {
     char pad[0x10];
     TBIAnim* m_anim;        // +0x10
 };
 struct TBIMousePos { int x, y; };
-extern TBIMousePos g_tbMousePos;    // 0x0048a9d0
-extern int g_tbMouseLeft;        // 0x0048aa00
-extern TBIBuffer* g_tbMouseBuffer;  // 0x0048aa0c
-void __fastcall TBSound_Play(int id, int prio, int flags, int pan, int vol, int freq);  // 0x004411d0
-void __fastcall TBSendItemFlags(int id, int flags);    // 0x00438620
+extern TBIMousePos g_tbMousePos;
+extern int g_tbMouseLeft;
+extern TBIBuffer* g_tbMouseBuffer;
+void __fastcall TBSound_Play(int id, int prio, int flags, int pan, int vol, int freq);
+void __fastcall TBSendItemFlags(int id, int flags);
 int __fastcall TBScrollBarKey(int id, int key, int mods);
-extern TBIButton* g_tbFocusItem;    // 0x0048aa70 (also the mouse-capture item)
-extern int g_tbKeyCode;             // 0x0048aa14
-extern int g_tbKeyMods;             // 0x0048aa2c
-void __fastcall TBButtonRedraw(unsigned int id);                            // 0x00440100
-void __fastcall TBButtonRedrawRect(unsigned int id, TBIRect* r, unsigned int group); // 0x00440180
-bool __fastcall TBSetMouse(int x, int y);   // 0x00437900 (TBInput::SetMouse)
+extern TBIButton* g_tbFocusItem;    // also the mouse-capture item
+extern int g_tbKeyCode;
+extern int g_tbKeyMods;
+void __fastcall TBButtonRedraw(unsigned int id);
+void __fastcall TBButtonRedrawRect(unsigned int id, TBIRect* r, unsigned int group);
+bool __fastcall TBSetMouse(int x, int y);   // TBInput::SetMouse
 
 // Part orders: keyboard warp (Handle flag 4), mouse hit test (-1 = the pressed part first), drawing.
-int g_tbScrollWarpOrder[4] = { 1, 0, 2, 3 };        // 0x004749c8
-int g_tbScrollHitOrder[5] = { -1, 0, 1, 2, 3 };     // 0x004749d8
-int g_tbScrollDrawOrder[4] = { 3, 0, 1, 2 };        // 0x004749ec
-int g_tbScrollLastPart = -1;        // 0x004749fc
-static int s_dragStart;             // 0x00490e00 mouse coordinate where the thumb drag started
-static int s_dragOffset;            // 0x00490e04 that coordinate minus the thumb offset
+int g_tbScrollWarpOrder[4] = { 1, 0, 2, 3 };
+int g_tbScrollHitOrder[5] = { -1, 0, 1, 2, 3 };
+int g_tbScrollDrawOrder[4] = { 3, 0, 1, 2 };
+int g_tbScrollLastPart = -1;
+static int s_dragStart;             // mouse coordinate where the thumb drag started
+static int s_dragOffset;            // that coordinate minus the thumb offset
 
 // Mouse/keyboard event. Flag 4 (keyboard focus arrives): warp the mouse over each part in turn.
 // Flag 2: release. Otherwise hit-test the parts (the pressed one first) and act on the first that
 // fires: arrows step, the thumb drags, the track pages (or jumps the thumb there if m_page is 0).
 // Returns 0x200 if a part acted, | 0x100 while the bar holds the mouse capture.
-// FUNCTION: PINBALL 0x00450b60
 unsigned int TBIScrollBar::Handle(unsigned int flags)
 {
     unsigned int r = 0;
@@ -211,7 +205,6 @@ unsigned int TBIScrollBar::Handle(unsigned int flags)
 // Draws the parts in g_tbScrollDrawOrder (track first) through the base Draw, swapping each part's
 // image/frame into the button; the thumb is drawn shifted by its offset. A pending re-layout
 // (m_layout) or flag 0x40 first redraws the whole rect when there is a thumb.
-// FUNCTION: PINBALL 0x00450f80
 void TBIScrollBar::Draw()
 {
     if (m_layout || (m_flags & 0x40)) {
@@ -255,7 +248,6 @@ void TBIScrollBar::Draw()
     }
 }
 
-// FUNCTION: PINBALL 0x00451110
 bool TBIScrollBar::Save(TBBFile* f)
 {
     BaseSave(f);
@@ -285,7 +277,6 @@ bool TBIScrollBar::Save(TBBFile* f)
 
 // Slot 3: flags & 4 is passed on with TBSendItemFlags; otherwise the current key goes to TBScrollBarKey
 // unless another item has the focus. Returns -1 if the key was used.
-// FUNCTION: PINBALL 0x004511d0
 int TBIScrollBar::OnFocus(int how)
 {
     if (how & 4) {
@@ -304,8 +295,6 @@ int TBIScrollBar::OnFocus(int how)
 // (hover / pressed), plays the item's sounds (GetColor 1 hover, 2 press and repeat, 3 release)
 // and returns true when the part should act now: on the press, on each auto-repeat tick (first
 // after 500 ms, then 1000 / m_repeat ms; buttons only) and while the thumb is held.
-// DECOMP: REPEAT casts to the base so the timer is read through its vtable, as in the original.
-// FUNCTION: PINBALL 0x00451220
 int TBIScrollBar::HitPart(int part)
 {
     static TBCountDownTimer s_repeat((unsigned int)-1);
@@ -409,15 +398,9 @@ int TBIScrollBar::HitPart(int part)
 }
 #undef REPEAT
 
-// atexit destructor of HitPart's s_repeat timer.
-// FUNCTION: PINBALL 0x004515b0
-// SYMBOL: _$E2
-
 // Slot 7: the button's image rect is the union of the part frames (not the thumb's, which moves).
 // With no part images it falls back to the thumb's frame stretched across the bar, which also
 // sets the image offset. Without any of these the base rect is used.
-// DECOMP: the chained zero inits (h first) give the original's register order for the sums.
-// FUNCTION: PINBALL 0x004515c0
 void TBIScrollBar::SetImage(unsigned int frame, TBIRect* r)
 {
     if (!r)
@@ -474,7 +457,6 @@ void TBIScrollBar::SetImage(unsigned int frame, TBIRect* r)
 }
 
 // Without a track image the track stretches with the bar.
-// FUNCTION: PINBALL 0x004517a0
 void TBIScrollBar::Resize(int dw, int dh, bool keepImage)
 {
     w += dw;
@@ -489,7 +471,6 @@ void TBIScrollBar::Resize(int dw, int dh, bool keepImage)
 // Syncs with the buddy: if the buddy changed (pos/range/page) the bar takes its values, otherwise
 // the bar's position is pushed to the buddy. With flag 0x20 the buddy is moved by the bar's width
 // (height when horizontal) when the bar becomes empty or non-empty (flag 0x10).
-// FUNCTION: PINBALL 0x004517e0
 void TBIScrollBar::UpdateBuddy()
 {
     if (!m_buddy)
@@ -522,7 +503,6 @@ void TBIScrollBar::UpdateBuddy()
 
 // Sets a part's animation; its offset/length along the bar come from the first frame's rect.
 // The track image (part 3) is also the button's own background image. Returns the old image.
-// FUNCTION: PINBALL 0x00451960
 unsigned int TBIScrollBar::SetPartImage(int part, unsigned int image)
 {
     unsigned int old = (unsigned int)-1;
@@ -566,7 +546,6 @@ unsigned int TBIScrollBar::SetPartImage(int part, unsigned int image)
 }
 
 // Changes the range, keeping the position at the same fraction of it.
-// FUNCTION: PINBALL 0x00451af0
 void TBIScrollBar::SetRange(int lo, int hi)
 {
     int range = m_max - m_min;
@@ -585,7 +564,6 @@ void TBIScrollBar::SetRange(int lo, int hi)
 }
 
 // Clamps pos to the range. With flag 0x10 the up/down buttons are disabled at the ends.
-// FUNCTION: PINBALL 0x00451c00
 float TBIScrollBar::SetPos(float pos)
 {
     float old = m_pos;
@@ -610,7 +588,6 @@ float TBIScrollBar::SetPos(float pos)
     return old;
 }
 
-// FUNCTION: PINBALL 0x00451cf0
 int TBIScrollBar::SetPage(int page)
 {
     int old = m_page;
@@ -620,7 +597,6 @@ int TBIScrollBar::SetPage(int page)
 
 // Attaches the item with this id as the buddy (0 detaches). Returns the old id, -1 if the item
 // isn't a buddy type.
-// FUNCTION: PINBALL 0x00451d10
 int TBIScrollBar::SetBuddyId(int id)
 {
     TBIScrollBarBuddy* b = 0;
@@ -635,7 +611,6 @@ int TBIScrollBar::SetBuddyId(int id)
     return old;
 }
 
-// FUNCTION: PINBALL 0x00451d70
 void TBIScrollBar::SetBuddy(TBIScrollBarBuddy* b)
 {
     if (m_buddy)
@@ -650,14 +625,12 @@ void TBIScrollBar::SetBuddy(TBIScrollBarBuddy* b)
     }
 }
 
-// FUNCTION: PINBALL 0x00451e10
 int TBIScrollBar::Scroll(int delta)
 {
     return (int)SetPos((float)delta + m_pos);
 }
 
 // Pixels the thumb can travel.
-// FUNCTION: PINBALL 0x00451e30
 int TBIScrollBar::TrackLength()
 {
     return m_parts[3].m_length - m_parts[2].m_length;
@@ -665,7 +638,6 @@ int TBIScrollBar::TrackLength()
 
 // Thumb offset in pixels from the track start. Without flag 2 the position is rounded to a whole
 // step first.
-// FUNCTION: PINBALL 0x00451e40
 int TBIScrollBar::ThumbOffset()
 {
     int r = 0;
@@ -680,12 +652,11 @@ int TBIScrollBar::ThumbOffset()
     return r;
 }
 
-TBIButton* __fastcall TBGetButton(int id);  // 0x0043fe00
+TBIButton* __fastcall TBGetButton(int id);
 
 // Keyboard: arrows move by m_step (left/right only on horizontal bars, up/down on vertical),
 // PgUp/PgDn by a page (vertical only), Home/End to the ends. Returns 1 if the key was used, 0 if
 // not, -1 if id isn't a scroll bar.
-// FUNCTION: PINBALL 0x00451ec0
 int __fastcall TBScrollBarKey(int id, int key, int mods)
 {
     TBIScrollBar* sb = dynamic_cast<TBIScrollBar*>(TBGetButton(id));
@@ -722,6 +693,3 @@ int __fastcall TBScrollBarKey(int id, int key, int mods)
     }
     return 0;
 }
-
-// FUNCTION: PINBALL 0x00451fc0
-// SYMBOL: ??_GTBIScrollBar@@UAEPAXI@Z

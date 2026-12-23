@@ -10,7 +10,6 @@
 
 static const char s_zeroSize[4] = {0, 0, 0, 0};   // size placeholder until EndChunk
 
-// FUNCTION: PINBALL 0x0044d710
 TBBFile::TBBFile()
 {
     memset(m_state, 0, sizeof(m_chunk));
@@ -18,7 +17,6 @@ TBBFile::TBBFile()
 }
 
 // Closes any chunks still open so their sizes get written.
-// FUNCTION: PINBALL 0x0044d740
 TBBFile::~TBBFile()
 {
     while (m_depth && EndChunk())
@@ -27,7 +25,6 @@ TBBFile::~TBBFile()
 
 // Writes a chunk header (id must be exactly 4 chars) and opens it. On a write error the file
 // position is put back. Returns false if the id is bad, nesting is full or the write fails.
-// FUNCTION: PINBALL 0x0044d770
 bool TBBFile::StartChunk(const char* id)
 {
     if (id && TBStrLen(id) == 4 && m_depth < 2) {
@@ -45,7 +42,6 @@ bool TBBFile::StartChunk(const char* id)
 
 // Closes the innermost chunk: seeks back, writes its data size (with the container bit) and
 // returns to the end. With nothing open it just clears the state.
-// FUNCTION: PINBALL 0x0044d800
 bool TBBFile::EndChunk()
 {
     if (m_depth == 0) {
@@ -72,7 +68,6 @@ bool TBBFile::EndChunk()
 // at its data. The first call checks the file starts with a printable id and records the file
 // size as the level-0 end. Repeated calls on the same path continue from the last match
 // instead of rescanning. On failure the previous position and state are restored.
-// FUNCTION: PINBALL 0x0044d8b0
 bool TBBFile::FindChunk(const char* path, int n)
 {
     int len = TBStrLen(path);
@@ -172,7 +167,7 @@ scan:
                 goto fail;
             if (m_rd.level * 4 == len && TBStrNCmp(m_rd.id[0], path, len) == 0)
                 break;
-            if (0)   // DECOMP: code-free stand-in; without it the inner loop's break path is rotated
+            if (0)
                 goto scan;
         }
     }

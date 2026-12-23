@@ -1,5 +1,5 @@
 // TBBitmap / TBBitmapTable as the game code sees them: the classes of include/toolbox/tbbitmap.h
-// (RTTI .?AVTBBitmapTable@@, vtable 0x467768, size 0x40) on the game-side TBResource
+// (RTTI .?AVTBBitmapTable@@, size 0x40) on the game-side TBResource
 // (pinball/tbresource.h). Field types are the ones the game code uses (8-bit pixels as char,
 // the 8 -> 16-bit remap table as unsigned short*).
 #ifndef PINBALL_TBBITMAP_H
@@ -17,19 +17,19 @@ struct TBBitmap {               // 0x14 bytes
     short pitch;                // +0x06 bytes per row
     char* bits;                 // +0x08 0 until loaded
     unsigned short* remap;      // +0x0c 8 -> 16-bit palette remap (TBPalette +0x800)
-    unsigned int flags;         // +0x10 &3: packed / RLE (drawn by 0x00447180)
+    unsigned int flags;         // +0x10 &3: packed / RLE (drawn)
 };
 
 class TBBitmapTable : public TBResource {
 public:
-    TBBitmapTable();                                     // 0x00433600
-    virtual bool Remove();                               // 0  0x00433710
+    TBBitmapTable();
+    virtual bool Remove();                               // 0
 
-    static TBBitmapTable* __fastcall Load(const char* name, unsigned int flags); // 0x00433630
-    TBBitmap* GetBitmap(unsigned int index);             // 0x00433790 (-1: load all)
-    void FreeBits(unsigned int index);                   // 0x004338b0 (-1: all)
-    void Remap(TBBitmap* bmp, const unsigned char* table); // 0x00433920
-    int GetCount();                                      // 0x00433990
+    static TBBitmapTable* __fastcall Load(const char* name, unsigned int flags);
+    TBBitmap* GetBitmap(unsigned int index);             // -1: load all
+    void FreeBits(unsigned int index);                   // -1: all
+    void Remap(TBBitmap* bmp, const unsigned char* table);
+    int GetCount();
 
     TBBFile* m_file;      // +0x18
     int m_count;          // +0x1c

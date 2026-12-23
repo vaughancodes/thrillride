@@ -11,14 +11,14 @@ struct PathPt {
     float len;       // +0x10 distance to the next point (computed at init)
 };
 
-// Coaster path (12 bytes), table at 0x10009428.
+// Coaster path (12 bytes), table.
 struct PathDef {
     int type;        // +0x00 0..7
     PathPt* pts;     // +0x04
     int count;       // +0x08
 };
 
-// Rock (drop target; table objects Rock_*, see Collide_Rock_) (0x28 bytes), array at 0x1000a578 indexed 1..15.
+// Rock (drop target; table objects Rock_*, see Collide_Rock_) (0x28 bytes), array indexed 1..15.
 struct Rock {
     int pad00[2];
     Vec3 pos;        // +0x08
@@ -30,7 +30,7 @@ struct Rock {
     char animating;  // +0x25 raise/drop animation playing
 };
 
-// Coaster car (0x40 bytes), array at 0x1000a230.
+// Coaster car (0x40 bytes), array.
 struct Car {
     char active;     // +0x00
     char moving;     // +0x01

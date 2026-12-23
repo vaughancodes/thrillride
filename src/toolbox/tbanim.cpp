@@ -25,23 +25,23 @@ public:
     virtual void SetPalette(int);
     virtual void DrawBitmap(TBBitmap* bmp, int x, int y, int flags);   // 0x18
     virtual void FillRect(int* r);                                     // 0x1c
-    void DrawScaled(TBBitmap* bmp, int x, int y, int w, int h, int flags); // 0x00419900
-    void DrawLine(int* pts);                                           // 0x0041a500
-    unsigned int SetColor(unsigned int c);                             // 0x0041acc0
-    unsigned int SetFlags(unsigned int f);                             // 0x0041ae50
-    unsigned int ClearFlags(unsigned int f);                           // 0x0041aed0
+    void DrawScaled(TBBitmap* bmp, int x, int y, int w, int h, int flags);
+    void DrawLine(int* pts);
+    unsigned int SetColor(unsigned int c);
+    unsigned int SetFlags(unsigned int f);
+    unsigned int ClearFlags(unsigned int f);
     char pad04[0x40];
     unsigned int m_color;  // +0x44
 };
-extern TBBuffer* g_tbCurBuffer;  // 0x0047b120
+extern TBBuffer* g_tbCurBuffer;
 
-// TBSound statics (0x4411d0..)
-void __fastcall TBSound_Play(int id, int prio, int flags, int pan, int vol, int freq);  // 0x004411d0
-void __fastcall TBSound_Stop(int id);                                       // 0x00441210
-void __fastcall TBSound_Load(int id);                                       // 0x00441290
-void __fastcall TBSound_Unload(int id);                                     // 0x004412b0
+// TBSound statics
+void __fastcall TBSound_Play(int id, int prio, int flags, int pan, int vol, int freq);
+void __fastcall TBSound_Stop(int id);
+void __fastcall TBSound_Load(int id);
+void __fastcall TBSound_Unload(int id);
 
-// .tba loader support (0x431100).
+// .tba loader support (TBLoadAnim).
 // File layout ("ANM:" chunk of a TBBFile):
 //   'T' 'B' short version  short nRemap  short nFrames  short nSeqs
 //   cmdSize (u16 if version < 1005, else u32)  u16 width  u16 height  [version >= 1002: 6 bytes]
@@ -51,11 +51,10 @@ void __fastcall TBSound_Unload(int id);                                     // 0
 //   cmdSize bytes of command stream. Frame offsets count shorts and wrap at 64K: an offset
 //   smaller than the previous one means the next 64K block.
 // A "TAG:" atom chunk follows naming the bitmap tables (atom ids 1..n), loaded from the anim's dir.
-char* __fastcall TBPathFileName(const char* path);  // 0x44aac0
-extern int g_tbAnimMaxVersion;                      // 0x473348 newest .tba version understood
-extern unsigned int g_tbBitmapOption;                 // 0x489b04 TBBitmapTable::Load flags
+char* __fastcall TBPathFileName(const char* path);
+extern int g_tbAnimMaxVersion;                      // newest .tba version understood
+extern unsigned int g_tbBitmapOption;                 // TBBitmapTable::Load flags
 
-// FUNCTION: PINBALL 0x004310d0
 TBAnim::TBAnim()
 {
     memset(&m_data, 0, 14 * sizeof(int));
@@ -63,7 +62,6 @@ TBAnim::TBAnim()
 
 // Load (or AddRef an already loaded) animation. `into` lets a caller supply a subclass object;
 // 0 allocates a plain TBAnim.
-// FUNCTION: PINBALL 0x00431100
 TBAnim* __fastcall TBLoadAnim(const char* name, TBAnim* into)
 {
     TBBFile file;
@@ -197,7 +195,6 @@ TBAnim* __fastcall TBLoadAnim(const char* name, TBAnim* into)
     return anim;
 }
 
-// FUNCTION: PINBALL 0x00431620
 bool TBAnim::Remove()
 {
     if (!TBResource::Remove())
@@ -215,7 +212,6 @@ bool TBAnim::Remove()
 
 // Draw one frame (after the optional remap) at x,y. False if the index is out of range or the
 // scale is degenerate.
-// FUNCTION: PINBALL 0x00431680
 bool TBAnim::Draw(unsigned int frame, int x, int y, unsigned int flags)
 {
     if (frame >= m_numFrames || !m_srcW || !m_dstW || !m_srcH || !m_dstH)
@@ -244,7 +240,6 @@ bool TBAnim::Draw(unsigned int frame, int x, int y, unsigned int flags)
 }
 
 // First frame of the sequence with this id (id -1 = one past the last frame).
-// FUNCTION: PINBALL 0x00431760
 unsigned int TBAnim::FindSequence(unsigned int id)
 {
     if (id == (unsigned int)-1)
@@ -257,7 +252,6 @@ unsigned int TBAnim::FindSequence(unsigned int id)
     return s->first;
 }
 
-// FUNCTION: PINBALL 0x004317b0
 int TBAnim::SequenceLength(unsigned int id)
 {
     if (id == (unsigned int)-1)
@@ -275,9 +269,6 @@ int TBAnim::SequenceLength(unsigned int id)
 }
 
 // rect = {x, y, w, h} of one frame; TBANIM_ALL returns the union of every frame.
-// DECOMP: the loop reuses the frame parameter and a TBRect local (field-order zero stores);
-// both branches fall to one `return true`.
-// FUNCTION: PINBALL 0x00431830
 bool TBAnim::GetFrameRect(unsigned int frame, TBRect* rect)
 {
     if (frame == TBANIM_ALL) {
@@ -320,7 +311,6 @@ bool TBAnim::GetFrameRect(unsigned int frame, TBRect* rect)
 
 // Pull in the bitmaps and sounds a frame uses (TBANIM_ALL: every bitmap in every table).
 // Unload below is the mirror image.
-// FUNCTION: PINBALL 0x00431970
 void TBAnim::Load(unsigned int frame)
 {
     if (frame == TBANIM_ALL) {
@@ -354,7 +344,6 @@ void TBAnim::Load(unsigned int frame)
     }
 }
 
-// FUNCTION: PINBALL 0x00431a30
 void TBAnim::Unload(unsigned int frame)
 {
     if (frame == TBANIM_ALL) {
@@ -388,7 +377,6 @@ void TBAnim::Unload(unsigned int frame)
     }
 }
 
-// FUNCTION: PINBALL 0x00431af0
 void TBAnim::DrawFrame(TBAnimFrame* f, int x, int y, unsigned int flags)
 {
     TBBuffer* buf = g_tbCurBuffer;
@@ -440,8 +428,6 @@ void TBAnim::DrawFrame(TBAnimFrame* f, int x, int y, unsigned int flags)
                 oldFlags = buf->ClearFlags(8);
                 oldColor = buf->SetColor((short)c[5]);
             }
-            // DECOMP: rx/ry are reference locals bound to plain ints: with them (and `rx += x`
-            // first) the y load of the final sums takes ebx as in the original (plain ints: edx).
             int rx0, ry0;
             int& rx = rx0;
             int& ry = ry0;
@@ -517,37 +503,31 @@ void TBAnim::DrawFrame(TBAnimFrame* f, int x, int y, unsigned int flags)
     }
 }
 
-// FUNCTION: PINBALL 0x00431f60
 void TBAnim::DrawBitmap(TBBitmap* bmp, int x, int y, int flags)
 {
     g_tbCurBuffer->DrawBitmap(bmp, x, y, flags);
 }
 
-// FUNCTION: PINBALL 0x00431f90
 void TBAnim::DrawBitmapScaled(TBBitmap* bmp, int x, int y, int w, int h, int flags)
 {
     g_tbCurBuffer->DrawScaled(bmp, x, y, w, h, flags);
 }
 
-// FUNCTION: PINBALL 0x00431fc0
 void TBAnim::FillRect(int* rect)
 {
     g_tbCurBuffer->FillRect(rect);
 }
 
-// FUNCTION: PINBALL 0x00431fe0
 void TBAnim::DrawLine(int* pts)
 {
     g_tbCurBuffer->DrawLine(pts);
 }
 
-// FUNCTION: PINBALL 0x00432000
 void TBAnim::StopSound(int id)
 {
     TBSound_Stop(id);
 }
 
-// FUNCTION: PINBALL 0x00432010
 void TBAnim::PlaySound(int id, int prio, int flags, int pan, int vol, int freq)
 {
     TBSound_Play(id, prio, flags, pan, vol, freq);

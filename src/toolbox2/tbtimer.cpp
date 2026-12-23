@@ -5,12 +5,11 @@
 #include <mmsystem.h>
 #include "toolbox2/tbtimer.h"
 
-static DWORD s_timerLast;            // 0x00490e34 last timeGetTime() seen by any timer
-int g_tbTimerPaused;                 // 0x00490e38
-static DWORD s_timerLost;            // 0x00490e3c total ms excluded from all timers
-unsigned int g_tbTimerMaxGap = 500;  // 0x00474b8c longer gaps are treated as stalls
+static DWORD s_timerLast;            // last timeGetTime seen by any timer
+int g_tbTimerPaused;
+static DWORD s_timerLost;            // total ms excluded from all timers
+unsigned int g_tbTimerMaxGap = 500;  // longer gaps are treated as stalls
 
-// FUNCTION: PINBALL 0x00456040
 TBTimer::TBTimer(unsigned int max, unsigned char autoReset)
 {
     m_max = max;
@@ -20,7 +19,6 @@ TBTimer::TBTimer(unsigned int max, unsigned char autoReset)
 
 // Returns ms since the timer started, capped at m_max (the start is slid forward so the cap
 // holds). reset: 1 restarts the timer after reading, 0 doesn't, -1 uses m_autoReset.
-// FUNCTION: PINBALL 0x00456070
 unsigned int TBTimer::Get(int reset)
 {
     DWORD now = timeGetTime();
@@ -48,7 +46,6 @@ unsigned int TBTimer::Get(int reset)
 }
 
 // Restarts the timer and moves its start ms earlier (ms of credit). Returns the elapsed time.
-// FUNCTION: PINBALL 0x00456120
 unsigned int TBTimer::Adjust(int ms)
 {
     unsigned int r = Get(1);
@@ -57,7 +54,6 @@ unsigned int TBTimer::Adjust(int ms)
 }
 
 // Returns ms remaining (m_max - elapsed). With reset == -1 it restarts itself on reaching 0.
-// FUNCTION: PINBALL 0x00456140
 unsigned int TBCountDownTimer::Get(int reset)
 {
     unsigned int r = m_max - TBTimer::Get(reset > 0);
@@ -67,7 +63,6 @@ unsigned int TBCountDownTimer::Get(int reset)
 }
 
 // Sets the time remaining to ms.
-// FUNCTION: PINBALL 0x00456180
 unsigned int TBCountDownTimer::Adjust(int ms)
 {
     return TBTimer::Adjust(m_max - ms);

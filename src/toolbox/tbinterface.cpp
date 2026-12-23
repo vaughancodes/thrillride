@@ -1,4 +1,4 @@
-// TBInterface: loads a set of buttons from an "ITF" chunk file (0x438ab0-0x4391a0).
+// TBInterface: loads a set of buttons from an "ITF" chunk file.
 // Every interface gets a group id (a multiple of 100); its buttons are added to the global
 // hotspot list tagged with that id, and the interface's art comes from one TBAnim named in
 // the file. Button type numbers in the file select the TBIButton subclass (CreateButton).
@@ -8,31 +8,30 @@
 #include "toolbox/tbanim.h"
 #include "toolbox/tbextern.h"
 
-extern int g_tbBitmapError;   // 0x48da98 (Toolbox error code)
+extern int g_tbBitmapError;   // Toolbox error code
 
 // Button classes implemented elsewhere (only what CreateButton needs).
-class TBIWinEditButton : public TBIButton {      // vtable 0x467a9c (toolbox2)
+class TBIWinEditButton : public TBIButton {      // toolbox2
 public:
-    TBIWinEditButton(TBInterface* itf, int type, TBFile* file);   // 0x44f240
+    TBIWinEditButton(TBInterface* itf, int type, TBFile* file);
     char m_pad[0x9c - 0x84];
 };
 class TBIListBox : public TBIButton {            // 0x104 bytes (toolbox2)
 public:
-    TBIListBox(TBInterface* itf, int type, TBFile* file);         // 0x453f90
+    TBIListBox(TBInterface* itf, int type, TBFile* file);
     char m_pad[0x104 - 0x84];
 };
 class TBIStringListBox : public TBIButton {      // 0x150 bytes (toolbox2)
 public:
-    TBIStringListBox(TBInterface* itf, int type, TBFile* file);   // 0x451fe0
+    TBIStringListBox(TBInterface* itf, int type, TBFile* file);
     char m_pad[0x150 - 0x84];
 };
-class TBIScrollBar : public TBIButton {          // vtable 0x467ad4 (toolbox2)
+class TBIScrollBar : public TBIButton {          // toolbox2
 public:
-    TBIScrollBar(TBInterface* itf, int type, TBFile* file);       // 0x450a00
+    TBIScrollBar(TBInterface* itf, int type, TBFile* file);
     char m_pad[0x128 - 0x84];
 };
 
-// vtable 0x467918
 class TBIScrollBarBuddy {
 public:
     virtual void SetScrollPos() = 0;
@@ -42,28 +41,28 @@ public:
     virtual void Resize(int, int) {}
 };
 
-// vtables 0x4678e4 / 0x4678cc, size 0x11c (toolbox1 F4)
+// vtables, size 0x11c (toolbox1 F4)
 class TBIEditButton : public TBIButton, public TBIScrollBarBuddy {
 public:
-    TBIEditButton(TBInterface* itf, int type, TBFile* file);      // 0x43a350
-    ~TBIEditButton();                                             // 0x43a660
-    virtual void Draw();                                          // 0  0x43aeb0
-    virtual unsigned int OnEvent(unsigned int flags);             // 1  0x43aa30
-    virtual int OnFocus(int how);                                 // 3  0x43b660
-    virtual bool Save(TBFile* file);                              // 10 0x43b3b0
-    virtual void SetScrollPos();                                  // 0x43de60 (TBIScrollBarBuddy)
-    virtual void GetScrollPos();                                  // 0x43de80
-    virtual void GetScrollRange();                                // 0x43de90
-    virtual int GetPageSize();                                    // 0x43dec0
-    virtual void Resize(int, int);                                // 0x43ded0
-    void ModifyStyle(int bits, int mode);                         // 0x43c580
-    void SetMargins(int l, int t, int r, int b);                  // 0x43c4b0
+    TBIEditButton(TBInterface* itf, int type, TBFile* file);
+    ~TBIEditButton();
+    virtual void Draw();                                          // 0
+    virtual unsigned int OnEvent(unsigned int flags);             // 1
+    virtual int OnFocus(int how);                                 // 3
+    virtual bool Save(TBFile* file);                              // 10
+    virtual void SetScrollPos();                                  // TBIScrollBarBuddy
+    virtual void GetScrollPos();
+    virtual void GetScrollRange();
+    virtual int GetPageSize();
+    virtual void Resize(int, int);
+    void ModifyStyle(int bits, int mode);
+    void SetMargins(int l, int t, int r, int b);
     char m_pad88[0xc0 - 0x88];
     int m_textBack;                                               // +0xc0 m_textColor.back (-1 = see-through)
     char m_padc4[0x11c - 0xc4];
 };
 
-// vtables 0x4677dc / 0x4677c4
+// vtables
 class TBITextBox : public TBIEditButton {
 public:
     TBITextBox(TBInterface* itf, int type, TBFile* file) : TBIEditButton(itf, type, file)
@@ -76,7 +75,6 @@ public:
     }
 };
 
-// FUNCTION: PINBALL 0x00438ab0
 TBInterface::TBInterface()
 {
     memset(&m_id, 0, 12 * sizeof(int));
@@ -84,7 +82,6 @@ TBInterface::TBInterface()
 
 // Virtual so a game interface can supply its own button classes. Type 0 is a user-drawn
 // button; unknown types log an error and fall back to that.
-// FUNCTION: PINBALL 0x00438ae0
 TBIButton* TBInterface::CreateButton(int type, TBFile* file)
 {
     switch (type) {
@@ -131,7 +128,6 @@ static inline int TBReadValue(TBFile& f, int n)
 // u16 table instead, skipped). Versions above 2006 are rejected.
 // flags 1/2: make the button coordinates relative to the interface's top-left corner.
 // Returns the group id, or 0 on failure.
-// FUNCTION: PINBALL 0x00438d00
 unsigned int TBInterface::Load(const char* path, unsigned int flags)
 {
     TBBFile file;
@@ -217,7 +213,6 @@ unsigned int TBInterface::Load(const char* path, unsigned int flags)
 
 // Removes and deletes all of this interface's buttons and releases its anim. The id counter
 // only goes back down if this was the most recently loaded interface.
-// FUNCTION: PINBALL 0x00439040
 void TBInterface::Unload()
 {
     if (m_id) {
@@ -238,14 +233,12 @@ void TBInterface::Unload()
     }
 }
 
-// FUNCTION: PINBALL 0x004390a0
 void TBInterface::LoadAnim()
 {
     if (m_anim)
         m_anim->Load(TBANIM_ALL);
 }
 
-// FUNCTION: PINBALL 0x004390c0
 void TBInterface::Move(int dx, int dy)
 {
     if (dx || dy) {
@@ -255,15 +248,9 @@ void TBInterface::Move(int dx, int dy)
     }
 }
 
-// FUNCTION: PINBALL 0x00439110
 void TBInterface::SetBuffer(TBBuffer* buf)
 {
     for (TBHotspot* h = TBHotspotFind(0, m_id); h && h->m_group == m_id; h = h->m_next)
         h->m_buffer = buf;
     m_buffer = buf;
 }
-
-// DECOMP: scalar deleting destructor of TBITextBox (implicit ~TBITextBox -> ~TBIEditButton), emitted
-// here because CreateButton news a TBITextBox.
-// FUNCTION: PINBALL 0x00439150
-// SYMBOL: ??_GTBITextBox@@UAEPAXI@Z

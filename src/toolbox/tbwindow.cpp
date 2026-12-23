@@ -11,7 +11,7 @@
 #include "toolbox/tbwinbuf.h"
 #include <mmsystem.h>
 
-extern HINSTANCE g_tbInstance;  // 0x489da0
+extern HINSTANCE g_tbInstance;
 
 const char* TBWindow::s_className;
 HWND TBWindow::s_parent;
@@ -28,7 +28,6 @@ BOOL TBWindow::s_mustRegister = TRUE;
 
 // Single-instance check through a mutex named after the window class; if another copy is
 // running, its window is brought to the front. TRUE means "already running, exit".
-// FUNCTION: PINBALL 0x004339b0
 BOOL __fastcall TBWindow::IsAlreadyRunning(const char* className)
 {
     BOOL found = FALSE;
@@ -55,7 +54,6 @@ BOOL __fastcall TBWindow::IsAlreadyRunning(const char* className)
     return found;
 }
 
-// FUNCTION: PINBALL 0x00433a50
 HWND __fastcall TBWindow::CreateParent(const char* title, WNDPROC proc, DWORD style, int x, int y,
                                        int w, int h)
 {
@@ -163,11 +161,10 @@ HWND __fastcall TBWindow::CreateParent(const char* title, WNDPROC proc, DWORD st
     return s_parent;
 }
 
-LRESULT CALLBACK TBChildWndProc(HWND, UINT, WPARAM, LPARAM);  // 0x434af0
+LRESULT CALLBACK TBChildWndProc(HWND, UINT, WPARAM, LPARAM);
 
 // Child window (or a popup, if style has WS_POPUP) of the parent; default style is a visible
 // captioned window with a system menu.
-// FUNCTION: PINBALL 0x00433d90
 HWND __fastcall TBWindow::CreateChild(const char* title, WNDPROC proc, DWORD style, int x, int y,
                                       int w, int h)
 {
@@ -237,17 +234,16 @@ struct TBDialogInterface {   // view of TBInterface: +0xc TBBuffer* (w +0x30, h 
     TBBuffer* m_buffer;
 };
 DLGTEMPLATE* __fastcall TBMakeDialogTemplate(const char* title, DWORD style, int x, int y, int w,
-                                             int h);                     // 0x435830
-void __fastcall TBSetCursor(unsigned int cursor, unsigned int group);   // 0x437980
-BOOL CALLBACK ToolboxDefaultDialogProc(HWND, UINT, WPARAM, LPARAM);     // 0x434b50
-extern HWND g_tbDialog;                  // 0x489b10
-TBDialogInterface* g_tbDialogInterface;  // 0x489b1c
-extern char g_tbEmptyString[];           // 0x477f68 (zero, in .bss)
+                                             int h);
+void __fastcall TBSetCursor(unsigned int cursor, unsigned int group);
+BOOL CALLBACK ToolboxDefaultDialogProc(HWND, UINT, WPARAM, LPARAM);
+extern HWND g_tbDialog;
+TBDialogInterface* g_tbDialogInterface;
+extern char g_tbEmptyString[];           // zero, in .bss
 
 // Runs a modal dialog the size of the interface's buffer. The dialog proc gets the interface
 // through g_tbDialogInterface; nested dialogs use the current dialog as owner. Returns the
 // EndDialog value (a hotspot id when a button closed it; see ToolboxDefaultDialogProc).
-// FUNCTION: PINBALL 0x00433fd0
 INT_PTR __fastcall TBDialogBox(TBDialogInterface* itf, DLGPROC proc, DWORD style, int x, int y)
 {
     if (!itf || !itf->m_buffer)
@@ -277,7 +273,6 @@ INT_PTR __fastcall TBDialogBox(TBDialogInterface* itf, DLGPROC proc, DWORD style
 }
 
 // Destroys wnd and detaches every window buffer that was drawing into it.
-// FUNCTION: PINBALL 0x004340d0
 void __fastcall TBWindowDestroy(HWND wnd)
 {
     if (wnd)
@@ -287,17 +282,17 @@ void __fastcall TBWindowDestroy(HWND wnd)
         b->SetWindow(0);
 }
 
-void __fastcall TBWindowScroll(HWND hwnd, unsigned int flags, int dx, int dy);            // 0x435310
-BOOL __fastcall TBWindowOnSize(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);       // 0x435500
-BOOL __fastcall TBWindowOnMinMax(HWND hwnd, UINT msg, WPARAM wParam, MINMAXINFO* mmi);   // 0x435740
-void __fastcall TBInputOnMessage(HWND wnd, UINT msg, WPARAM wp, LPARAM lp);              // 0x437af0
-LRESULT CALLBACK TBEditNotify(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);                // 0x44f780
-void __fastcall TBAviStopAll();                                                          // 0x44e2f0
-void __fastcall PBPause(int msgId);                                                      // 0x429320 (game)
-void __fastcall TBSound_Stop(unsigned int id);                                           // 0x441210
-int __fastcall TBSound_Suspend(unsigned int id, int on);                                 // 0x441320
-extern HWND g_tbActiveChild;    // 0x489b38
-extern HPALETTE g_tbHPalette;   // 0x489b0c
+void __fastcall TBWindowScroll(HWND hwnd, unsigned int flags, int dx, int dy);
+BOOL __fastcall TBWindowOnSize(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
+BOOL __fastcall TBWindowOnMinMax(HWND hwnd, UINT msg, WPARAM wParam, MINMAXINFO* mmi);
+void __fastcall TBInputOnMessage(HWND wnd, UINT msg, WPARAM wp, LPARAM lp);
+LRESULT CALLBACK TBEditNotify(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
+void __fastcall TBAviStopAll();
+void __fastcall PBPause(int msgId);                                                      // game
+void __fastcall TBSound_Stop(unsigned int id);
+int __fastcall TBSound_Suspend(unsigned int id, int on);
+extern HWND g_tbActiveChild;
+extern HPALETTE g_tbHPalette;
 
 // Toolbox private messages (WM_USER + 0x2000...). 0x2400 is what TBHotspot::OnAction sends.
 #define TB_WM_GETDATA 0x2400
@@ -305,13 +300,6 @@ extern HPALETTE g_tbHPalette;   // 0x489b0c
 #define TB_WM_FORWARD 0x2402
 
 // Default proc for the parent and (via TBChildWndProc) child windows.
-// DECOMP: every case that ends in DefWindowProcA breaks to the one call after the switch (the
-// compiler duplicates it per case); with per-case `return DefWindowProcA(...)` the global register
-// choice was wrong (the original keeps msg/wParam/hwnd in ebx/ebp/edi). Scroll cases each call TBWindowScroll and
-// break to `return 0`. WM_SETCURSOR has its own TBInputOnMessage call (not a goto to the input case):
-// the compiler cross-jumps it into the input block after register allocation, but its lParam temp still
-// advanced the scratch-register round-robin (compiler_rules.md wave 27 F1/F2), which fixes ACTIVATEAPP/COMMAND/SYSCOMMAND.
-// FUNCTION: PINBALL 0x00434100
 LRESULT CALLBACK TBParentWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     RECT rc;
@@ -524,7 +512,6 @@ LRESULT CALLBACK TBParentWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
 }
 
 // Child windows: draw the caption active/inactive with WM_ACTIVATE, else as the parent.
-// FUNCTION: PINBALL 0x00434af0
 LRESULT CALLBACK TBChildWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     if (msg != WM_ACTIVATE)
@@ -533,12 +520,12 @@ LRESULT CALLBACK TBChildWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
     return DefWindowProcA(hwnd, WM_ACTIVATE, wParam, lParam);
 }
 
-LRESULT CALLBACK TBStubDialogProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);  // 0x435930
-void __fastcall TBHotspotDispatch(unsigned int minGroup);                  // 0x4383c0
-int __fastcall TBHotspotRedraw(unsigned int id, unsigned int group);       // 0x438730
-void TBInputUpdate();                                                      // 0x4375d0 (TBInput::Update)
-extern unsigned int g_tbInterfaceNextId;  // 0x48aa88
-static DWORD s_idleTime;                  // 0x489b30
+LRESULT CALLBACK TBStubDialogProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
+void __fastcall TBHotspotDispatch(unsigned int minGroup);
+int __fastcall TBHotspotRedraw(unsigned int id, unsigned int group);
+void TBInputUpdate();                                                      // TBInput::Update
+extern unsigned int g_tbInterfaceNextId;
+static DWORD s_idleTime;
 
 #define TB_WM_ENDDIALOG 0x2400      // same number as a hotspot action: a button click ends the dialog
 #define TB_WM_IDLE      0x2403
@@ -547,7 +534,6 @@ static DWORD s_idleTime;                  // 0x489b30
 // the dialog loop is idle (WM_ENTERIDLE) the Toolbox frame is run at most every 50 ms:
 // input snapshot, hotspot dispatch for the dialog's interface and above, redraw, dirty-rect
 // flush. Enter/Escape (without Alt) end the dialog with 1/2.
-// FUNCTION: PINBALL 0x00434b50
 BOOL CALLBACK ToolboxDefaultDialogProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     BOOL result = TRUE;

@@ -5,9 +5,9 @@
 #define PBCORE_H
 
 // ---- Toolbox / CRT helpers living elsewhere in Pinball.exe ----
-// 0x0042e390 (pbutil.cpp): if (!cond) report msg; fatal -> terminate. Same declaration as pbsys.h.
+// PBAssert (pbutil.cpp): if (!cond) report msg; fatal -> terminate. Same declaration as pbsys.h.
 bool __fastcall PBAssert(bool cond, bool fatal, const char* file, int line, const char* msg);
-#include "toolbox/tbstring.h"   // TBMemAlloc (0x004330c0, flags&1 = zeroed), TBMemFree (0x004330e0)
+#include "toolbox/tbstring.h"   // TBMemAlloc (flags&1 = zeroed), TBMemFree
 
 #include <math.h>
 #include <string.h>
@@ -25,12 +25,10 @@ inline Vec3 MakeVec3(float x, float y, float z) { Vec3 r; r.x = x; r.y = y; r.z 
 inline Vec3 operator-(Vec3 a, Vec3 b) { Vec3 r = { a.x - b.x, a.y - b.y, a.z - b.z }; return r; }
 inline Vec3 operator+(Vec3 a, Vec3 b) { Vec3 r = { a.x + b.x, a.y + b.y, a.z + b.z }; return r; }
 inline Vec3 operator*(Vec3 v, float k) { Vec3 r = { v.x * k, v.y * k, v.z * k }; return r; }
-// DECOMP: v * k built in a named local: the caller's `a + Scaled(b, k)` keeps the temp in memory and loads
-// DECOMP: a's y/z first (RayPlane 0x406a30, PBCollision::Resolve 0x403320); `a + b * k` folds differently.
 inline Vec3 Scaled(Vec3 v, float k) { Vec3 r; r.x = v.x * k; r.y = v.y * k; r.z = v.z * k; return r; }
 inline float Dot(Vec3 a, Vec3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 inline Vec3 Cross(Vec3 a, Vec3 b) { Vec3 r; r.x = a.y * b.z - a.z * b.y; r.y = a.z * b.x - a.x * b.z; r.z = a.x * b.y - a.y * b.x; return r; }
-Vec3 __stdcall ScaleTo(Vec3 v, float len);   // 0x00406470 (pbflip.cpp)
+Vec3 __stdcall ScaleTo(Vec3 v, float len);   // pbflip.cpp
 inline float Length(Vec3 v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
 
 #include "pinball/tbstream.h"   // TBStream: slot 0 reads raw bytes
@@ -43,9 +41,9 @@ public:
     Vec3 Project(Vec3 v);
     Vec3 ToCamera(Vec3 p);
     int WorldToScreen(Vec3& p);
-    void SetPos(Vec3 p);            // 0x00401830
-    void SetTarget(Vec3 t);         // 0x00401a10
-    void Zoom(float k);             // 0x00401bf0
+    void SetPos(Vec3 p);
+    void SetTarget(Vec3 t);
+    void Zoom(float k);
 
     Vec3 m_pos;      // +0x00
     Vec3 m_fwd;      // +0x0c
@@ -73,9 +71,9 @@ public:
     void SetVelocity(float x, float y, float z);
     void Remove();
     int CheckMove(Vec3 d);
-    bool FlipperAreaOk(Vec3 p);     // 0x00404d90
-    bool GridCheck(Vec3 d);         // 0x00407740
-    Vec3 FloorPoint();              // 0x00407b10 (pbgrid.cpp): grid floor below the ball
+    bool FlipperAreaOk(Vec3 p);
+    bool GridCheck(Vec3 d);
+    Vec3 FloorPoint();              // (pbgrid.cpp): grid floor below the ball
 
     Vec3 m_vel;         // +0x00
     Vec3 m_pos;         // +0x0c
@@ -117,12 +115,12 @@ public:
     int m_lastWireSeg;  // +0xec wire segment of the last table callback (-1 at the start of a ride)
 };
 
-extern PBBall* g_balls;     // 0x0047bb58
-extern PBBall* g_curBall;   // 0x0047c3a0
-extern int g_curTime;     // 0x004893f4 (ms)
+extern PBBall* g_balls;
+extern PBBall* g_curBall;
+extern int g_curTime;     // ms
 
 class PBGrid;
-// Loaded table geometry (g_table, 0x00489408).
+// Loaded table geometry (g_table).
 struct PBWire {          // 100 bytes: table object (pbdraw's PBObject; g_objects = m_wires)
     char m_name[0x20];  // +0x00 ("Collide_" + name is looked up in the table DLL)
     int m_type;           // +0x20 object type: 3/4 = trigger, 7 = ignored by the grid, else solid
@@ -141,7 +139,7 @@ struct PBWire {          // 100 bytes: table object (pbdraw's PBObject; g_object
     int m_numFrames;    // +0x5c TBAnim::SequenceLength(index)
     void (*m_onEnd)(PBBall* b);   // +0x60 Collide_<name> from the table DLL
 
-    bool Contains();    // 0x004042c0 (pb3d.cpp range; thiscall): g_curBall inside trigger types 3/4
+    bool Contains();    // (pb3d.cpp range; thiscall): g_curBall inside trigger types 3/4
 };
 
 struct PBFlipperDef {    // 0x10 bytes, PBTable::m_flipperDefs
@@ -152,8 +150,8 @@ struct PBFlipperDef {    // 0x10 bytes, PBTable::m_flipperDefs
 
 struct PBTable {
     PBTable() { memset(this, 0, sizeof(*this)); m_revision = 1; }
-    ~PBTable();                                  // 0x00401540
-    bool Load(const char* name, bool noHooks);   // 0x00401000
+    ~PBTable();
+    bool Load(const char* name, bool noHooks);
 
     int m_numWires;     // +0x00
     int m_numVerts;   // number of vertices
@@ -170,7 +168,7 @@ struct PBTable {
     PBGrid* m_grid;     // +0x4c
     PBCamera* m_camera; // +0x50
 };
-extern PBTable* g_table;     // 0x00489408
+extern PBTable* g_table;
 
 // Z buffer image (0x14 bytes), read from a "rb" file by LoadZBuffer.
 // Per-pixel depth of the pre-rendered table artwork; sprites are depth-sorted against it.
@@ -181,11 +179,11 @@ struct PBZBuffer {
     int m_height;       // +0x0c rows (16-bit samples: size = m_width * m_height * 2)
     void* m_data;       // +0x10
 };
-PBZBuffer* __fastcall LoadZBuffer(const char* name);   // 0x004015c0 (pb3d.cpp)
-void __fastcall FreeZBuffer(PBZBuffer* b);              // 0x00401740
-extern PBZBuffer* g_zbuf;                               // 0x00489410
+PBZBuffer* __fastcall LoadZBuffer(const char* name);   // pb3d.cpp
+void __fastcall FreeZBuffer(PBZBuffer* b);
+extern PBZBuffer* g_zbuf;
 
-#include "pinball/pbtabledesc.h"   // TableDesc* g_tableDLL (0x0048940c): the table DLL callbacks
+#include "pinball/pbtabledesc.h"   // TableDesc* g_tableDLL: the table DLL callbacks
 
 struct PBGridCell {      // 0x2c bytes
     int m_count;        // +0x00
@@ -217,7 +215,7 @@ public:
     void* m_unused3c;       // +0x3c
 };
 
-// 0x00427cb0: play a sound effect.
+// PBPlaySound: play a sound effect.
 void __fastcall PBPlaySound(int id, int pan, int volPct, bool b1, bool b2, int delay);   // pbinit.cpp
 
 #include "pinball/tbanim.h"   // TBAnim (flipper sprites g_flipperAnim)
@@ -237,8 +235,8 @@ struct PBSegment {
     float DistSq(float px, float py);
 };
 // Nearest point of a circle / segment to (px, py), z left undefined (pbflip.cpp).
-Vec3 __fastcall CircleNearest(PBCircle* c, float px, float py);    // 0x00406410
-Vec3 __fastcall SegmentNearest(PBSegment* s, float px, float py);  // 0x00406350
+Vec3 __fastcall CircleNearest(PBCircle* c, float px, float py);
+Vec3 __fastcall SegmentNearest(PBSegment* s, float px, float py);
 
 
 // Flipper (0x16c bytes); g_flippers holds g_numFlippers pointers.
@@ -276,17 +274,17 @@ public:
     unsigned char m_left;       // +0x115
     unsigned char m_enabled;        // +0x116 enabled
     char pad117;
-    struct Timing { int v[21]; } m_timing;  // +0x118, copied from a const table at 0x00466440
+    struct Timing { int v[21]; } m_timing;  // +0x118, copied from a const table
 };
-// 0x00406240: nearest point of a flipper's rotated outline to (px, py) (z left undefined).
+// FlipperNearest: nearest point of a flipper's rotated outline to (px, py) (z left undefined).
 Vec3 __fastcall FlipperNearest(PBFlipper* f, float px, float py);
 
-extern PBFlipper** g_flippers;        // 0x004769f8
-extern int g_numFlippers;          // 0x0047bb68
-extern TBAnim* g_flipperAnim;  // 0x0047bb80
+extern PBFlipper** g_flippers;
+extern int g_numFlippers;
+extern TBAnim* g_flipperAnim;
 
-// Pending collision record (0x58 bytes). g_collisions (0x0047c4a8) holds 600,
-// g_numCollisions (0x0047bb60), g_curCollision (0x0048943c).
+// Pending collision record (0x58 bytes). g_collisions holds 600
+// g_numCollisions, g_curCollision.
 struct PBCollision {
     Vec3 m_point;       // +0x00 contact point
     Vec3 m_centre;      // +0x0c contact point minus PBBall::m_hitOffset (ball centre at contact)
@@ -301,10 +299,10 @@ struct PBCollision {
     int m_type;         // +0x50 2 = face/flipper contact, 4 = edge (PhysicsSteps copies m_point into the ball's m_hitPoint)
     PBBall* m_ball;     // +0x54
 
-    bool Resolve();     // 0x00403320 (pb3d.cpp range; thiscall)
+    bool Resolve();     // pb3d.cpp range; thiscall
 };
-extern PBCollision* g_curCollision;   // 0x0048943c
-extern int g_numCollisions;           // 0x0047bb60
-extern PBCollision g_collisions[600]; // 0x0047c4a8
+extern PBCollision* g_curCollision;
+extern int g_numCollisions;
+extern PBCollision g_collisions[600];
 
 #endif

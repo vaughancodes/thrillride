@@ -9,11 +9,10 @@
 
 #define PBSUPT_FILE "D:\\PB\\GAME\\SOURCE\\pbsupt.cpp"
 
-extern int g_bitDepth; // 0x0047b754 screen bpp?
-extern int g_detailLevel; // 0x0047b75c
+extern int g_bitDepth; // screen bpp?
+extern int g_detailLevel;
 
 // True when the display/machine is good enough for the 16-bit cross-fade effects.
-// FUNCTION: PINBALL 0x0042ca30
 int __fastcall PBSupt_HighColor()
 {
     if (g_bitDepth >= 15 && g_detailLevel >= 25)
@@ -23,12 +22,11 @@ int __fastcall PBSupt_HighColor()
 
 #include "pinball/pbcore.h"     // PBBall g_balls, PBWire g_objects
 #include "pinball/tbbuffer.h"   // TBBuffer, TBRect
-static TBBuffer* s_fadeFrom;          // 0x00489518 fade source copy
-static TBBuffer* s_fadeTo;          // 0x0048951c fade target copy
+static TBBuffer* s_fadeFrom;          // fade source copy
+static TBBuffer* s_fadeTo;          // fade target copy
 
 // Snapshot img for the next PBFadeScreen: which 1 = the screen being faded from (only kept in
 // high colour), 2 = the screen being faded to. img 0 just frees the snapshot.
-// FUNCTION: PINBALL 0x0042ca50
 void __fastcall SetFadeImage(int which, TBBuffer* img)
 {
     switch (which) {
@@ -53,23 +51,22 @@ void __fastcall SetFadeImage(int which, TBBuffer* img)
         if (!img)
             return;
         s_fadeTo = new TBBuffer(img, 1);
-        TBRect toRect(0, 0, img->width, img->height);   // DECOMP: case scope, not a block: own frame slot
+        TBRect toRect(0, 0, img->width, img->height);
         img->Copy(&toRect, s_fadeTo, &toRect);
         break;
     }
 }
 
 typedef void (__fastcall* BlendFn)(const void* a, const void* b, void* dst, int n, int alpha);
-BlendFn __fastcall GetBlendFunc(int alpha, int bpp, int flags);   // 0x0042c730 (pbblend)
-void __fastcall TBSetCursor(int a, int b);                        // 0x00437980
+BlendFn __fastcall GetBlendFunc(int alpha, int bpp, int flags);   // pbblend
+void __fastcall TBSetCursor(int a, int b);
 void __fastcall PBSupt_Emms();
-extern int g_fadeBpp; // 0x00472d68 blend bpp
-extern bool g_usingMMX;              // 0x00489514
+extern int g_fadeBpp; // blend bpp
+extern bool g_usingMMX;
 
 // Cross-fade surf from snapshot 1 to snapshot 2, then free both. speed <= 0 picks a speed from
 // g_detailLevel; higher speed = bigger alpha steps (alpha runs 0..256). Without high colour (or
 // snapshot 1) it just blits snapshot 2.
-// FUNCTION: PINBALL 0x0042cb90
 void __fastcall PBFadeScreen(TBBuffer* surf, bool unused, float speed)
 {
     if (speed <= 0.0f) {
@@ -134,7 +131,6 @@ void __fastcall PBFadeScreen(TBBuffer* surf, bool unused, float speed)
         PBSupt_Emms();
 }
 
-// FUNCTION: PINBALL 0x0042ce60
 void __fastcall PBSupt_Emms()
 {
     __asm emms
@@ -143,14 +139,12 @@ void __fastcall PBSupt_Emms()
 #include "pinball/pbplayer.h"        // PBPlayer, g_curPlayerRec
 
 // Player has an extra ball waiting (+0x04, bumped by PBAwardExtraBall).
-// FUNCTION: PINBALL 0x0042ce70
 BOOL __fastcall PBHasExtraBall()
 {
     return g_curPlayerRec->extraBalls > 0;
 }
 
 // Anti-tamper: every stat must equal minus its shadow copy.
-// FUNCTION: PINBALL 0x0042ce90
 bool __fastcall PBSupt_ScoreValid(PBPlayer* s)
 {
     if (s->score == -s->negScore && s->brassRings == -s->negBrassRings && s->ridePhotos == -s->negRidePhotos
@@ -159,13 +153,12 @@ bool __fastcall PBSupt_ScoreValid(PBPlayer* s)
     return false;
 }
 
-extern bool g_tilted; // 0x0047bb95 scoring disabled (tilt?)
-static int s_scoreThresholds[4];     // 0x0047b634
+extern bool g_tilted; // scoring disabled (tilt?)
+static int s_scoreThresholds[4];
 void __fastcall PBAwardExtraBall(int show, bool checkLimit);
 
 // Add points (doubled while double scoring is on) and award an extra ball for each
 // non-zero threshold the score just crossed. Returns the points actually added.
-// FUNCTION: PINBALL 0x0042cf00
 unsigned int __fastcall PBAddScore(unsigned int pts)
 {
     if (g_tilted)
@@ -184,7 +177,6 @@ unsigned int __fastcall PBAddScore(unsigned int pts)
     return pts;
 }
 
-// FUNCTION: PINBALL 0x0042cfc0
 void __fastcall PBAddStats(int a, int b, int c, int d)
 {
     g_curPlayerRec->brassRings += a;
@@ -197,7 +189,6 @@ void __fastcall PBAddStats(int a, int b, int c, int d)
     g_curPlayerRec->negLightsOut -= d;
 }
 
-// FUNCTION: PINBALL 0x0042d060
 void __fastcall PBAddBonus(unsigned int n)
 {
     if (!g_tilted)
@@ -205,48 +196,41 @@ void __fastcall PBAddBonus(unsigned int n)
 }
 
 // +0x54 is a counter capped at 0x400; +0x58 holds it (PBResetBonusMultiplier resets it to 1 unless held).
-// FUNCTION: PINBALL 0x0042d090
 void __fastcall PBAddBonusMultiplier()
 {
     if (g_curPlayerRec->bonusMult < 0x400)
         g_curPlayerRec->bonusMult++;
 }
 
-// FUNCTION: PINBALL 0x0042d0b0
 void __fastcall PBResetBonusMultiplier()
 {
     if (!g_curPlayerRec->bonusMultHeld)
         g_curPlayerRec->bonusMult = 1;
 }
 
-// FUNCTION: PINBALL 0x0042d0d0
 int __fastcall PBGetBonusMultiplier()
 {
     return g_curPlayerRec->bonusMult;
 }
 
-// FUNCTION: PINBALL 0x0042d0e0
 void __fastcall PBReleaseBonusMultiplier()
 {
     g_curPlayerRec->bonusMultHeld = false;
 }
 
-// FUNCTION: PINBALL 0x0042d0f0
 void __fastcall PBHoldBonusMultiplier()
 {
     g_curPlayerRec->bonusMultHeld = true;
 }
 
-// FUNCTION: PINBALL 0x0042d100
 bool __fastcall PBBonusMultiplierHeld()
 {
     return g_curPlayerRec->bonusMultHeld;
 }
 
-extern PBWire* g_objects; // 0x00489414 table objects (pb3d.cpp)
+extern PBWire* g_objects; // table objects (pb3d.cpp)
 
 // Light flag 0x1000000 on lights first..last (last < 0 = just first).
-// FUNCTION: PINBALL 0x0042d110
 void __fastcall PBSupt_ClearLightFlag(int first, int last)
 {
     if (first < 0)
@@ -257,7 +241,6 @@ void __fastcall PBSupt_ClearLightFlag(int first, int last)
         g_objects[i].m_flags &= ~0x1000000;
 }
 
-// FUNCTION: PINBALL 0x0042d150
 void __fastcall PBSupt_SetLightFlag(int first, int last)
 {
     if (first < 0)
@@ -268,12 +251,11 @@ void __fastcall PBSupt_SetLightFlag(int first, int last)
         g_objects[i].m_flags |= 0x1000000;
 }
 
-extern int g_gameExtraBalls; // 0x0047c078
-extern int g_gameExtraPerBall; // 0x0047c07c
+extern int g_gameExtraBalls;
+extern int g_gameExtraPerBall;
 
 // Extra-ball limit check: false once the per-game (g_gameExtraBalls) or second (g_gameExtraPerBall, if > 0)
 // limit is reached.
-// FUNCTION: PINBALL 0x0042d190
 bool __fastcall PBCanAwardExtraBall()
 {
     if (g_curPlayerRec->extraBallsGame >= g_gameExtraBalls)
@@ -285,12 +267,11 @@ bool __fastcall PBCanAwardExtraBall()
 
 void __fastcall PBLight_StartAttract(int a);
 
-void __fastcall PBPlaySound(int id, int pan, int volPct, bool b1, bool b2, int delay);   // 0x00427cb0
-void __fastcall PBQueueMusic(int track, int mode, int slot);    // 0x00427ec0
-void __fastcall PBLight_On(int from, int to);                   // 0x00417910
+void __fastcall PBPlaySound(int id, int pan, int volPct, bool b1, bool b2, int delay);
+void __fastcall PBQueueMusic(int track, int mode, int slot);
+void __fastcall PBLight_On(int from, int to);
 
 // show: scoreboard message, sound, music and light from the table DLL's extra-ball settings.
-// FUNCTION: PINBALL 0x0042d1c0
 void __fastcall PBAwardExtraBall(int show, bool checkLimit)
 {
     if (checkLimit && !PBCanAwardExtraBall())
@@ -308,7 +289,6 @@ void __fastcall PBAwardExtraBall(int show, bool checkLimit)
     g_curPlayerRec->extraBallsThisBall++;
 }
 
-// FUNCTION: PINBALL 0x0042d270
 void __fastcall PBAwardContinue(int play)
 {
     if (g_numPlayers > 1)
@@ -322,15 +302,14 @@ void __fastcall PBAwardContinue(int play)
         g_curPlayerRec->continues = 99;
 }
 
-static unsigned int s_pauseStart;    // 0x00489520
-static unsigned int s_pauseEnd;      // 0x00489524
-void __fastcall PBTimer_Adjust(int delta);   // 0x00428a80
-void __fastcall PBStub(int a);            // 0x00424ef0 (DECOMP: empty, ICF-folded)
-void __fastcall PBLight_Shift(int dt);       // 0x00417750
+static unsigned int s_pauseStart;
+static unsigned int s_pauseEnd;
+void __fastcall PBTimer_Adjust(int delta);
+void __fastcall PBStub(int a);
+void __fastcall PBLight_Shift(int dt);
 
 // pause = true records the start time; false shifts every running clock (timers, lights, ball
 // timers) forward by the paused time so nothing expires while paused.
-// FUNCTION: PINBALL 0x0042d340
 void __fastcall PBPauseClocks(bool pause)
 {
     if (pause) {
@@ -356,7 +335,6 @@ void __fastcall PBPauseClocks(bool pause)
 }
 
 // out = current table base name + suffix.
-// FUNCTION: PINBALL 0x0042d2d0
 void __fastcall PBGetTableFilename(char* out, const char* suffix)
 {
     if (!out) {
@@ -367,7 +345,6 @@ void __fastcall PBGetTableFilename(char* out, const char* suffix)
     TBStrCat(out, suffix);
 }
 
-// FUNCTION: PINBALL 0x0042d310
 void __fastcall PBIntToStr(int n, char* out)
 {
     char buf[40];
@@ -375,12 +352,12 @@ void __fastcall PBIntToStr(int n, char* out)
     TBStrCpy(out, buf);
 }
 
-static char s_cheatBuf[0x41] = "";    // 0x0046f6a2 ([0] is a separator; typed code at +1)
-extern char g_emptyStr[];              // 0x00477f68 empty message
-extern bool g_cheated; // 0x0047bbc0
-extern bool g_noHighScores; // 0x0047bbc2
+static char s_cheatBuf[0x41] = "";    // [0] is a separator; typed code at +1
+extern char g_emptyStr[];              // empty message
+extern bool g_cheated;
+extern bool g_noHighScores;
 bool __fastcall PBMatchCode(const char* typed, const char* code);
-const char* __fastcall PBGetString(int id);     // 0x00429c80 (pbinetscore)
+const char* __fastcall PBGetString(int id);     // pbinetscore
 typedef int (__cdecl* PBCheatFn)(const char* code, int* sound, int* msg, char** str);
 
 int __fastcall PBCheckCheat(const char* code, int* sound, int* msg, char** str);
@@ -389,7 +366,6 @@ int __fastcall PBCheckCheat(const char* code, int* sound, int* msg, char** str);
 // appended (max 63), Enter submits it: built-in codes first, then the table DLL's OnCheat.
 // Result 0 = unknown code, 1/2/3 = accepted (3 also sets g_cheated/g_noHighScores); the callee may
 // override the sound and message.
-// FUNCTION: PINBALL 0x0042d400
 void __fastcall PBCheatKey(int ch, int vk, bool resetIdle, bool start)
 {
     if (vk == 13 && strlen(s_cheatBuf) != 0) {
@@ -457,7 +433,6 @@ append:
 
 // Built-in codes. The literals are padded: only every other char counts (see PBMatchCode),
 // so "g$O1" is GO and "A_S_S_E_R_T_1_" is ASSERT1. ASSERT1-3 test the error paths.
-// FUNCTION: PINBALL 0x0042d650
 int __fastcall PBCheckCheat(const char* code, int* sound, int* msg, char** str)
 {
     if (PBMatchCode(code, "g$O1")) {
@@ -491,7 +466,6 @@ int __fastcall PBCheckCheat(const char* code, int* sound, int* msg, char** str)
 }
 
 // Case-insensitive compare of typed against code[0], code[2], code[4]... (code is twice as long).
-// FUNCTION: PINBALL 0x0042d760
 bool __fastcall PBMatchCode(const char* typed, const char* code)
 {
     int len = strlen(typed);

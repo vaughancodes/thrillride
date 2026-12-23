@@ -1,6 +1,6 @@
 #include "toolbox2/tbbmp2.h"
 
-// TBBitmapTable format readers (called from TBBitmapTable::GetBitmap 0x433790).
+// TBBitmapTable format readers (called from TBBitmapTable::GetBitmap).
 // Bitmap tables are TBBFile chunk files (or a plain .BMP for format 0). Common layout after the
 // chunk header: u16 version, u16 count, [u16 bits per pixel], u32 offset per bitmap, then the
 // bitmaps. With all = 0 every bitmap is read now; otherwise only the header is read and
@@ -10,10 +10,6 @@
 // 10 bad index).
 
 // Compressed table ("CPL:" header, "CPA:" bitmap data, version 1100); bitmaps via ReadPacked.
-// DECOMP: failed allocation returns early (pushes at entry as in the original). n is declared in
-// DECOMP: the CPA: block, the `all` arm stores a literal 0 and k is a `for (k; k; k--)` counter: then
-// DECOMP: n shares ebx with the zero constant and k goes to the dead `path` slot, as in the original.
-// FUNCTION: PINBALL 0x0044e420
 void TBBitmapTable::ReadFormat1(const char* path, int all)
 {
     TBBFile file;
@@ -95,7 +91,6 @@ out:;
 }
 
 // Loads bitmap index of a compressed table on demand. Returns true if it is (now) loaded.
-// FUNCTION: PINBALL 0x0044e670
 bool TBBitmapTable::ReadBits(const char* path, int index)
 {
     TBBFile file;
@@ -129,7 +124,6 @@ bool TBBitmapTable::ReadBits(const char* path, int index)
 // One compressed bitmap: u32 unpacked size, then a ReadPacked stream. The unpacked data keeps
 // its own int header (width at [3], height at [4], [6] -> flags); [0] is replaced by the size.
 // Returns 1, or 0 (bitmap cleared) if out of memory.
-// FUNCTION: PINBALL 0x0044e770
 int __fastcall TBReadPackedBitmap(TBFile* f, TBBitmap* b)
 {
     int size;
@@ -155,9 +149,6 @@ int __fastcall TBReadPackedBitmap(TBFile* f, TBBitmap* b)
 // Uncompressed/packed table ("INF:" or "BMP:"). Version <= 1000 is the old layout (8-bit only,
 // sizes stored per bitmap, raw-packed data); 1001 adds depth, a size table and optional PAL:
 // (256 RGBQUAD), MAP: (256-byte remap) and REL: chunks before the BMP: data.
-// DECOMP: the failed allocation closes and returns on its own (not `goto done`): an early return
-// DECOMP: inside the body stops the compiler from shrink-wrapping esi/edi past the failed open.
-// FUNCTION: PINBALL 0x0044e7f0
 void TBBitmapTable::ReadFormat2(const char* path, int all)
 {
     TBBFile file;
@@ -165,7 +156,7 @@ void TBBitmapTable::ReadFormat2(const char* path, int all)
     if (m_file)
         f = m_file;
     else if (!file.Open(path, "rb"))
-        goto out;    // DECOMP: failed open: skip file.Close(), straight to the destructor (as the original)
+        goto out;
     if (f->FindChunk("INF:", 0) || f->FindChunk("BMP:", 0)) {
         {
             unsigned short v;
@@ -264,7 +255,6 @@ out:;
 }
 
 // Loads bitmap index of an INF:/BMP: table on demand (remapped if m_flags & 4).
-// FUNCTION: PINBALL 0x0044ebb0
 bool TBBitmapTable::ReadCached(const char* path, int index)
 {
     TBBFile file;
@@ -308,7 +298,6 @@ bool TBBitmapTable::ReadCached(const char* path, int index)
 // One uncompressed bitmap: s16 width, s16 height, then ReadPacked data (raw for version <= 1000).
 // Rows are 4-byte aligned in memory; if the file stored them unpadded they are spread out in
 // place, working backwards from the last byte so nothing is overwritten before it is moved.
-// FUNCTION: PINBALL 0x0044ed20
 int __fastcall TBReadRawBitmap(TBFile* f, TBBitmap* b, int version)
 {
     short v;
@@ -327,8 +316,6 @@ int __fastcall TBReadRawBitmap(TBFile* f, TBBitmap* b, int version)
     }
     int got = f->ReadPacked((void**)&b->bits, size, version <= 1000);
     if (pitch != b->width && size != got) {
-        // DECOMP: reference-bound locals keep each pointer in one web: src's `- 1` stays a separate
-        // DECOMP: dec and dst's sum is computed in place (compiler_rules.md C1 wave 24 note).
         unsigned char* src0 = b->bits + got;
         unsigned char*& src = src0;
         src--;
@@ -348,9 +335,6 @@ int __fastcall TBReadRawBitmap(TBFile* f, TBBitmap* b, int version)
 
 // Windows .BMP (8 bit, or 24 bit converted to 15 bit 5-5-5); also accepts a missing file header
 // and OS/2 core headers.
-// DECOMP: the file header is a 16-byte char buffer in the outer block, not a block-scoped
-// DECOMP: BITMAPFILEHEADER (that one shares the core-header slot and the frame is 0xc too small).
-// FUNCTION: PINBALL 0x0044ee10
 void TBBitmapTable::ReadFormat0(const char* path)
 {
     TBFile unused;

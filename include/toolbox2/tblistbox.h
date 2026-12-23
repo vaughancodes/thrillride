@@ -1,6 +1,6 @@
-// Interface list boxes: TBIListBox (vtable 0x00467be8) and TBIStringListBox (0x00467b24).
-// Both derive from TBIButton (toolbox1, vtable 0x00467810, size 0x84) and TBIScrollBarBuddy
-// (vtable 0x00467918, at +0x84, size 0x1c).
+// Interface list boxes: TBIListBox and TBIStringListBox.
+// Both derive from TBIButton (toolbox1, size 0x84) and TBIScrollBarBuddy
+// (at +0x84, size 0x1c).
 #ifndef TBLISTBOX_H
 #define TBLISTBOX_H
 
@@ -14,13 +14,13 @@ class TBIScrollBar;
 // Drawing surface used by the interface (game TBBuffer; only what the list boxes call).
 class TBIBuffer {
 public:
-    void GetClip(RECT* r);              // 0x0041a920
-    void SetClip(RECT* r);              // 0x0041aa90
-    unsigned int SetColor(unsigned int c);  // 0x0041acc0
-    unsigned int SetFlags(unsigned int f);  // 0x0041ae50
-    unsigned int ClearFlags(unsigned int f);// 0x0041aed0
-    void DrawLine(RECT* r);             // 0x0041a500 (x0, y0, x1, y1)
-    static TBIBuffer* __fastcall SetCurrent(TBIBuffer* b);   // 0x00418db0 (returns the old one)
+    void GetClip(RECT* r);
+    void SetClip(RECT* r);
+    unsigned int SetColor(unsigned int c);
+    unsigned int SetFlags(unsigned int f);
+    unsigned int ClearFlags(unsigned int f);
+    void DrawLine(RECT* r);             // x0, y0, x1, y1
+    static TBIBuffer* __fastcall SetCurrent(TBIBuffer* b);   // returns the old one
     virtual ~TBIBuffer();
     virtual void Invalidate();
     virtual void Lock();
@@ -45,8 +45,8 @@ struct TBIListRect {
 // Minimal view of TBIButton (toolbox1).
 class TBIButton : public TBIListRect {
 public:
-    TBIButton(int itf, int type, TBFile* file);  // 0x0043fb90
-    void Draw();                            // 0x0043fe20 (non-virtual call from derived Draw)
+    TBIButton(int itf, int type, TBFile* file);
+    void Draw();                            // non-virtual call from derived Draw
 
     virtual void vDraw();                   // 0  +0x00
     virtual unsigned int Update(unsigned int flags);  // 1  +0x04
@@ -95,7 +95,7 @@ public:
 
 class TBIScrollBar {
 public:
-    void SetBuddy(TBIScrollBarBuddy* b);    // 0x00451d70
+    void SetBuddy(TBIScrollBarBuddy* b);
     char m_pad[0x20];
     int m_id;               // +0x20 (TBIButton::m_id)
 };
@@ -106,8 +106,8 @@ inline TBIScrollBarBuddy::~TBIScrollBarBuddy()
         m_bar->SetBuddy(0);
 }
 
-void __fastcall TBSetCursor2(int cursor, unsigned int id);  // 0x00437ab0
-void __fastcall TBButtonRedrawRect(unsigned int id, TBIListRect* r, unsigned int group); // 0x00440180
+void __fastcall TBSetCursor2(int cursor, unsigned int id);
+void __fastcall TBButtonRedrawRect(unsigned int id, TBIListRect* r, unsigned int group);
 
 // Clips r (x, y, w, h) to the rect x, y, w, h.
 inline void TBIClipRect(TBIListRect& r, int x, int y, int w, int h)
@@ -128,62 +128,62 @@ inline void TBIClipRect(TBIListRect& r, int x, int y, int w, int h)
 
 class TBIListBox : public TBIButton, public TBIScrollBarBuddy {
 public:
-    TBIListBox(int itf, int type, TBFile* file);        // 0x00453f90
-    void ResetAll();                               // 0x00454150
-    void Nop();                                    // 0x00424ef0 (folded empty function)
-    int GetCount();                                // 0x00455450
-    int GetVisible();                              // 0x00455460
-    int GetCurrent();                              // 0x00455470
-    bool SelectRange(int from, int to, int sel);   // 0x00455480
-    bool SelectMarked(int sel);                    // 0x00455500
-    int SetMark(int i);                            // 0x00455550
-    int GetMark();                                 // 0x00455570
-    int SetMarkEnd(int i);                         // 0x00455580
-    int SetTop(int i);                            // 0x004555a0
-    int GetTop();                                  // 0x004555e0
-    int SetFocus(int i, bool warp);                // 0x004555f0
-    int GetFocus();                                // 0x004556f0
-    int SetHot(int i);                             // 0x00455700
+    TBIListBox(int itf, int type, TBFile* file);
+    void ResetAll();
+    void Nop();                                    // folded empty function
+    int GetCount();
+    int GetVisible();
+    int GetCurrent();
+    bool SelectRange(int from, int to, int sel);
+    bool SelectMarked(int sel);
+    int SetMark(int i);
+    int GetMark();
+    int SetMarkEnd(int i);
+    int SetTop(int i);
+    int GetTop();
+    int SetFocus(int i, bool warp);
+    int GetFocus();
+    int SetHot(int i);
 
-    virtual void vDraw();                          // 0  0x004548b0
-    virtual unsigned int Update(unsigned int flags); // 1  0x004541f0
-    virtual int OnFocus(int how);                  // 3  0x00454d80
-    // ~TBIListBox implicit (4, ??_G 0x00455a00)
-    virtual int Save(TBFile* file);                // 10 0x00454c10
-    virtual void Reset();                          // 12 0x00454180
-    virtual int AddString(int text, int data);     // 13 0x00455050
-    virtual int InsertString(int i, int text, int data); // 14 0x00454ee0
-    virtual bool DeleteString(int i);              // 15 0x00455750
-    virtual int FindPrefix(const char* s, int start);  // 16 0x00454f60
-    virtual int HitTest(int x, int y);             // 17 0x00454ef0
-    virtual int FindExact(const char* s, int start);   // 18 0x00454fe0
-    virtual int SetItemData(int i, int data);      // 19 0x00455050
-    virtual int GetItemData(int i);                // 20 0x00455060
-    virtual int SetItemHeight(int i, int h);       // 21 0x00455070
-    virtual int GetItemHeight(int i);              // 22 0x004550a0
-    virtual bool GetItemRect(int i, RECT* r);      // 23 0x004550b0
-    virtual unsigned int SetItemState(int i, unsigned int s);  // 24 0x00455150
-    virtual unsigned int GetItemState(int i);      // 25 0x004551a0
-    virtual unsigned int ModifyItemState(int i, unsigned int s, int mode); // 26 0x004551f0
-    virtual bool SetItemText(int i, int text);     // 27 0x00455260
-    virtual const char* GetItemText(int i);        // 28 0x00455270
-    virtual void InvalidateItem(int i);            // 29 0x00455280
-    virtual void SelectPrefix(const char* s, int sel, int start); // 30 0x004533f0
-    virtual bool Select(int i, int sel);           // 31 0x004552c0
-    virtual bool IsSelected(int i);                // 32 0x00455320
-    virtual unsigned int SetStyle(unsigned int s); // 33 0x00455340
-    virtual unsigned int GetStyle();               // 34 0x004553b0
-    virtual unsigned int ModifyStyle(unsigned int s, int mode); // 35 0x004553c0
-    virtual void SetCursor();                      // 36 0x00455430
-    virtual bool Sort(int order);                      // 37 0x00455750
-    virtual bool DrawItem(int i, int x, int y, unsigned int state); // 38 0x00455760
+    virtual void vDraw();                          // 0
+    virtual unsigned int Update(unsigned int flags); // 1
+    virtual int OnFocus(int how);                  // 3
+    // ~TBIListBox implicit (4, ??_G)
+    virtual int Save(TBFile* file);                // 10
+    virtual void Reset();                          // 12
+    virtual int AddString(int text, int data);     // 13
+    virtual int InsertString(int i, int text, int data); // 14
+    virtual bool DeleteString(int i);              // 15
+    virtual int FindPrefix(const char* s, int start);  // 16
+    virtual int HitTest(int x, int y);             // 17
+    virtual int FindExact(const char* s, int start);   // 18
+    virtual int SetItemData(int i, int data);      // 19
+    virtual int GetItemData(int i);                // 20
+    virtual int SetItemHeight(int i, int h);       // 21
+    virtual int GetItemHeight(int i);              // 22
+    virtual bool GetItemRect(int i, RECT* r);      // 23
+    virtual unsigned int SetItemState(int i, unsigned int s);  // 24
+    virtual unsigned int GetItemState(int i);      // 25
+    virtual unsigned int ModifyItemState(int i, unsigned int s, int mode); // 26
+    virtual bool SetItemText(int i, int text);     // 27
+    virtual const char* GetItemText(int i);        // 28
+    virtual void InvalidateItem(int i);            // 29
+    virtual void SelectPrefix(const char* s, int sel, int start); // 30
+    virtual bool Select(int i, int sel);           // 31
+    virtual bool IsSelected(int i);                // 32
+    virtual unsigned int SetStyle(unsigned int s); // 33
+    virtual unsigned int GetStyle();               // 34
+    virtual unsigned int ModifyStyle(unsigned int s, int mode); // 35
+    virtual void SetCursor();                      // 36
+    virtual bool Sort(int order);                      // 37
+    virtual bool DrawItem(int i, int x, int y, unsigned int state); // 38
 
     // TBIScrollBarBuddy
-    virtual void SetPos(int pos);                  // 0x00455950
-    virtual int GetPos();                          // 0x00455970
-    virtual int GetRange();                        // 0x00455980
-    virtual int GetPage();                         // 0x004559a0
-    virtual void Scroll(int dx, int dy);           // 0x004559b0
+    virtual void SetPos(int pos);
+    virtual int GetPos();
+    virtual int GetRange();
+    virtual int GetPage();
+    virtual void Scroll(int dx, int dy);
 
     TBArray<TBListColumn> m_columns;   // +0xa0
     unsigned int m_style;   // +0xbc 1 multi-select, 4 sorted
@@ -207,13 +207,13 @@ public:
     int m_itemHeight;       // +0x100
 };
 
-extern int g_tbListBoxNoRedraw;   // 0x00490e08
+extern int g_tbListBoxNoRedraw;
 
 // TBIStringListBox's item array: its ctor is not inlined there (the original calls the shared
-// out-of-line TBArray ctor, ICF-folded at 0x43e0f0).
+// out-of-line TBArray ctor, ICF-folded at TBListStringArray::TBListStringArray).
 class TBListStringArray : public TBArray<TBListString> {
 public:
-    TBListStringArray(int blockSize);   // 0x0043e0f0
+    TBListStringArray(int blockSize);
 };
 
 // Colour pair of a string list box (-1 = default).
@@ -225,33 +225,33 @@ struct TBIListColor {
 
 class TBIStringListBox : public TBIListBox {
 public:
-    TBIStringListBox(int itf, int type, TBFile* file);  // 0x00451fe0
-    void Init();                                   // 0x00452460 (text control, items, colours)
-    void Nop();                                    // 0x00424ef0 (folded empty function)
-    static void __fastcall DestroyItem(TBListString* e, bool create);   // 0x00452990
-    static int __cdecl CompareUp(const void* a, const void* b);        // 0x00453460
-    static int __cdecl CompareDown(const void* a, const void* b);      // 0x00453480
+    TBIStringListBox(int itf, int type, TBFile* file);
+    void Init();                                   // text control, items, colours
+    void Nop();                                    // folded empty function
+    static void __fastcall DestroyItem(TBListString* e, bool create);
+    static int __cdecl CompareUp(const void* a, const void* b);
+    static int __cdecl CompareDown(const void* a, const void* b);
 
-    virtual ~TBIStringListBox();                   // 4  0x00453f70 / 0x00452250
-    virtual int Save(TBFile* file);                // 10 0x00452530
-    virtual void Reset();                          // 12 0x004529f0
-    virtual int AddString(int text, int data);     // 13 0x00452af0
-    virtual int InsertString(int i, int text, int data); // 14 0x00452b90
-    virtual bool DeleteString(int i);              // 15 0x00452f30
-    virtual int SetItemData(int i, int data);      // 19 0x00453090
-    virtual int GetItemData(int i);                // 20 0x004530c0
-    virtual int SetItemHeight(int i, int h);       // 21 0x004530f0
-    virtual int GetItemHeight(int i);              // 22 0x00453130
-    virtual unsigned int SetItemState(int i, unsigned int s);  // 24 0x00453190
-    virtual unsigned int GetItemState(int i);      // 25 0x00453270
-    virtual bool SetItemText(int i, int text);     // 27 0x004532b0
-    virtual const char* GetItemText(int i);        // 28 0x00453310
-    virtual bool Select(int i, int sel);           // 31 0x00453340
-    virtual bool IsSelected(int i);                // 32 0x00453420
-    virtual bool Sort(int order);                      // 37 0x004534a0
-    virtual bool DrawItem(int i, int x, int y, unsigned int state); // 38 0x004535b0
-    virtual TBListString* GetItem(int i);          // 39 0x004529b0
-    virtual void SetTextControl(TBTextControl* ctl, const char* name); // 40 0x00452740
+    virtual ~TBIStringListBox();                   // 4
+    virtual int Save(TBFile* file);                // 10
+    virtual void Reset();                          // 12
+    virtual int AddString(int text, int data);     // 13
+    virtual int InsertString(int i, int text, int data); // 14
+    virtual bool DeleteString(int i);              // 15
+    virtual int SetItemData(int i, int data);      // 19
+    virtual int GetItemData(int i);                // 20
+    virtual int SetItemHeight(int i, int h);       // 21
+    virtual int GetItemHeight(int i);              // 22
+    virtual unsigned int SetItemState(int i, unsigned int s);  // 24
+    virtual unsigned int GetItemState(int i);      // 25
+    virtual bool SetItemText(int i, int text);     // 27
+    virtual const char* GetItemText(int i);        // 28
+    virtual bool Select(int i, int sel);           // 31
+    virtual bool IsSelected(int i);                // 32
+    virtual bool Sort(int order);                      // 37
+    virtual bool DrawItem(int i, int x, int y, unsigned int state); // 38
+    virtual TBListString* GetItem(int i);          // 39
+    virtual void SetTextControl(TBTextControl* ctl, const char* name); // 40
 
     TBListStringArray m_items;      // +0x104
     TBIListColor m_normalColor;     // +0x120 (fg also draws the column separators)

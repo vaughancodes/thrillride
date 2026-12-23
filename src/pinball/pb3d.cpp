@@ -17,18 +17,15 @@
 #include "pinball/pbrandom.h"  // TBRandom g_random
 #include "toolbox/tbfile.h"
 
-extern TBAnim* g_obstructionAnim;         // 0x0047bb74
-extern PBWire* g_objects;      // 0x00489414
+extern TBAnim* g_obstructionAnim;
+extern PBWire* g_objects;
 FARPROC __fastcall FindCollideProc(const char* name);
-PBFlipper* __fastcall NewFlipper(char side, Vec3 pos);   // 0x00404830 (pbflip.cpp)
+PBFlipper* __fastcall NewFlipper(char side, Vec3 pos);   // pbflip.cpp
 
 
 void NullStub();
-// DECOMP: 0x402040 is an empty varargs function (release build of a debug printf); NullStub
-// below is the same address.
-void __cdecl PBDebugf(const char* fmt, ...);   // 0x00402040 (folded empty stub)
+void __cdecl PBDebugf(const char* fmt, ...);   // folded empty stub
 
-// DECOMP: inline wrapper so the int reads go through the TBFile vtable (see pbcore.md).
 inline int ReadInt(TBFile* f)
 {
     int v;
@@ -38,7 +35,6 @@ inline int ReadInt(TBFile* f)
 
 // Reads a .3dtable file. noHooks: geometry only (no flippers, no Collide_ procs, no anim
 // lookups, g_objects left alone).
-// FUNCTION: PINBALL 0x00401000
 bool PBTable::Load(const char* name, bool noHooks)
 {
     TBFile f;
@@ -116,14 +112,13 @@ bool PBTable::Load(const char* name, bool noHooks)
     return true;
 }
 
-// FUNCTION: PINBALL 0x00401540
 PBTable::~PBTable()
 {
     if (m_camera)
         delete m_camera;
     m_camera = 0;
     if (m_wires) {
-        PBWire*& w = m_wires;   // DECOMP: a reference to the member (not m_wires[i]) gives [base+iv] addressing
+        PBWire*& w = m_wires;
         for (int i = 0; i < m_numWires; i++)
             TBMemFree(w[i].m_polys);
         TBMemFree(m_wires);
@@ -137,7 +132,6 @@ PBTable::~PBTable()
 }
 
 // File: 16-byte header (magic, unused int, width, height) followed by width * height 16-bit depth samples.
-// FUNCTION: PINBALL 0x004015c0
 PBZBuffer* __fastcall LoadZBuffer(const char* name)
 {
     TBFile f;
@@ -162,7 +156,6 @@ PBZBuffer* __fastcall LoadZBuffer(const char* name)
     return b;
 }
 
-// FUNCTION: PINBALL 0x00401740
 void __fastcall FreeZBuffer(PBZBuffer* b)
 {
     if (b) {
@@ -171,13 +164,11 @@ void __fastcall FreeZBuffer(PBZBuffer* b)
     }
 }
 
-// FUNCTION: PINBALL 0x00401760
 PBCamera::PBCamera(TBStream* s)
 {
     Load(s);
 }
 
-// FUNCTION: PINBALL 0x00401780
 void PBCamera::Load(TBStream* s)
 {
     if (s) {
@@ -210,24 +201,18 @@ static inline void SetAxes(PBCamera* c, Vec3 f)
     c->m_up = Cross(r, c->m_fwd);
 }
 
-// FUNCTION: PINBALL 0x00401830
-// EQUIV-CHECKED: same instructions; only independent int-store/fsubp and push/store reorders (A1 build difference). Revisit at the end.
 void PBCamera::SetPos(Vec3 p)
 {
     m_pos = p;
     SetAxes(this, m_target - p);
 }
 
-// FUNCTION: PINBALL 0x00401a10
-// EQUIV-CHECKED: same instructions; only independent int-store/fsubp and push/store reorders (A1 build difference). Revisit at the end.
 void PBCamera::SetTarget(Vec3 t)
 {
     m_target = t;
     SetAxes(this, t - m_pos);
 }
 
-// FUNCTION: PINBALL 0x00401bf0
-// EQUIV-CHECKED: same instructions; only independent int-store/fsubp, push/store and pop/fsubp reorders (A1 build difference). Revisit at the end.
 void PBCamera::Zoom(float k)
 {
     SetAxes(this, m_target - m_pos);
@@ -235,7 +220,6 @@ void PBCamera::Zoom(float k)
 }
 
 // Perspective divide of a camera-space point; screen y grows downwards. z passes through.
-// FUNCTION: PINBALL 0x00401dd0
 Vec3 PBCamera::Project(Vec3 v)
 {
     Vec3 r;
@@ -248,7 +232,6 @@ Vec3 PBCamera::Project(Vec3 v)
 }
 
 // World -> camera space (x right, y up, z = -depth along m_fwd).
-// FUNCTION: PINBALL 0x00401e30
 Vec3 PBCamera::ToCamera(Vec3 p)
 {
     Vec3 d = p - m_pos;
@@ -260,9 +243,6 @@ Vec3 PBCamera::ToCamera(Vec3 p)
 
 // World -> screen pixels in place; p.z becomes the depth value for sprite sorting.
 // Returns 0 (p untouched) if the point is behind the camera.
-// DECOMP: one Vec3 reused for both steps (`c = Project(c)`): a separate `s` shares c's slot with
-// DECOMP: the Project return temp (frame 0xc); reusing c keeps the temp apart (0x18, as original).
-// FUNCTION: PINBALL 0x00401ed0
 int PBCamera::WorldToScreen(Vec3& p)
 {
     Vec3 c;
@@ -277,10 +257,9 @@ int PBCamera::WorldToScreen(Vec3& p)
 }
 
 // TBStrCpy, TBStrCat, TBStrLen: toolbox/tbstring.h (via pbcore.h)
-HMODULE g_tableModule;     // 0x004893f0
+HMODULE g_tableModule;
 
 // "Collide_" + name, with each word capitalised; retries with trailing digits stripped.
-// FUNCTION: PINBALL 0x00401f80
 FARPROC __fastcall FindCollideProc(const char* name)
 {
     char buf[96];
@@ -309,11 +288,11 @@ FARPROC __fastcall FindCollideProc(const char* name)
     return f;
 }
 
-PBBall* g_balls;            // 0x0047bb58
-PBBall* g_curBall;          // 0x0047c3a0
-int g_curTime;              // 0x004893f4
-PBTable* g_table;           // 0x00489408
-TableDesc* g_tableDLL;      // 0x0048940c
+PBBall* g_balls;
+PBBall* g_curBall;
+int g_curTime;
+PBTable* g_table;
+TableDesc* g_tableDLL;
 
 // Ball held off the table (locks / ball save); restored LIFO by RestoreSavedBall.
 struct PBSavedBall {
@@ -334,16 +313,14 @@ bool __fastcall SpawnBallTimed(int type);
 PBBall* NewBall();
 extern const Vec3 kZeroVec;
 extern const Vec3 kZeroVec2;
-int g_curBallMask;   // 0x0047bb5c current ball mask bit
+int g_curBallMask;   // current ball mask bit
 void __fastcall DrawBall();
 
-// FUNCTION: PINBALL 0x00402040
 void NullStub()
 {
 }
 
 // Every pair of active, non-parked balls.
-// FUNCTION: PINBALL 0x00402050
 void CollideAllBalls()
 {
     for (int i = 0; i < PB_MAX_BALLS - 1; i++) {
@@ -358,7 +335,6 @@ void CollideAllBalls()
     }
 }
 
-// FUNCTION: PINBALL 0x004020c0
 void __fastcall CollideBalls(PBBall* a, PBBall* b)
 {
     Vec3 d = b->m_pos - a->m_pos;
@@ -381,7 +357,6 @@ void __fastcall CollideBalls(PBBall* a, PBBall* b)
 }
 
 // v rescaled to length len; a zero vector becomes (0, 0, len).
-// FUNCTION: PINBALL 0x00402330
 Vec3 __stdcall SetLength(Vec3 v, float len)
 {
     float sq = v.x * v.x + v.y * v.y + v.z * v.z;
@@ -399,7 +374,6 @@ Vec3 __stdcall SetLength(Vec3 v, float len)
     return r;
 }
 
-// FUNCTION: PINBALL 0x004023e0
 PBBall* NewBall()
 {
     for (int i = 0; i < PB_MAX_BALLS; i++) {
@@ -410,7 +384,6 @@ PBBall* NewBall()
 }
 
 // Pops the top saved ball back onto the table.
-// FUNCTION: PINBALL 0x00402410
 void RestoreSavedBall()
 {
     g_restoringBall = true;   // keeps InitBall from firing OnNewBall
@@ -448,7 +421,6 @@ void RestoreSavedBall()
 
 // Pushes a ball onto the saved stack (up to g_tableDLL->maxSavedBalls). pos/vel NULL: remember
 // only the ball type, the ball is re-served later.
-// FUNCTION: PINBALL 0x00402500
 void __fastcall SaveBall(Vec3* pos, Vec3* vel, int type)
 {
     if (g_savedBallTop < g_tableDLL->maxSavedBalls) {
@@ -466,7 +438,6 @@ void __fastcall SaveBall(Vec3* pos, Vec3* vel, int type)
 }
 
 // Puts ball slot i at the table's ball start; OnNewBall fires only for the first ball in play.
-// FUNCTION: PINBALL 0x00402580
 PBBall* __fastcall InitBall(int i)
 {
     PBBall* b = &g_balls[i];
@@ -491,7 +462,6 @@ PBBall* __fastcall InitBall(int i)
     return b;
 }
 
-// FUNCTION: PINBALL 0x00402640
 void PBBall::SetPosition(float x, float y, float z)
 {
     m_pos.x = x;
@@ -511,7 +481,6 @@ void PBBall::SetPosition(float x, float y, float z)
     m_hit = 1;
 }
 
-// FUNCTION: PINBALL 0x00402710
 void PBBall::SetVelocity(float x, float y, float z)
 {
     m_vel.x = x;
@@ -519,14 +488,12 @@ void PBBall::SetVelocity(float x, float y, float z)
     m_vel.z = z;
 }
 
-// FUNCTION: PINBALL 0x00402730
 void PBBall::Remove()
 {
     m_active = 0;
 }
 
 // this == NULL: apply to every active ball.
-// FUNCTION: PINBALL 0x00402740
 void PBBall::SetHold(float secs)
 {
     if (!this) {
@@ -539,7 +506,6 @@ void PBBall::SetHold(float secs)
     m_holdUntil = (int)(secs * 1000.0f + g_curTime);
 }
 
-// FUNCTION: PINBALL 0x004027a0
 void PBBall::SetPark(float secs)
 {
     if (!this) {
@@ -552,14 +518,12 @@ void PBBall::SetPark(float secs)
     m_parkUntil = (int)(secs * 1000.0f + g_curTime);
 }
 
-// FUNCTION: PINBALL 0x00402800
 void ClearBalls()
 {
     for (int i = 0; i < PB_MAX_BALLS; i++)
         g_balls[i].m_active = 0;
 }
 
-// FUNCTION: PINBALL 0x00402820
 int CountBalls()
 {
     int n = 0;
@@ -570,13 +534,11 @@ int CountBalls()
     return n;
 }
 
-// FUNCTION: PINBALL 0x00402840
 bool HasSavedBalls()
 {
     return g_savedBallTop >= 0;
 }
 
-// FUNCTION: PINBALL 0x00402850
 bool HasFreeSavedBall()
 {
     for (int i = 0; i < 16; i++) {
@@ -590,7 +552,6 @@ bool HasFreeSavedBall()
 
 // Can the ball move by d? 0 = free, 1 = blocked by another ball, 3 = flipper area, 2 = table
 // geometry (GridCheck also queues the collisions).
-// FUNCTION: PINBALL 0x00402880
 int PBBall::CheckMove(Vec3 d)
 {
     for (int i = 0; i < PB_MAX_BALLS; i++) {
@@ -606,11 +567,10 @@ int PBBall::CheckMove(Vec3 d)
     return GridCheck(d) ? 2 : 0;
 }
 
-extern const Vec3 kGravity;         // 0x004663c8 {0, 1.8, 10}
+extern const Vec3 kGravity;         // {0, 1.8, 10}
 
 // One physics step for all balls: move (shrinking the step on collision), stuck detection,
 // floor contact, gravity, speed cap. Balls on a wire (state 2) are moved by FollowWire instead.
-// FUNCTION: PINBALL 0x00402a70
 void __fastcall MoveBalls()
 {
     for (int i = 0; i < PB_MAX_BALLS; i++) {
@@ -653,7 +613,6 @@ void __fastcall MoveBalls()
             }
         }
         v = b->m_pos;
-        // DECOMP: a source reference to v.y (no code) gives v + m_pos the original's y-term operand order.
         (void)v.y;
         v.z -= 380.0f;
         Vec3 dd = v - b->FloorPoint();
@@ -682,13 +641,11 @@ void __fastcall MoveBalls()
 }
 
 // qsort callback: draw order by world y.
-// FUNCTION: PINBALL 0x00402e10
 int __cdecl CompareBallY(const void* a, const void* b)
 {
     return (int)(*(PBBall**)a)->m_pos.y - (int)(*(PBBall**)b)->m_pos.y;
 }
 
-// FUNCTION: PINBALL 0x00402e40
 void DrawBalls()
 {
     PBBall* list[PB_MAX_BALLS];
@@ -706,18 +663,14 @@ void DrawBalls()
     }
 }
 
-extern int g_detailLevel;                 // 0x0047b75c (detail level)
+extern int g_detailLevel;                 // detail level
 void __fastcall ClearBallFromFlippers(PBBall* b, int t);
 
-// DECOMP: projections go through a helper taking the table (the original reloads g_table into eax
-// DECOMP: and the camera into ecx at every call, as in pbmap.cpp).
 static inline int ToScreen(PBTable* t, Vec3& v)
 {
     return t->m_camera->WorldToScreen(v);
 }
 
-// DECOMP: cross product with all three components computed before the result is built
-// DECOMP: (DrawBall's side vector; the header Cross gives the wrong fadd operand order after it).
 static inline Vec3 CrossF(Vec3 a, Vec3 b)
 {
     float x = a.y * b.z - a.z * b.y;
@@ -732,8 +685,6 @@ static inline Vec3 CrossF(Vec3 a, Vec3 b)
 
 // Queues g_curBall's sprite (and its shadow on higher detail settings) for drawing.
 // Sprite size follows the projected radius: 14..26 px.
-// FUNCTION: PINBALL 0x00402eb0
-// EQUIV-CHECKED: same instructions; independent reorders (A1) with consistent esp offsets, plus a consistent ebx/ebp swap of two call results. Revisit at the end.
 void __fastcall DrawBall()
 {
     if (g_map->m_enabled)
@@ -784,7 +735,6 @@ void __fastcall DrawBall()
 }
 
 // Clamp |vel| to 500. this == NULL means g_curBall.
-// FUNCTION: PINBALL 0x00403270
 void PBBall::LimitSpeed()
 {
     PBBall* b = this;
@@ -795,17 +745,12 @@ void PBBall::LimitSpeed()
         b->m_vel = b->m_vel * (500.0f / len);
 }
 
-extern bool g_tilted;                 // 0x0047bb95 (kickers disabled)
+extern bool g_tilted;                 // kickers disabled
 #define PB_DOT(a, b) ((a).x * (b).x + (a).y * (b).y + (a).z * (b).z)
-// DECOMP: PB_DOT is a macro so each use re-evaluates its args, matching the original's repeated
-// DECOMP: ScaleTo temps. ScaleTo is called in the macro directly (no Unit() wrapper): the three
-// DECOMP: return temps then live to the end of the expression, giving the original's 0x4c frame.
 
 // Bounce g_curBall off this contact.
 // Reflects the velocity about the contact normal with restitution m_bounce, then, if the
 // ball hits the object hard enough, adds the object's kick along the face normal.
-// FUNCTION: PINBALL 0x00403320
-// EQUIV-CHECKED: same instructions; only independent sub esp/load and pop/mov al reorders (A1/A2). Revisit at the end.
 bool PBCollision::Resolve()
 {
     Vec3 v = g_curBall->m_vel;
@@ -835,7 +780,6 @@ bool PBCollision::Resolve()
 // Contact point of g_curBall with the current polygon plane.
 // m_contact = the point of the ball that touches the plane (centre minus one radius along the
 // normal). rel = that point relative to the polygon's first vertex; next = same after this step.
-// FUNCTION: PINBALL 0x00403610
 void __fastcall PlaneContact(Vec3* rel, Vec3* next)
 {
     g_curBall->m_hitOffset = g_curBall->m_hitNormal * (-380.0f / g_curBall->m_normalLen);
@@ -851,8 +795,6 @@ void __fastcall PlaneContact(Vec3* rel, Vec3* next)
 // Is g_curBall's plane hit point inside the polygon (0xffff-terminated vertex index list)?
 // The hit point must lie on the inner side of every edge. Edges lying flat at z == 0 (on the
 // playfield) are skipped.
-// FUNCTION: PINBALL 0x00403820
-// EQUIV-CHECKED: same instructions; one independent fld/int-load reorder (A2). Revisit at the end.
 bool __fastcall PointInPolygon(unsigned short* idx, Vec3* verts)
 {
     Vec3 prev = verts[*idx];
@@ -879,7 +821,6 @@ bool __fastcall PointInPolygon(unsigned short* idx, Vec3* verts)
 // Fill g_curCollision from g_curBall's polygon hit against table object obj.
 // m_time = squared distance to the hit, clamped to this step's travel (m_speedSq); the
 // nearest collision is resolved first.
-// FUNCTION: PINBALL 0x004039c0
 void __fastcall RecordHit(int obj, unsigned short* poly)
 {
     Vec3 d = g_curBall->m_hitPoint - g_curBall->m_contact;
@@ -901,12 +842,11 @@ void __fastcall RecordHit(int obj, unsigned short* poly)
 }
 
 bool __fastcall ClosestPoints(const Vec3& p1, const Vec3& d1, const Vec3& p2, const Vec3& d2,
-                              Vec3& o1, Vec3& o2);   // 0x00406c80 (pbgrid.cpp)
+                              Vec3& o1, Vec3& o2);   // pbgrid.cpp
 
 // Ball (swept along its velocity) against a wire segment a-b of radius 380.
 // Edge = a capsule of the ball radius around a-b; finds where the sweep first touches it and
 // queues a type 4 collision with fixed bounce 0.75.
-// FUNCTION: PINBALL 0x00403bb0
 bool __fastcall EdgeHit(Vec3 a, Vec3 b)
 {
     int neg = 0;
@@ -976,9 +916,6 @@ bool __fastcall EdgeHit(Vec3 a, Vec3 b)
 }
 
 // PointInPolygon without the z == 0 edge skip (used for flipper/gridless polygons).
-// DECOMP: The original hoists three copies of m_hitPoint out of the loop, one per dot term:
-// DECOMP: PB_DOT(g_curBall->m_hitPoint - prev, c) re-evaluates the operator- argument per component.
-// FUNCTION: PINBALL 0x00404120
 bool __fastcall PointInPolygon2(unsigned short* idx, Vec3* verts)
 {
     Vec3 first = verts[*idx];
@@ -999,11 +936,10 @@ bool __fastcall PointInPolygon2(unsigned short* idx, Vec3* verts)
     return true;
 }
 
-int __fastcall SegmentsCross(Vec3* a, Vec3* b, Vec3* c, Vec3* d);   // 0x00406510 (pbflip.cpp)
+int __fastcall SegmentsCross(Vec3* a, Vec3* b, Vec3* c, Vec3* d);   // pbflip.cpp
 
 // Trigger objects (types 3/4): is g_curBall over the polygon, or does its path this step cross
 // one of its edges? Type 3 skips the crossing test.
-// FUNCTION: PINBALL 0x004042c0
 bool PBWire::Contains()
 {
     unsigned short* idx = (unsigned short*)m_polys;
@@ -1039,17 +975,15 @@ bool PBWire::Contains()
 }
 
 PBFlipper** g_flippers;
-int g_numFlippers; // 0x0047bb68
+int g_numFlippers;
 TBAnim* g_flipperAnim;
 bool g_flippersHidden;
 
-// FUNCTION: PINBALL 0x004044c0
 void __fastcall SetFlippersVisible(bool on)
 {
     g_flippersHidden = !on;
 }
 
-// FUNCTION: PINBALL 0x004044d0
 bool FlippersVisible()
 {
     return !g_flippersHidden;
@@ -1057,7 +991,6 @@ bool FlippersVisible()
 
 // Pushes each flipper's frame to the sprite (current pose, or the rest frame).
 // both: also the matching shadow frame (second half of the sprite, numFlippers * 7 later).
-// FUNCTION: PINBALL 0x004044e0
 void __fastcall ResetFlippers(bool both, bool current)
 {
     int ofs = g_numFlippers * 7;
@@ -1074,7 +1007,6 @@ void __fastcall ResetFlippers(bool both, bool current)
 }
 
 // Sprite frame for the current swing: m_baseFrame + round(m_value), clamped to 0..m_numFrames.
-// FUNCTION: PINBALL 0x00404570
 int PBFlipper::Frame()
 {
     int n = (int)m_numFrames;
@@ -1087,20 +1019,17 @@ int PBFlipper::Frame()
     return m_baseFrame + f;
 }
 
-// FUNCTION: PINBALL 0x004045c0
 void DirtyAllFlippers()
 {
     for (int i = 0; i < g_numFlippers; i++)
         g_flippers[i]->m_dirty = 1;
 }
 
-// DECOMP: screen rect with a user-declared dtor (pinball/tbrect.h TBRect: every local gets an EH state).
-extern bool g_paused; // 0x0047bb91
-extern bool g_needRedraw; // 0x0047bb92
+extern bool g_paused;
+extern bool g_needRedraw;
 
 // Redraws flippers whose frame changed (or that were dirtied). The flipper sprite holds 7
 // frames per flipper, followed by the same count of shadow frames if it has 14 per flipper.
-// FUNCTION: PINBALL 0x004045f0
 void __fastcall DrawFlippers()
 {
     int base = 0;
@@ -1117,7 +1046,7 @@ void __fastcall DrawFlippers()
         if (g_paused && (i == 2 || i == 3) && g_tableDLL->tableNum == 1)   // main table: auto serve
             continue;
         if (f->m_rect.w && f->m_rect.h && !g_map->m_enabled) {
-            int fx = f->m_rect.x;   // DECOMP: x read first into its own local (load order)
+            int fx = f->m_rect.x;
             TBRect r(fx, f->m_rect.y, f->m_rect.w, f->m_rect.h);
             PBDraw_Restore(&r, 4);
         }
@@ -1131,7 +1060,6 @@ void __fastcall DrawFlippers()
 }
 
 // Marks flippers overlapping screen rect r (x, y, w, h) for redraw.
-// FUNCTION: PINBALL 0x00404770
 void __fastcall DirtyFlippersInRect(TBRect* r)
 {
     for (int i = 0; i < g_numFlippers; i++) {
@@ -1145,7 +1073,6 @@ void __fastcall DirtyFlippersInRect(TBRect* r)
 
 // Drops ball b from each flipper's overlap mask (dirtying it) and pulls the flipper's draw
 // depth m_depth down to t.
-// FUNCTION: PINBALL 0x004047e0
 void __fastcall ClearBallFromFlippers(PBBall* b, int t)
 {
     for (int i = 0; i < g_numFlippers; i++) {

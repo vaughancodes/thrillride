@@ -8,12 +8,11 @@
 #include "toolbox/tbfile.h"
 #include "toolbox/tbextern.h"
 
-extern HINSTANCE g_tbInstance;  // 0x489da0
+extern HINSTANCE g_tbInstance;
 char g_tbIniFile[300];
 char g_tbIniSection[300];
-static char s_iniBuf[0x1000];   // 0x48c96c result buffer, overwritten by every read
+static char s_iniBuf[0x1000];   // result buffer, overwritten by every read
 
-// FUNCTION: PINBALL 0x00441b50
 void TBIniInit()
 {
     char path[300];
@@ -40,7 +39,6 @@ void TBIniInit()
 
 // Read section/key (0 = defaults from TBIniInit); returns def when missing. With key = 0 the
 // double-0-terminated key list is returned as a TBMemAlloc'd copy the caller must free.
-// FUNCTION: PINBALL 0x00441c70
 char* __fastcall TBIniRead(const char* section, const char* key, const char* def, const char* file)
 {
     if (!section || !file) {
@@ -71,7 +69,6 @@ char* __fastcall TBIniRead(const char* section, const char* key, const char* def
     return s_iniBuf;
 }
 
-// FUNCTION: PINBALL 0x00441d50
 int __fastcall TBIniWrite(const char* section, const char* key, const char* value, const char* file)
 {
     if (!section || !file) {

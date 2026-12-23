@@ -5,7 +5,6 @@
 #include "toolbox2/tbtextctl.h"
 
 // Width in pixels of the first len chars (stops at the terminator); '&' markers take no space.
-// FUNCTION: PINBALL 0x004561a0
 int TBBitmapTextControl::GetTextWidth(const char* str, unsigned int len, int unused)
 {
     const unsigned char* s = (const unsigned char*)str;
@@ -32,7 +31,6 @@ int TBBitmapTextControl::GetTextWidth(const char* str, unsigned int len, int unu
 }
 
 // Height of the tallest glyph in the font (the string itself only has to be non-empty).
-// FUNCTION: PINBALL 0x00456210
 int TBBitmapTextControl::GetTextHeight(const char* s, unsigned int len)
 {
     if (s && *s && m_table && len) {
@@ -52,7 +50,6 @@ int TBBitmapTextControl::GetTextHeight(const char* s, unsigned int len)
 // The glyph codes are named int locals (`next`, `code`) and the advance goes through `n = s + 1`:
 // as plain expression temps each of those loads took a scratch-register rotation step the
 // original did not (wave 30: all three are needed for the match; any two are equiv 0.938-0.969).
-// FUNCTION: PINBALL 0x00456280
 void TBBitmapTextControl::DrawString(const char* s, int x, int y, unsigned int len)
 {
     if (s && *s && m_table && len) {

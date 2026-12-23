@@ -1,6 +1,6 @@
 // pbdraw.cpp: sorted draw list, dirty rectangles and ball rendering.
-// Original: D:\PB\GAME\Source\pbdraw.cpp, starts at 0x00415bc0 (the static initializer for
-// g_drawRect: 0x415bc0/0x415bd0/0x415bf0/0x415c00 are compiler-generated and not annotated).
+// Original: D:\PB\GAME\Source\pbdraw.cpp, starts (the static initializer for
+// g_drawRect: are compiler-generated and not annotated).
 //
 // Each frame, game code queues sprites with PBDraw_AddImage/AddAnim (or PBDraw_Frame); PBDraw_Flush
 // then draws them into the back buffer and pushes the dirty rects to the screen.  Draw-item flags:
@@ -18,22 +18,13 @@
 #include "pinball/pbanim.h"
 
 // Static initializer for g_drawRect (compiler-generated).
-// FUNCTION: PINBALL 0x00415bc0
-// SYMBOL: _$E4
-// FUNCTION: PINBALL 0x00415bd0
-// SYMBOL: _$E1
-// FUNCTION: PINBALL 0x00415bf0
-// SYMBOL: _$E3
-// FUNCTION: PINBALL 0x00415c00
-// SYMBOL: _$E2
-TBRect g_drawRect;               // 0x00479600
-PBDrawItem* g_drawItems;         // 0x00478638
-int g_layerCount[2];             // 0x00478640
-PBDrawItem* g_layerItems[2][500]; // 0x00478648  [0] = flag 0x80 items, [1] = sorted by key
-int g_drawCount;                 // 0x00479b68
-unsigned char g_remap[256];      // 0x00478538  8-bit antialias brighten table (BuildRemap)
+TBRect g_drawRect;
+PBDrawItem* g_drawItems;
+int g_layerCount[2];
+PBDrawItem* g_layerItems[2][500]; // [0] = flag 0x80 items, [1] = sorted by key
+int g_drawCount;
+unsigned char g_remap[256];      // 8-bit antialias brighten table (BuildRemap)
 
-// FUNCTION: PINBALL 0x00415c10
 void __fastcall PBDraw_Init()
 {
     g_drawItems = (PBDrawItem*)TBMemAlloc(sizeof(PBDrawItem) * 500, 0);
@@ -42,7 +33,6 @@ void __fastcall PBDraw_Init()
     g_drawCount = 0;
 }
 
-// FUNCTION: PINBALL 0x00415c50
 void __fastcall PBDraw_Free()
 {
     if (g_drawItems)
@@ -53,7 +43,6 @@ void __fastcall PBDraw_Free()
 
 // Queue an image-list frame.  Silently dropped when the rect is empty or the 500-entry list is
 // full.
-// FUNCTION: PINBALL 0x00415c70
 void __fastcall PBDraw_AddImage(TBRect* r, int z, TBBitmapTable* images, int frame, unsigned int flags)
 {
     if (r->w && r->h && g_drawCount < 500) {
@@ -69,7 +58,6 @@ void __fastcall PBDraw_AddImage(TBRect* r, int z, TBBitmapTable* images, int fra
     }
 }
 
-// FUNCTION: PINBALL 0x00415d00
 void __fastcall PBDraw_AddAnim(TBRect* r, int z, TBAnim* anim, int frame, unsigned int flags)
 {
     if (r->w && r->h && g_drawCount < 500) {
@@ -85,21 +73,18 @@ void __fastcall PBDraw_AddAnim(TBRect* r, int z, TBAnim* anim, int frame, unsign
     }
 }
 
-// FUNCTION: PINBALL 0x00415d90
 void __fastcall PBDraw_Reset()
 {
     g_drawCount = 0;
 }
 
 // qsort callback: descending key, so far (higher z) items are drawn first.
-// FUNCTION: PINBALL 0x00415da0
 int __cdecl PBDraw_Compare(const void* a, const void* b)
 {
     return (*(PBDrawItem**)b)->key - (*(PBDrawItem**)a)->key;
 }
 
 // Draw everything queued this frame into the back buffer, then present back and front.
-// FUNCTION: PINBALL 0x00415dc0
 void __fastcall PBDraw_Flush()
 {
     if (g_map->m_enabled) {
@@ -194,7 +179,6 @@ void __fastcall PBDraw_Flush()
 // Add a dirty rect to buf, optionally restoring it (restore = PBDraw_Restore flags).  The rect is
 // split so it never covers the corner below y=500 left of x=175, nor (while the scoreboard has
 // its second overlay up) the corner right of x=743 below y=503.
-// FUNCTION: PINBALL 0x004161d0
 void __fastcall PBDraw_Dirty(TBBuffer* buf, int x, int y, int w, int h, bool clip, unsigned int restore)
 {
     if (x <= 174 && x + w >= 176 && y + h >= 501) {
@@ -235,7 +219,6 @@ void __fastcall PBDraw_Dirty(TBBuffer* buf, int x, int y, int w, int h, bool cli
 
 // Clip the current buffer to the ball's rect (grown to include its previous rect when
 // g_detailLevel >= 50).  False if nothing is left on screen.
-// FUNCTION: PINBALL 0x00416450
 bool __fastcall PBDraw_ClipToBall(PBBall* ball)
 {
     g_drawRect = ball->m_rect;
@@ -270,7 +253,6 @@ bool __fastcall PBDraw_ClipToBall(PBBall* ball)
     return false;
 }
 
-// FUNCTION: PINBALL 0x00416590
 void __fastcall PBDraw_LoadBackground(const char* name)
 {
     TBBitmapTable* img = TBBitmapTable::Load(name, g_tbBitmapOption);
@@ -286,8 +268,7 @@ void __fastcall PBDraw_LoadBackground(const char* name)
 }
 
 // id > 0: draw string id centred on the back buffer (VerdanaB20, remembering its rect).
-// id <= 0: erase the last message and mark every 0x4769f8 object for redraw.
-// FUNCTION: PINBALL 0x00416610
+// id <= 0: erase the last message and mark every g_flippers object for redraw.
 void __fastcall PBDraw_Message(int id)
 {
     unsigned int flags = 2;
@@ -305,13 +286,8 @@ void __fastcall PBDraw_Message(int id)
     PBDraw_Restore(&s_rect, flags);
 }
 
-// atexit destructor of PBDraw_Message's static s_rect (compiler-generated)
-// FUNCTION: PINBALL 0x00416710
-// SYMBOL: _$E7
-
 // Queue animation frame `frame` at its own rect, shifted by (x, y).  With flag 2 it is only
 // queued if it overlaps the current ball.
-// FUNCTION: PINBALL 0x00416720
 void __fastcall PBDraw_Frame(int frame, TBAnim* anim, unsigned int flags, int x, int y, int z)
 {
     if (!anim || !anim->GetFrameRect(frame, &g_drawRect))
@@ -337,7 +313,6 @@ void __fastcall PBDraw_Frame(int frame, TBAnim* anim, unsigned int flags, int x,
 
 // Clip r to the current buffer's clip rect, then per flags: 4 copy front -> back, 8 copy
 // back -> front, 2 invalidate the back buffer area.
-// FUNCTION: PINBALL 0x00416810
 void __fastcall PBDraw_Restore(TBRect* r, unsigned int flags)
 {
     g_drawRect = *r;
@@ -375,7 +350,6 @@ void __fastcall PBDraw_Restore(TBRect* r, unsigned int flags)
 
 // Queue frame `frame` of sequence seq of g_obstructionAnim; erase draws via the front buffer (item
 // flag 4).
-// FUNCTION: PINBALL 0x00416960
 void __fastcall PBDraw_Light(int seq, int frame, bool erase)
 {
     if (g_obstructionAnim)
@@ -384,7 +358,6 @@ void __fastcall PBDraw_Light(int seq, int frame, bool erase)
 
 struct PBPalEntry { unsigned char r, g, b, flags; };   // TBPalette entries start at data + 0x400
 
-// FUNCTION: PINBALL 0x004169a0
 // 8-bit mode: builds g_remap, mapping each palette entry to the nearest colour of the entry
 // brightened by g_antiAlias tenths towards white.
 void __fastcall PBDraw_BuildRemap(TBPalette* pal)
@@ -407,12 +380,11 @@ void __fastcall PBDraw_BuildRemap(TBPalette* pal)
 
 // Ball pixel masks, one per ball frame, from the .tbb image lists: g_ballMask = pixels of value
 // 10 (reflection area), g_ballAnti = all non-zero pixels (edge ring to antialias).
-PBMask* g_ballMask;      // 0x00479b6c
-int g_ballMaskCount;     // 0x00479b70
-PBMask* g_ballAnti;      // 0x00479b74
-int g_ballAntiCount;     // 0x00479b78
+PBMask* g_ballMask;
+int g_ballMaskCount;
+PBMask* g_ballAnti;
+int g_ballAntiCount;
 
-// FUNCTION: PINBALL 0x00416a70
 void __fastcall PBDraw_LoadBallAnti()
 {
     TBBitmapTable* list = TBBitmapTable::Load("ballanti.tbb", 2);
@@ -449,7 +421,6 @@ void __fastcall PBDraw_LoadBallAnti()
     list->FreeBits(-1);
 }
 
-// FUNCTION: PINBALL 0x00416bc0
 void __fastcall PBDraw_FreeBallAnti()
 {
     if (g_ballAnti) {
@@ -461,7 +432,6 @@ void __fastcall PBDraw_FreeBallAnti()
     }
 }
 
-// FUNCTION: PINBALL 0x00416c10
 void __fastcall PBDraw_LoadBallMask()
 {
     TBBitmapTable* list = TBBitmapTable::Load("ballmask.tbb", 2);
@@ -501,7 +471,6 @@ void __fastcall PBDraw_LoadBallMask()
     PBDraw_LoadBallAnti();
 }
 
-// FUNCTION: PINBALL 0x00416d70
 void __fastcall PBDraw_FreeBallMask()
 {
     if (g_ballMask) {
@@ -522,7 +491,6 @@ static inline int SinLookup(int i)
 // 8-bit ball reflection: each reflection pixel's offset from the ball's bottom centre is bent
 // through g_sinTable and mirrored below that point; the back-buffer pixel there is written into
 // the ball image itself.
-// FUNCTION: PINBALL 0x00416dd0
 void __fastcall PBDraw_Reflect(TBBitmap* img, int frame, int x, int y, int unused)
 {
     PBMask* m = &g_ballMask[frame];
@@ -564,10 +532,9 @@ void __fastcall PBDraw_Reflect(TBBitmap* img, int frame, int x, int y, int unuse
     }
 }
 
-TBBitmap g_reflImg;               // 0x004795e8 (0x14 bytes) scratch copy of the ball image
-char g_reflBits[0x1000];         // 0x00479620  its pixels (4 KB, enough for one ball frame)
+TBBitmap g_reflImg;               // (0x14 bytes) scratch copy of the ball image
+char g_reflBits[0x1000];         // its pixels (4 KB, enough for one ball frame)
 
-// FUNCTION: PINBALL 0x00416f60
 // 16-bit reflection: returns a copy of the ball image with the antialias edge pixels blended
 // 50% with the background under them.
 TBBitmap* __fastcall PBDraw_Reflect16(TBBitmap* img, int frame, int x, int y)
@@ -610,7 +577,6 @@ TBBitmap* __fastcall PBDraw_Reflect16(TBBitmap* img, int frame, int x, int y)
 // 8-bit edge antialias: remaps the ball's edge pixels through g_remap, only where the ball's z
 // is in front of the z-buffer.  Mask pixels that fall off-screen are re-read (p only advances
 // on a hit).
-// FUNCTION: PINBALL 0x004170e0
 void __fastcall PBDraw_AntiAlias(TBBuffer* buf, int frame, int x, int y, int z)
 {
     if (g_bitDepth != 8)
@@ -634,7 +600,6 @@ void __fastcall PBDraw_AntiAlias(TBBuffer* buf, int frame, int x, int y, int z)
 }
 
 // 16-bit version: each 555 channel goes g_antiAlias tenths of the way to full (31).
-// FUNCTION: PINBALL 0x004171c0
 void __fastcall PBDraw_AntiAlias16(TBBuffer* buf, int frame, int x, int y, int z)
 {
     if (g_bitDepth != 16) {
@@ -668,7 +633,6 @@ void __fastcall PBDraw_AntiAlias16(TBBuffer* buf, int frame, int x, int y, int z
 
 // Shadow frames: 0..14 in 16-bit mode, 15..29 in 8-bit.  In 16-bit mode a z-tested shadow is
 // also drawn with buffer flag 4 (blend).
-// FUNCTION: PINBALL 0x00417350
 void __fastcall PBDraw_BallShadow(PBBall* ball, int frame, int z)
 {
     TBBitmapTable* list = g_ballImages;
@@ -690,7 +654,6 @@ void __fastcall PBDraw_BallShadow(PBBall* ball, int frame, int z)
 
 // Ball images: 15 frames per ball type, starting at index (type + 2) * 15.  Type 0 gets the
 // reflection pass.
-// FUNCTION: PINBALL 0x00417450
 void __fastcall PBDraw_Ball(PBBall* ball, int frame, int z)
 {
     TBBitmap* img = g_ballImages->GetBitmap(frame + (ball->m_type + 2) * 15);
@@ -712,7 +675,6 @@ void __fastcall PBDraw_Ball(PBBall* ball, int frame, int z)
 }
 
 // Dirty the union of r and object i's previous rect (x == -1: none yet), then remember r.
-// FUNCTION: PINBALL 0x004175b0
 void __fastcall PBDraw_DirtyFlipper(int i, TBRect* r)
 {
     TBRect* prev = &g_flippers[i]->m_rect;

@@ -7,23 +7,22 @@
 // window proc forwards WM_CTLCOLOREDIT / WM_COMMAND here (TBEditNotify) for colours and focus.
 // Also a few unrelated fastcall helpers (hex atoi, current directory, byte swapping).
 
-extern HWND g_tbHwnd;               // 0x00489b28
-extern HINSTANCE g_tbInstance;      // 0x00489da0
-extern TBIButton* g_tbFocusItem;    // 0x0048aa70
-extern int g_tbModal;               // 0x004909d4
-extern int g_tbWinMode;             // 0x00489b10
-extern unsigned int g_tbMouseLeft;  // 0x0048aa00
+extern HWND g_tbHwnd;
+extern HINSTANCE g_tbInstance;
+extern TBIButton* g_tbFocusItem;
+extern int g_tbModal;
+extern int g_tbWinMode;
+extern unsigned int g_tbMouseLeft;
 
-void __fastcall TBDestroyWindow(HWND hwnd);         // 0x004340d0
-void __fastcall TBSetCursor(int a, int b);          // 0x00437980
+void __fastcall TBDestroyWindow(HWND hwnd);
+void __fastcall TBSetCursor(int a, int b);
 
 LRESULT CALLBACK TBEditProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
 
-extern int g_tbInterfaceVersion;   // 0x0048aa90 (file version, e.g. 2005)
+extern int g_tbInterfaceVersion;   // file version, e.g. 2005
 
 // Loads from an interface file: style (u16 before version 2003, then u32), text colour and
 // background colour. Files older than version 2000 have 18 bytes here that are skipped.
-// FUNCTION: PINBALL 0x0044f240
 TBIWinEditButton::TBIWinEditButton(int itf, int type, TBBFile* f) : TBIButton(itf, type, f)
 {
     memset(&m_hwnd, 0, 0x18);
@@ -48,16 +47,11 @@ TBIWinEditButton::TBIWinEditButton(int itf, int type, TBBFile* f) : TBIButton(it
     }
 }
 
-// FUNCTION: PINBALL 0x0044f310
-// SYMBOL: ??_GTBIWinEditButton@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x0044f330
 TBIWinEditButton::~TBIWinEditButton()
 {
     TBDestroyWindow(m_hwnd);
 }
 
-// FUNCTION: PINBALL 0x0044f350
 void TBIWinEditButton::Create()
 {
     if (m_hwnd == 0 && m_buffer) {
@@ -98,7 +92,6 @@ void TBIWinEditButton::Create()
 
 // Shows/hides the EDIT window to match the button and fills the button rect with the background
 // colour underneath it.
-// FUNCTION: PINBALL 0x0044f520
 void TBIWinEditButton::Draw()
 {
     if (m_hwnd == 0 && m_created == 0) {
@@ -124,7 +117,6 @@ void TBIWinEditButton::Draw()
 
 // Interface event handler. flags: 8 = destroy the window, 2 = drop focus, 4 = take focus (selects
 // all text). Returns flags with 0x200 when focus was just released and 0x100 while focused.
-// FUNCTION: PINBALL 0x0044f5c0
 unsigned int TBIWinEditButton::Handle(unsigned int flags)
 {
     if (flags == 8) {
@@ -169,7 +161,6 @@ unsigned int TBIWinEditButton::Handle(unsigned int flags)
     return flags;
 }
 
-// FUNCTION: PINBALL 0x0044f700
 bool TBIWinEditButton::Save(TBBFile* f)
 {
     int created = m_created;
@@ -185,9 +176,9 @@ bool TBIWinEditButton::Save(TBBFile* f)
     return g_tbError != 4;
 }
 
-extern HPALETTE g_tbPalette;        // 0x00489b0c
-extern HBRUSH g_tbEditBrush;        // 0x00489b34
-extern TBIColor g_tbEditBrushColor; // 0x00490de0
+extern HPALETTE g_tbPalette;
+extern HBRUSH g_tbEditBrush;
+extern TBIColor g_tbEditBrushColor;
 
 struct TBIColor15 {
     unsigned short b : 5, g : 5, r : 5;
@@ -195,10 +186,6 @@ struct TBIColor15 {
 
 // Converts a buffer colour (palette index, or 0x1xxxx 15-bit value) to RGB bytes.
 // (Comments can't go inside the macro: every line ends in a continuation.)
-// DECOMP: the palette copy is spelled differently per use (PAL_COPY_IDX / PAL_COPY_PTR):
-// DECOMP: a reference-bound index in the bg read and a reference-bound pointer in the fg read
-// DECOMP: give the original's registers in both (0.904 -> 0.973); the same spelling in both is
-// DECOMP: 0.932. Left: the original's dead `lea edx,[eax+ecx*4+0x400]` after the bg load.
 #define PAL_COPY_IDX(c, pal, field)                                     \
     {                                                                   \
         unsigned int index = field;                                     \
@@ -238,7 +225,6 @@ struct TBIColor15 {
 // sets the text colours. WM_COMMAND: IDOK/IDCANCEL from an edit acts as a click + release on the
 // focused item, then 0x2400 is sent to hwnd; EN_SETFOCUS/EN_KILLFOCUS/EN_CHANGE update focus and
 // the button's text buffer.
-// FUNCTION: PINBALL 0x0044f780
 LRESULT CALLBACK TBEditNotify(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {
@@ -340,7 +326,6 @@ LRESULT CALLBACK TBEditNotify(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 }
 
 // Sets an edit button's text/background colours (buffer colour values) and repaints it.
-// FUNCTION: PINBALL 0x0044fbc0
 void __fastcall TBSetEditColors(int id, unsigned int fg, unsigned int bg)
 {
     TBIWinEditButton* item = (TBIWinEditButton*)TBFindItem(id, 0);
@@ -353,7 +338,6 @@ void __fastcall TBSetEditColors(int id, unsigned int fg, unsigned int bg)
     }
 }
 
-// FUNCTION: PINBALL 0x0044fc10
 void TBIWinEditButton::Move(int dx, int dy, bool keepImage)
 {
     int nx = x += dx;
@@ -366,7 +350,6 @@ void TBIWinEditButton::Move(int dx, int dy, bool keepImage)
         MoveWindow(m_hwnd, nx, ny, w, h, TRUE);
 }
 
-// FUNCTION: PINBALL 0x0044fc70
 void TBIWinEditButton::Resize(int dw, int dh, bool keepImage)
 {
     w += dw;
@@ -375,7 +358,6 @@ void TBIWinEditButton::Resize(int dw, int dh, bool keepImage)
         MoveWindow(m_hwnd, x, y, w, h, TRUE);
 }
 
-// FUNCTION: PINBALL 0x0044fcb0
 void TBIWinEditButton::Enable(bool on)
 {
     if (m_hwnd == 0 && m_created == 0) {
@@ -390,7 +372,6 @@ void TBIWinEditButton::Enable(bool on)
 BOOL CALLBACK TBEditDlgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
 
 // Class info for the interface editor: name and properties dialog proc.
-// FUNCTION: PINBALL 0x0044fcf0
 int TBIWinEditButton::GetInfo(TBIClassInfo* info)
 {
     info->pszTemplate = "TBIWinEditButton";
@@ -400,11 +381,10 @@ int TBIWinEditButton::GetInfo(TBIClassInfo* info)
     return 1;
 }
 
-int __fastcall TBAtoi(const char* s);           // 0x00433650
+int __fastcall TBAtoi(const char* s);
 extern "C" int __cdecl tolower(int c);
 
 // "0x..." is parsed as hex (stops at the first non-hex digit), anything else via TBAtoi.
-// FUNCTION: PINBALL 0x0044fd20
 int __fastcall TBAtoiHex(const char* s)
 {
     int v = 0;
@@ -428,10 +408,10 @@ int __fastcall TBAtoiHex(const char* s)
     return TBAtoi(s);
 }
 
-// Window buffer view (toolbox's TBWinBuffer, vtable 0x467844, size 0x7c) for the colour swatches.
+// Window buffer view (toolbox's TBWinBuffer, size 0x7c) for the colour swatches.
 class TBIWinBuffer {
 public:
-    TBIWinBuffer(HWND wnd, int bits, int alloc);        // 0x004392c0
+    TBIWinBuffer(HWND wnd, int bits, int alloc);
     virtual ~TBIWinBuffer();                            // 0
     virtual void Update(void* r);                       // 1 (r = {x, y, w, h})
     virtual void Lock();                                // 2
@@ -440,9 +420,9 @@ public:
     virtual void SetPalette(TBIPalette* pal);           // 5
     virtual void DrawBitmap();                          // 6
     virtual void FillRect(void* r);                     // 7
-    unsigned int SetColor(unsigned int c);              // 0x0041acc0
-    unsigned int SetFlags(unsigned int f);              // 0x0041ae50
-    static TBIWinBuffer* __fastcall Find(HWND wnd);     // 0x00439820
+    unsigned int SetColor(unsigned int c);
+    unsigned int SetFlags(unsigned int f);
+    static TBIWinBuffer* __fastcall Find(HWND wnd);
 
     int m_type;             // +0x04
     int m_next;             // +0x08
@@ -458,7 +438,7 @@ public:
     int m_rest3c[16];       // +0x3c origin, colour, flags, ... (unused here)
 };
 
-extern "C" int __cdecl sprintf(char* buf, const char* fmt, ...);   // 0x0045a06e
+extern "C" int __cdecl sprintf(char* buf, const char* fmt, ...);
 
 // toolbox's TBRect {x, y, w, h} with its inline constructor.
 struct TBEditRect {
@@ -471,7 +451,7 @@ struct TBEditStyleBit {
     int id;
     unsigned int bit;
 };
-TBEditStyleBit g_tbEditStyleBits[8] = {   // 0x00474920
+TBEditStyleBit g_tbEditStyleBits[8] = {
     { 0x2779, ES_PASSWORD },
     { 0x277a, ES_RIGHT },
     { 0x277b, ES_CENTER },
@@ -482,18 +462,13 @@ TBEditStyleBit g_tbEditStyleBits[8] = {   // 0x00474920
     { 0x2780, WS_BORDER },
 };
 
-extern char g_tbEditDlgChanged;             // 0x004909d8
-extern TBIWinEditButton* g_tbEditDlgItem;   // 0x00490ddc
+extern char g_tbEditDlgChanged;
+extern TBIWinEditButton* g_tbEditDlgItem;
 
-// DECOMP: the swatch FillRect rects are TBRect temporaries (each gets its own stack slot, built by the
-// inline ctor: h loaded first); the 0x2778/default buffers are char[65] (GetDlgItemText 0x41), the
-// others char[64], which decides how the case-local buffers share slots. The default case's
-// `goto found` keeps the original's loop exit straight to `return 0`.
 // Property-sheet page for an edit button (interface editor). Edit fields 0x2774/0x2775 hold the
 // text/background colours (hex "0x.." or decimal) with swatch windows 0x2776/0x2777 next to them
 // (click or double-click: ChooseColor); 0x2778 is the style as hex, mirrored by the check boxes in
 // g_tbEditStyleBits. PSN_APPLY writes the colours back and recreates the window if the style changed.
-// FUNCTION: PINBALL 0x0044fda0
 BOOL CALLBACK TBEditDlgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {
@@ -695,11 +670,10 @@ BOOL CALLBACK TBEditDlgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     return 0;
 }
 
-void __fastcall TBHandleKey(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);   // 0x00437af0
+void __fastcall TBHandleKey(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
 
 // Subclass proc for the EDIT windows: keys are also passed to the Toolbox key handler, and
 // Tab/Enter/Esc are eaten so the control doesn't beep. Focus lost to nowhere goes to the parent.
-// FUNCTION: PINBALL 0x00450720
 LRESULT CALLBACK TBEditProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {
@@ -721,12 +695,11 @@ LRESULT CALLBACK TBEditProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     return CallWindowProcA((WNDPROC)GetPropA(hwnd, (LPCSTR)atom), hwnd, msg, wp, lp);
 }
 
-char* __fastcall TBStrRChr(const char* s, char c);          // 0x00433340
-char* __fastcall TBStrCpy(char* dst, const char* src);      // 0x00433110
-char* __fastcall TBStrCat(char* dst, const char* src);      // 0x00433170
+char* __fastcall TBStrRChr(const char* s, char c);
+char* __fastcall TBStrCpy(char* dst, const char* src);
+char* __fastcall TBStrCat(char* dst, const char* src);
 
 // SetCurrentDirectory that also accepts a file path (falls back to "path\..", its directory).
-// FUNCTION: PINBALL 0x004508d0
 BOOL __fastcall TBSetCurrentDir(const char* path)
 {
     BOOL ok = SetCurrentDirectoryA(path);
@@ -745,7 +718,6 @@ extern "C" char* __cdecl _getdcwd(int drive, char* buf, int len);
 
 // Current directory of a drive, given as a letter ('A'..'Z' / 'a'..'z') or a number (1 = A:).
 // Returns 0 if out is null or the drive isn't available.
-// FUNCTION: PINBALL 0x00450940
 int __fastcall TBGetDriveDir(int drive, char* out)
 {
     char buf[260];
@@ -762,7 +734,6 @@ int __fastcall TBGetDriveDir(int drive, char* out)
 }
 
 // Byte-swaps n 32-bit values in place (big <-> little endian).
-// FUNCTION: PINBALL 0x004509b0
 void __fastcall TBSwapLongs(unsigned int* p, int n)
 {
     if (p && n && n > 0) {

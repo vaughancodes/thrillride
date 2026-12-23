@@ -8,14 +8,12 @@
 
 #define CRYPT_FILE "D:\\PB\\GAME\\SOURCE\\Supt\\Crypt.cpp"
 
-// FUNCTION: PINBALL 0x0042c1d0
 TBCrypt::TBCrypt(const char* key)
 {
     SetKey(key);
 }
 
 // Key is up to 19 chars; anything shorter than 2 falls back to the built-in "~T0?".
-// FUNCTION: PINBALL 0x0042c1f0
 void TBCrypt::SetKey(const char* key)
 {
     m_len = 0;
@@ -27,7 +25,6 @@ void TBCrypt::SetKey(const char* key)
 }
 
 // Restart the key stream at byte offset pos (state = copy of the key).
-// FUNCTION: PINBALL 0x0042c240
 void TBCrypt::Reset(int pos)
 {
     for (int i = 0; i < m_len; i++)
@@ -36,7 +33,6 @@ void TBCrypt::Reset(int pos)
 }
 
 // XOR buf in place. Symmetric: the same call encrypts and decrypts, given the same key/start.
-// FUNCTION: PINBALL 0x0042c290
 void TBCrypt::Apply(unsigned char* buf, int n)
 {
     while (n--) {
@@ -52,7 +48,6 @@ void TBCrypt::Apply(unsigned char* buf, int n)
 #pragma warning(disable : 4035)    // no return value: result is left in eax by the asm
 // Rotating XOR checksum: dwords are XORed in, the 0-3 tail bytes replace the low byte.
 // Seeded with the length; never returns 0.
-// FUNCTION: PINBALL 0x0042c300
 unsigned int __fastcall CryptChecksum(const void* buf, unsigned int n)
 {
     __asm {
@@ -93,7 +88,6 @@ struct CryptHeader {
 };
 
 // Write one block to s; encrypt uses the default key. Returns false on any short write.
-// FUNCTION: PINBALL 0x0042c350
 bool __fastcall CryptWrite(TBStream* s, const void* data, unsigned int size, bool encrypt)
 {
     unsigned char* buf = 0;
@@ -117,7 +111,6 @@ bool __fastcall CryptWrite(TBStream* s, const void* data, unsigned int size, boo
         c.Reset(0);
         c.Apply(buf, total);
     }
-    // DECOMP: ok flag first, then two returns with their own `if (buf) delete buf;` (fail first).
     int tail;                         // own frame slot, not a dead parameter's
     bool ok = false;
     if (s->Write(&hdr, 12) == 12 && s->Write(p, total) == (int)total) {
@@ -137,7 +130,6 @@ bool __fastcall CryptWrite(TBStream* s, const void* data, unsigned int size, boo
 
 // Read a block written by CryptWrite. size must equal the stored size; fails on bad magic,
 // trailer or checksum and leaves out untouched in that case when encrypted.
-// FUNCTION: PINBALL 0x0042c480
 bool __fastcall CryptRead(TBStream* s, void* out, unsigned int size, bool encrypted)
 {
     CryptHeader hdr;

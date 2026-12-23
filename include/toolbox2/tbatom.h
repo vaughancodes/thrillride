@@ -15,18 +15,18 @@ struct TBAtom {
 };
 #pragma pack(pop)
 
-int __fastcall TBParseArgs(const char* cmdline);                          // 0x0044ce60
-int __fastcall TBAtomAlloc(int nTables, int nShort, int nLong);           // 0x0044cf70
-void TBAtomFreeAll();                                                     // 0x0044d060
-unsigned int __fastcall TBAtomAdd(int table, unsigned int id, const char* str);  // 0x0044d110
-int __fastcall TBAtomRemove(int table, unsigned int id, const char* str); // 0x0044d2c0
-const char* __fastcall TBAtomGetString(int table, unsigned int id);       // 0x0044d390
-unsigned int __fastcall TBAtomFind(int table, const char* str);           // 0x0044d3a0
-int __fastcall TBAtomRemoveAll(int table);                                // 0x0044d3c0
-int __fastcall TBAtomLoad(int table, TBFile* f, const char* chunk);       // 0x0044d400
-TBAtom* __fastcall TBAtomFindTable(int table);                            // 0x0044d4d0
-TBAtom* __fastcall TBAtomFindEntry(int table, unsigned int id, const char* str); // 0x0044d500
+int __fastcall TBParseArgs(const char* cmdline);
+int __fastcall TBAtomAlloc(int nTables, int nShort, int nLong);
+void TBAtomFreeAll();
+unsigned int __fastcall TBAtomAdd(int table, unsigned int id, const char* str);
+int __fastcall TBAtomRemove(int table, unsigned int id, const char* str);
+const char* __fastcall TBAtomGetString(int table, unsigned int id);
+unsigned int __fastcall TBAtomFind(int table, const char* str);
+int __fastcall TBAtomRemoveAll(int table);
+int __fastcall TBAtomLoad(int table, TBFile* f, const char* chunk);
+TBAtom* __fastcall TBAtomFindTable(int table);
+TBAtom* __fastcall TBAtomFindEntry(int table, unsigned int id, const char* str);
 
-extern char** g_tbArgv;   // 0x004900ac
+extern char** g_tbArgv;
 
 #endif

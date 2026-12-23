@@ -17,27 +17,27 @@ struct TBBitmap {
     int flags;            // +0x10 image flags (&3: packed / RLE)
 };
 
-extern int g_tbBitmapError;  // 0x48da98: 1 = no file, 8 = stop trying formats
+extern int g_tbBitmapError;  // 1 = no file, 8 = stop trying formats
 
-// vtable 0x467768, size 0x40
+// size 0x40
 class TBBitmapTable : public TBResource {
 public:
-    TBBitmapTable();                          // 0x433600
-    virtual bool Remove();                               // 0  0x433710
-    virtual void Slot1(int) {}                           // 1  (folded 0x419de0)
+    TBBitmapTable();
+    virtual bool Remove();                               // 0
+    virtual void Slot1(int) {}                           // 1 (folded)
 
-    static TBBitmapTable* __fastcall Load(const char* name, unsigned int flags); // 0x433630
-    TBBitmap* GetBitmap(unsigned int index);             // 0x433790 (-1: load all)
-    void FreeBits(unsigned int index);                   // 0x4338b0 (-1: all)
-    void Remap(TBBitmap* bmp, const unsigned char* table); // 0x433920
-    int GetCount();                                      // 0x433990
+    static TBBitmapTable* __fastcall Load(const char* name, unsigned int flags);
+    TBBitmap* GetBitmap(unsigned int index);             // -1: load all
+    void FreeBits(unsigned int index);                   // -1: all
+    void Remap(TBBitmap* bmp, const unsigned char* table);
+    int GetCount();
 
     // Format readers, implemented in toolbox2's range.
-    void ReadFormat0(const char* path, int all);         // 0x44e7f0
-    void ReadFormat1(const char* path, int all);         // 0x44e420
-    void ReadFormat2(const char* path);                  // 0x44ee10
-    bool ReadCached(const char* path, int index);        // 0x44ebb0
-    void ReadBits(const char* path, int index);          // 0x44e670
+    void ReadFormat0(const char* path, int all);
+    void ReadFormat1(const char* path, int all);
+    void ReadFormat2(const char* path);
+    bool ReadCached(const char* path, int index);
+    void ReadBits(const char* path, int index);
 
     TBBFile* m_file;      // +0x18
     int m_count;          // +0x1c
@@ -51,7 +51,7 @@ public:
     int m_version;        // +0x3c file version
 };
 
-int __fastcall TBSetBitmapOption(int value);  // 0x433970 (returns previous)
-int TBGetBitmapOption();                      // 0x433980
+int __fastcall TBSetBitmapOption(int value);  // returns previous
+int TBGetBitmapOption();
 
 #endif

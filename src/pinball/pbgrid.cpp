@@ -11,22 +11,15 @@
 #include <string.h>
 #include "pinball/pbcore.h"
 
-extern const float kGridCellSize;   // 0x004664cc (1140.0f)
+extern const float kGridCellSize;   // 1140.0f
 
-// DECOMP: dynamic initializer of g_gridCellSize: $E2 (the CRT init-table entry) jumps to $E1.
-// FUNCTION: PINBALL 0x00406750
-// SYMBOL: _$E2
-// FUNCTION: PINBALL 0x00406760
-// SYMBOL: _$E1
-float g_gridCellSize = kGridCellSize;   // 0x00476a00
+float g_gridCellSize = kGridCellSize;
 
-// FUNCTION: PINBALL 0x00406770
 PBGrid::PBGrid()
 {
     memset(this, 0, sizeof(PBGrid));
 }
 
-// FUNCTION: PINBALL 0x00406790
 void PBGrid::Free()
 {
     for (int i = 0; i < m_numCells; i++) {
@@ -48,7 +41,6 @@ void PBGrid::Free()
     m_unused3c = 0;
 }
 
-// FUNCTION: PINBALL 0x00406800
 bool PBGrid::AddBall(PBBall* b)
 {
     if (b && b->m_active) {
@@ -61,7 +53,6 @@ bool PBGrid::AddBall(PBBall* b)
 
 // Cell index for p, or -1 off the grid. The origin is the top-left corner: x grows to the right,
 // y decreases down the rows.
-// FUNCTION: PINBALL 0x00406850
 int PBGrid::CellAt(Vec3 p)
 {
     PBGridCell* last = &m_cells[m_numCells - 1];
@@ -78,7 +69,6 @@ static inline int ReadInt(TBStream* s)
 }
 
 // Last chunk of the .3dtable file: header, then per cell: count, count (obj, poly) shorts, bounds.
-// FUNCTION: PINBALL 0x004068e0
 void PBGrid::Load(TBStream* s)
 {
     m_rows = ReadInt(s);
@@ -101,7 +91,6 @@ void PBGrid::Load(TBStream* s)
 }
 
 // Intersects the ray p + t*dir with the plane dot(n, x) + d = 0; false if parallel.
-// FUNCTION: PINBALL 0x00406a30
 bool __fastcall RayPlane(const Vec3& n, const Vec3& dir, float d, const Vec3& p, Vec3& out)
 {
     float denom = n.x * dir.x + n.y * dir.y + n.z * dir.z;
@@ -115,7 +104,6 @@ bool __fastcall RayPlane(const Vec3& n, const Vec3& dir, float d, const Vec3& p,
 
 // m_hitPoint = where g_curBall's contact point (m_contact) meets the current polygon's plane along
 // its velocity.
-// FUNCTION: PINBALL 0x00406b10
 bool BallPlaneHit()
 {
     Vec3 n;
@@ -134,8 +122,6 @@ bool BallPlaneHit()
     return true;
 }
 
-// DECOMP: Vec3 addition that computes all three sums before building the result; ClosestPoints'
-// DECOMP: two additions schedule like this (the header operator+ is right everywhere else).
 static inline Vec3 AddPts(Vec3 a, Vec3 b)
 {
     float x = a.x + b.x;
@@ -150,11 +136,6 @@ static inline Vec3 AddPts(Vec3 a, Vec3 b)
 
 // Closest points o1/o2 between the infinite lines p1 + s*d1 and p2 + t*d2. Leaves the unit
 // directions in g_curBall->m_lineDir1/2 for EdgeHit. False if a direction is zero or parallel.
-// FUNCTION: PINBALL 0x00406c80
-// EQUIV-CHECKED: same instructions; one independent fmul/int-store reorder (A1). Revisit at the end.
-// STATUS: WIP 0.993. `Cross(u1, u2)` (not three float locals) gave the 0x48 frame and the
-// DECOMP: operand order; the t1/t2 quotients written inline in the scale give `t * u.x`. Left: one
-// DECOMP: store (o1.z) scheduled before the next fmul.
 bool __fastcall ClosestPoints(const Vec3& p1, const Vec3& d1, const Vec3& p2, const Vec3& d2, Vec3& o1, Vec3& o2)
 {
     float len = Length(d1);
@@ -178,19 +159,18 @@ bool __fastcall ClosestPoints(const Vec3& p1, const Vec3& d1, const Vec3& p2, co
 }
 
 void UpdateBallTimers();
-void CollideAllBalls();             // 0x00402050 (pb3d.cpp)
-void FlippersFrame();               // 0x00404fb0 (pbflip.cpp)
+void CollideAllBalls();             // pb3d.cpp
+void FlippersFrame();               // pbflip.cpp
 void GridAllBalls();
 PBCollision* __fastcall NextCollision();
 bool ResolveCollision();
-void __fastcall MoveBalls();                   // 0x00402a70 (pb3d.cpp)
-extern unsigned g_curBallMask;           // 0x0047bb5c current ball mask
-extern const Vec3 kZeroVec2;        // 0x004664d8
-extern PBWire* g_objects;      // 0x00489414 (== g_table->m_wires)
+void __fastcall MoveBalls();                   // pb3d.cpp
+extern unsigned g_curBallMask;           // current ball mask
+extern const Vec3 kZeroVec2;
+extern PBWire* g_objects;      // == g_table->m_wires
 
 // Runs n physics steps: timers, ball-ball, flippers, ball-table collisions (nearest first),
 // then the moves.
-// FUNCTION: PINBALL 0x00406ff0
 void __fastcall PhysicsSteps(unsigned n)
 {
     for (; n > 0; n--) {
@@ -213,7 +193,6 @@ void __fastcall PhysicsSteps(unsigned n)
 
 // Expires the m_holdUntil hold (lifting the ball out of anything it now overlaps) and the m_parkUntil park
 // timer; clears every ball's per-step hit flag.
-// FUNCTION: PINBALL 0x004070b0
 void UpdateBallTimers()
 {
     int now = g_curTime;
@@ -235,7 +214,6 @@ void UpdateBallTimers()
 void __fastcall GridCheckBall();
 bool BallPlaneHit();
 
-// FUNCTION: PINBALL 0x00407170
 void GridAllBalls()
 {
     for (int i = 0; i < PB_MAX_BALLS; i++) {
@@ -247,13 +225,13 @@ void GridAllBalls()
     }
 }
 
-void __fastcall FollowWire(PBBall* b);                    // 0x00407fc0 (pbphys.cpp)
-void __fastcall PlaneContact(Vec3* rel, Vec3* next);      // 0x00403610 (pb3d.cpp)
-bool __fastcall PointInPolygon(unsigned short* poly, Vec3* verts);   // 0x00403820 (pb3d.cpp)
-void __fastcall RecordHit(int obj, unsigned short* poly);        // 0x004039c0 (pb3d.cpp)
+void __fastcall FollowWire(PBBall* b);                    // pbphys.cpp
+void __fastcall PlaneContact(Vec3* rel, Vec3* next);      // pb3d.cpp
+bool __fastcall PointInPolygon(unsigned short* poly, Vec3* verts);   // pb3d.cpp
+void __fastcall RecordHit(int obj, unsigned short* poly);        // pb3d.cpp
 void __fastcall EdgeTest(unsigned short* poly, Vec3* verts, int obj, unsigned short* unused);
-bool __fastcall EdgeHit(Vec3 a, Vec3 b);                  // 0x00403bb0 (pb3d.cpp)
-PBCollision* NewCollision();                              // 0x00407e20 (pbphys.cpp)
+bool __fastcall EdgeHit(Vec3 a, Vec3 b);                  // pb3d.cpp
+PBCollision* NewCollision();                              // pbphys.cpp
 
 struct PBGridEntry {
     short obj;
@@ -263,10 +241,6 @@ struct PBGridEntry {
 // Queues collisions for g_curBall against the polygons in its grid cell. A face counts only if
 // the ball moves against its normal and the contact point crosses the plane this step; a miss
 // inside the plane falls back to the polygon's edges.
-// FUNCTION: PINBALL 0x004071b0
-// DECOMP: matched with two dead `if (0) goto` edges (tools/edgegrid.py, pair phase); before them the
-// DECOMP: original's own g_curBall reload in the &= arm and its latch placement were missing (0.92).
-// DECOMP: Wave 8: da/db spelled y + z + x via g_curBall-> gives the original's x, z, y fld order (8447).
 void __fastcall GridCheckBall()
 {
     g_curBall->m_speedSq = g_curBall->m_vel.x * g_curBall->m_vel.x + g_curBall->m_vel.y * g_curBall->m_vel.y + g_curBall->m_vel.z * g_curBall->m_vel.z;
@@ -287,9 +261,6 @@ void __fastcall GridCheckBall()
             if (!obj->Contains()) {   // trigger: fires once on entry, re-arms when the ball leaves
                 obj->m_flags &= ~g_curBallMask;
             reset:
-                // DECOMP: dead edges (no code), found by tools/edgegrid.py: a back edge from the end of the
-                // DECOMP: BallPlaneHit block into this arm and one from here to the switch end give the &=
-                // DECOMP: arm its own g_curBall reload and the original block layout (0.920 -> match).
                 if (0) goto next;
             } else if (!(g_curBallMask & obj->m_flags)) {
                 obj->m_flags |= g_curBallMask;
@@ -325,18 +296,17 @@ void __fastcall GridCheckBall()
                             EdgeTest(poly, verts, ((PBGridEntry*)cell->m_data)[i].obj, poly);
                         }
                     }
-                    if (0) goto reset;   // DECOMP: dead edge (no code), found by tools/edgegrid.py
+                    if (0) goto reset;
                 }
             }
         }
-        next:;   // DECOMP: dead edge target (no code), found by tools/edgegrid.py
+        next:;
         }
     }
 }
 
 
 // Polygon edges as capsules (EdgeHit); edges flat on the playfield (z == 0) are skipped.
-// FUNCTION: PINBALL 0x004074f0
 void __fastcall EdgeTest(unsigned short* poly, Vec3* verts, int obj, unsigned short* unused)
 {
     Vec3 first = verts[*poly];
@@ -362,10 +332,6 @@ void __fastcall EdgeTest(unsigned short* poly, Vec3* verts, int obj, unsigned sh
 
 // Nearest (smallest m_time) pending collision whose ball hasn't been hit yet this step; sets
 // g_curBall. NULL when none are left.
-// DECOMP: the indexed `&g_collisions[i]` loops fix the init order and `best != o` the cmp operand
-// DECOMP: order; the early `if (!g_numCollisions) { ...; return 0; }` (rather than one enclosing
-// DECOMP: `if (g_numCollisions) {...}`) fixed the ebx/ebp register choice (wave 9: equiv -> match).
-// FUNCTION: PINBALL 0x00407640
 PBCollision* __fastcall NextCollision()
 {
     if (!g_numCollisions) {
@@ -396,8 +362,6 @@ PBCollision* __fastcall NextCollision()
 
 // Bounces g_curBall off g_curCollision and calls the table object's Collide_ proc. Flipper
 // contacts have negative ids and object 0 never calls back.
-// FUNCTION: PINBALL 0x004076c0
-// DECOMP: The original has a dead load of g_curBall->m_active at the end of the m_obj block (volatile read).
 bool ResolveCollision()
 {
     if (g_curBall->m_state == 2)
@@ -416,14 +380,8 @@ bool ResolveCollision()
 }
 
 // True if moving by d would hit table geometry (triggers ignored); used by CheckMove.
-// FUNCTION: PINBALL 0x00407740
-// DECOMP: logic right (note: the "no hit" exit really does not restore m_vel/g_curBall).
-// DECOMP: Wave 26 (0.904 -> equiv 0.954): bool hit flag in the edge loop, the hit exit written at
-// DECOMP: each site (no goto: fixes the saved/vel stack slots), the da/db early `continue`, cb dropped.
-// DECOMP: Wave 36: match via the Vec3 edge[2] pair (frame homes follow element order).
 bool PBBall::GridCheck(Vec3 d)
 {
-    // DECOMP: p declared and zeroed at the top: its web starts before verts, so the loop head reloads p first
     unsigned short* p = 0;
     PBBall* saved = g_curBall;
     g_curBall = this;
@@ -456,7 +414,7 @@ bool PBBall::GridCheck(Vec3 d)
             if (BallPlaneHit()) {
                 float da = a.x * g_curBall->m_hitNormal.x + a.y * g_curBall->m_hitNormal.y + a.z * g_curBall->m_hitNormal.z;
                 float db = b.x * g_curBall->m_hitNormal.x + b.y * g_curBall->m_hitNormal.y + b.z * g_curBall->m_hitNormal.z;
-                if (da > 0.0f && db > 0.0f)   // DECOMP: early continue (not `if (da <= 0 || db <= 0) {..}`): fstp st(0) block before the latch
+                if (da > 0.0f && db > 0.0f)
                     continue;
                 if (da >= 0.0f && db < 0.0f && PointInPolygon(poly, verts)) {
                     g_curBall->m_vel = vel;
@@ -464,12 +422,8 @@ bool PBBall::GridCheck(Vec3 d)
                     return true;
                 }
                 if (db < 0.0f) {
-                    // DECOMP: first read via poly before `p = poly` (p then starts in poly's register)
                     Vec3 first = verts[*poly];
                     p = poly;
-                    // DECOMP: wave 36: prev/cur as one Vec3[2] edge (edge[0] = prev, edge[1] = cur): the
-                    // DECOMP: scalar-replaced elements keep the array order for their frame homes (prev.z
-                    // DECOMP: lower, as in the original); separate prev/cur locals put cur lower.
                     Vec3 edge[2];
                     edge[0] = first;
                     do {
@@ -478,7 +432,6 @@ bool PBBall::GridCheck(Vec3 d)
                             edge[1] = verts[*p];
                         else
                             edge[1] = first;
-                        // DECOMP: the hit flag (join, then test) gives edge[0].z the register over p (C1)
                         bool h = false;
                         if (edge[0].z != 0.0f || edge[1].z != 0.0f)
                             h = EdgeHit(edge[0], edge[1]);
@@ -498,9 +451,6 @@ bool PBBall::GridCheck(Vec3 d)
 
 // Highest floor point straight below the ball (ray 6000 units down through upward-facing
 // polygons). Also stores the ball's height above it in m_floorZ.
-// DECOMP: Matched by writing the downward ray as `m_vel.z = -best` (the source reference to best,
-// DECOMP: not the dot's spelling, sets the z term's operand order).
-// FUNCTION: PINBALL 0x00407b10
 Vec3 PBBall::FloorPoint()
 {
     float best = 6000.0f;
@@ -512,7 +462,7 @@ Vec3 PBBall::FloorPoint()
     r.y = m_pos.y;
     m_vel.x = 0.0f;
     m_vel.y = 0.0f;
-    m_vel.z = -best;    // DECOMP: `-best`, not -6000.0f: the extra reference to best fixes the z-term operand order
+    m_vel.z = -best;
     m_speedSq = 36000000.0f;
     int c = g_table->m_grid->CellAt(m_pos);
     if (c == -1)

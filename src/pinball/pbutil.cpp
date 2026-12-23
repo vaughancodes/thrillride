@@ -1,4 +1,4 @@
-// Unnamed source file after pbswitchtable.cpp (0x0042dcc0..): error reporting, launch helpers,
+// Unnamed source file after pbswitchtable.cpp: error reporting, launch helpers
 // CD check.  The original file name is unknown.
 // Also: 8-bit palette fades/remaps, colour-value mapping, number formatting with thousands
 // separators (European mode swaps ',' for '.'), shell/browser launch and movie playback.
@@ -8,11 +8,10 @@
 #include "pinball/pbsys.h"
 #include "pinball/tbbuffer.h"
 
-// DECOMP: volatile keeps the guard store ahead of the `fatal` test (0x42e390).
-static volatile bool s_inAssert;     // 0x00489748  stops an assert inside the message box recursing
-static char s_formatBuf[512];        // 0x00489548  PBFormat result; overwritten by the next call
+static volatile bool s_inAssert;     // stops an assert inside the message box recursing
+static char s_formatBuf[512];        // PBFormat result; overwritten by the next call
 
-extern int g_bitDepth; // 0x0047b754 screen bit depth
+extern int g_bitDepth; // screen bit depth
 struct PBRectU {
     int x, y, w, h;
     PBRectU(int ax, int ay, int aw, int ah) { x = ax; y = ay; w = aw; h = ah; }
@@ -20,9 +19,9 @@ struct PBRectU {
 };
 class TBPalette {                    // 0x804 bytes
 public:
-    TBPalette(const TBPalette* src);                              // 0x00439d50
+    TBPalette(const TBPalette* src);
     ~TBPalette() {}
-    unsigned int Match(PALETTEENTRY* pe, int first, int count);   // 0x00439f60
+    unsigned int Match(PALETTEENTRY* pe, int first, int count);
     char hdr[0x400];
     PALETTEENTRY entries[256];       // +0x400
     int x800;
@@ -41,14 +40,13 @@ struct PBSurfaceC {
     int m_width;                     // +0x30
     int m_height;                    // +0x34
     int m_mode;                      // +0x38: 1 = 8-bit palettised
-    void SetColor(unsigned int c);   // 0x0041acc0
-    void UpdateAll();                // 0x00408f80
+    void SetColor(unsigned int c);
+    void UpdateAll();
 };
 unsigned int __fastcall PBLerpByte(unsigned int a, unsigned int b, unsigned int t, unsigned int max);
 
 // 8-bit only: fade palette entries first..first+count-1 toward (r,g,b), the blend going from
 // `from` to `to` (out of 256) in `step`s, showing a frame each step. pal itself isn't changed.
-// FUNCTION: PINBALL 0x0042dcc0
 void __fastcall PBFadePalette(PBSurfaceC* buf, TBPalette* pal, int first, int count, int from,
                               int to, int step, int r, int g, int b)
 {
@@ -75,7 +73,6 @@ void __fastcall PBFadePalette(PBSurfaceC* buf, TBPalette* pal, int first, int co
 }
 
 // a + (b - a) * t / max, done unsigned, clamped to 255.
-// FUNCTION: PINBALL 0x0042de40
 unsigned int __fastcall PBLerpByte(unsigned int a, unsigned int b, unsigned int t, unsigned int max)
 {
     unsigned int v = (max - t) * a / max + b * t / max;
@@ -85,7 +82,6 @@ unsigned int __fastcall PBLerpByte(unsigned int a, unsigned int b, unsigned int 
 // 8-bit only: repaint pixels that use the Windows reserved colours (0-9, 246-255) with the
 // closest of entries 10..245, so a palette fade (which only touches 10..245) covers the whole
 // screen.
-// FUNCTION: PINBALL 0x0042de90
 void __fastcall PBRemapPalette(PBSurfaceC* buf, TBPalette* pal)
 {
     unsigned char remap[256];
@@ -108,31 +104,30 @@ void __fastcall PBRemapPalette(PBSurfaceC* buf, TBPalette* pal)
     buf->UpdateAll();
 }
 
-unsigned int __fastcall PBMapColor(PBSurfaceC* s, unsigned int c);            // 0x0042e1d0
-void __fastcall SetFadeImage(int which, TBBuffer* img);                      // 0x0042ca50
-void __fastcall PBFadeScreen(TBBuffer* surf, bool unused, float speed);        // 0x0042cb90
-void __fastcall PBInit_FlushMusic();                                               // 0x00427ea0
-void __fastcall PBQueueMusic(int track, int mode, int slot);                   // 0x00427ec0
-void __fastcall PBInit_UpdateSound();                                               // 0x00427b20
-bool __fastcall PBInit_SoundBusyB();         // = PBInit_SoundBusy 0x00427e70 (caller tests al)
-void __fastcall PBArle_ShadeMask(const char* fmt, int mask);                   // 0x00418740
-void __fastcall PBDraw_LoadBackground(const char* name);                       // 0x00416590
-void __fastcall PBDraw_Restore(PBRectU* r, unsigned int flags);                // 0x00416810
-void __fastcall PBLight_DrawAll();                                             // 0x00417e60
-void __fastcall ResetFlippers(bool both, bool current);                        // 0x004044e0
-void __fastcall PBPlaySound(int id, int pan, int volPct, bool b1, bool b2, int delay);   // 0x00427cb0
+unsigned int __fastcall PBMapColor(PBSurfaceC* s, unsigned int c);
+void __fastcall SetFadeImage(int which, TBBuffer* img);
+void __fastcall PBFadeScreen(TBBuffer* surf, bool unused, float speed);
+void __fastcall PBInit_FlushMusic();
+void __fastcall PBQueueMusic(int track, int mode, int slot);
+void __fastcall PBInit_UpdateSound();
+bool __fastcall PBInit_SoundBusyB();         // = PBInit_SoundBusy (caller tests al)
+void __fastcall PBArle_ShadeMask(const char* fmt, int mask);
+void __fastcall PBDraw_LoadBackground(const char* name);
+void __fastcall PBDraw_Restore(PBRectU* r, unsigned int flags);
+void __fastcall PBLight_DrawAll();
+void __fastcall ResetFlippers(bool both, bool current);
+void __fastcall PBPlaySound(int id, int pan, int volPct, bool b1, bool b2, int delay);
 class TBInput {
 public:
-    static void Update();                                                      // 0x004375d0
-    static int __fastcall SetCursor(unsigned int id, unsigned int prio);       // 0x00437980
+    static void Update();
+    static int __fastcall SetCursor(unsigned int id, unsigned int prio);
 };
-extern TBBuffer* g_backBuf;      // 0x00489428
-extern TBBuffer* g_frontBuf;     // 0x00489424
+extern TBBuffer* g_backBuf;
+extern TBBuffer* g_frontBuf;
 
 // Table API +0xe8: end-of-game screen reset. Fade to black, stop the music, wait until the
 // sounds have finished (at least ~100 polls), reload the table background (<table>B.TBB),
 // redraw lights and flippers, then fade back in.
-// FUNCTION: PINBALL 0x0042df30
 void __fastcall PBApi_ResetScreen()
 {
     char path[0x50];
@@ -176,18 +171,17 @@ void __fastcall PBApi_ResetScreen()
 struct PBZoneU { char pad[0x114]; char dirty; };      // view of PBZone (pbtblapi.h)
 struct PB3DBlock10;                                   // z-buffer block (pb3d.cpp)
 struct PBZBuffer { char pad[0x10]; void* m_data; };
-extern int g_numFlippers;               // 0x0047bb68
-extern PBZoneU** g_flippers;            // 0x004769f8
-extern PBZBuffer* g_zbuf;              // 0x00489410
-extern void* g_zBuffer;              // 0x0047b128
-PBZBuffer* __fastcall LoadZBuffer(const char* name);            // 0x004015c0
-void __fastcall FreeZBuffer(PBZBuffer* b);                       // 0x00401740
-void __fastcall PBArle_LoadAndDraw(const char* name, int frame);   // 0x00418720
+extern int g_numFlippers;
+extern PBZoneU** g_flippers;
+extern PBZBuffer* g_zbuf;
+extern void* g_zBuffer;
+PBZBuffer* __fastcall LoadZBuffer(const char* name);
+void __fastcall FreeZBuffer(PBZBuffer* b);
+void __fastcall PBArle_LoadAndDraw(const char* name, int frame);
 
 // Table API +0xe0: swap the table art. `background` reloads <table>.TBB and marks every zone
 // for redraw; `zbuf` reloads the depth buffer (<table>.ZBX); then RLE image `name` frame `frame`
 // is drawn if given.
-// FUNCTION: PINBALL 0x0042e100
 void __fastcall PBApi_LoadArt(int frame, const char* name, bool zbuf, bool background)
 {
     char path[0x104];
@@ -215,7 +209,6 @@ void __fastcall PBApi_LoadArt(int frame, const char* name, bool zbuf, bool backg
 // Game colour value -> surface colour. Layout: bits 8..30 = high-colour value, low byte =
 // palette index for 8-bit modes. Bit 31 set = no fixed index: take the RGB555 in bits 8..22
 // and match it against the surface palette (entries 10..245).
-// FUNCTION: PINBALL 0x0042e1d0
 unsigned int __fastcall PBMapColor(PBSurfaceC* s, unsigned int c)
 {
     if (s->m_mode == 1) {
@@ -235,7 +228,6 @@ unsigned int __fastcall PBMapColor(PBSurfaceC* s, unsigned int c)
     return (c >> 8) & 0x7fffff;
 }
 
-// FUNCTION: PINBALL 0x0042e270
 void __fastcall PBSetColor(PBSurfaceC* s, unsigned int c)
 {
     s->SetColor(PBMapColor(s, c));
@@ -243,7 +235,6 @@ void __fastcall PBSetColor(PBSurfaceC* s, unsigned int c)
 
 // ShellExecute "open" on target (a file relative to the game dir, or a URL). Minimising first
 // gets the fullscreen window out of the way. Returns false if ShellExecute failed.
-// FUNCTION: PINBALL 0x0042e290
 bool __fastcall PBShellOpen(const char* target, bool inGameDir, bool minimizeFirst, bool minimizeAfter)
 {
     char path[260];
@@ -265,7 +256,6 @@ bool __fastcall PBShellOpen(const char* target, bool inGameDir, bool minimizeFir
     return false;
 }
 
-// FUNCTION: PINBALL 0x0042e340
 bool __fastcall PBLaunchBrowser(const char* url)
 {
     if (PBShellOpen(url, false, true, true))
@@ -274,7 +264,6 @@ bool __fastcall PBLaunchBrowser(const char* url)
     return false;
 }
 
-// FUNCTION: PINBALL 0x0042e370
 unsigned long __fastcall PBTotalPhysMem()
 {
     MEMORYSTATUS ms;
@@ -285,7 +274,6 @@ unsigned long __fastcall PBTotalPhysMem()
 // Shows "Internal error." with msg and "File: <name> (#line)" when cond is false. Fatal:
 // minimise first (the box would be hidden behind the fullscreen display), then PBQuit.
 // Always returns false.
-// FUNCTION: PINBALL 0x0042e390
 bool __fastcall PBAssert(bool cond, bool fatal, const char* file, int line, const char* msg)
 {
     if (cond || s_inAssert)
@@ -313,21 +301,18 @@ bool __fastcall PBAssert(bool cond, bool fatal, const char* file, int line, cons
 }
 
 // sprintf into a shared static buffer: use the result before the next PBFormat call.
-// FUNCTION: PINBALL 0x0042e4b0
 char* __cdecl PBFormat(const char* fmt, ...)
 {
     vsprintf(s_formatBuf, fmt, (va_list)(&fmt + 1));
     return s_formatBuf;
 }
 
-// FUNCTION: PINBALL 0x0042e4d0
 void __fastcall PBError(const char* msg, bool fatal)
 {
     PBAssert(false, fatal, 0, 0, msg);
 }
 
 // out = digits with a separator every 3 digits from the right. Returns the length of out.
-// FUNCTION: PINBALL 0x0042e4e0
 int __fastcall PBAddCommas(const char* digits, char* out)
 {
     int len = strlen(digits);
@@ -350,11 +335,10 @@ int __fastcall PBAddCommas(const char* digits, char* out)
     return len;
 }
 
-static char s_int64Buf[32];          // 0x00489528
+static char s_int64Buf[32];
 
 // val with thousands separators. Built right-aligned in buf (static one if buf is 0) and
 // returned with the leading padding skipped; digits that don't fit are dropped.
-// FUNCTION: PINBALL 0x0042e590
 char* __fastcall PBFormatInt64(char* buf, int size, __int64 val)
 {
     if (!buf) {
@@ -372,7 +356,7 @@ char* __fastcall PBFormatInt64(char* buf, int size, __int64 val)
     memset(buf, ' ', size);
     buf[i--] = 0;
     for (;;) {
-        __int64 v = val;            // DECOMP: copied before the exit test (0x42e590)
+        __int64 v = val;
         if (val == 0 && digits)
             break;
         val = v / 10;
@@ -390,7 +374,6 @@ char* __fastcall PBFormatInt64(char* buf, int size, __int64 val)
 }
 
 // European mode: turn the commas in "x,000"-style numbers inside text strings into '.'.
-// FUNCTION: PINBALL 0x0042e6a0
 void __fastcall PBFixDecimalPoint(char* s)
 {
     if (g_europeanNumbers && s) {
@@ -404,7 +387,6 @@ void __fastcall PBFixDecimalPoint(char* s)
 }
 
 // Pump messages until every key / mouse button flag is released (sound keeps streaming).
-// FUNCTION: PINBALL 0x0042e6d0
 void __fastcall PBWaitForSounds()
 {
     do {
@@ -414,16 +396,13 @@ void __fastcall PBWaitForSounds()
 }
 
 
-// DECOMP: TBWinBuffer as this unit uses it (toolbox/tbwinbuf.h has the full class).
 class TBWinBuffer : public TBBuffer {
 public:
-    TBWinBuffer(int w, int h, int depth, int alloc);   // 0x00439250
-    void SetWindow(HWND wnd);                          // 0x00439620
+    TBWinBuffer(int w, int h, int depth, int alloc);
+    void SetWindow(HWND wnd);
     char m_win[0x1c];                                  // 0x60..0x7c
 };
 
-// DECOMP: TBAvi (toolbox2/tbavi.h; vtable 0x004676e0) as this unit sees it: slot 0 is the virtual dtor,
-// the ctor is inline and starts playback.
 class TBAvi {
 public:
     TBAvi(HWND parent, const char* file, int x, int y, int w, int h, unsigned int flags)
@@ -433,12 +412,12 @@ public:
         s_list = this;
         Play(parent, file, x, y, w, h, flags);
     }
-    virtual ~TBAvi();                    // 0x0044db60 (toolbox2)
+    virtual ~TBAvi();                    // toolbox2
     virtual bool Play(HWND parent, const char* file, int x, int y, int w, int h, unsigned int flags);
     virtual void Stop();
     virtual bool IsPlaying();
 
-    static TBAvi* s_list;                // 0x004900d0
+    static TBAvi* s_list;
     HPALETTE m_hPal;     // +0x04
     HWND m_hWnd;         // +0x08
     char m_alias[0x20];  // +0x0c
@@ -446,20 +425,18 @@ public:
     int m_closed;        // +0x30
 };
 
-int __fastcall TBSound_Suspend(unsigned int id, int on);   // 0x00441320
-void TBPauseInput();                                        // 0x004376c0
-extern TBBuffer* g_overlayBuf;   // 0x00489430
-extern TBBuffer* g_backBuf;      // 0x00489428
-extern int g_tbKeyMods;              // 0x0048aa2c
-extern int g_detailLevel; // 0x0047b75c screen width in mm-ish units (< 0x60: half-size video)
+int __fastcall TBSound_Suspend(unsigned int id, int on);
+void TBPauseInput();
+extern TBBuffer* g_overlayBuf;
+extern TBBuffer* g_backBuf;
+extern int g_tbKeyMods;
+extern int g_detailLevel; // screen width in mm-ish units (< 0x60: half-size video)
 
-// DECOMP: whole-buffer invalidate as a helper: x/y stores before the w/h loads (0x42e700).
 static inline void InvalidateWhole(TBBuffer* b) { b->Invalidate(&TBRect(0, 0, b->width, b->height)); }
 
 // Plays data\<name>.avi from the CD centred on an 800x600 black screen.
 // Sound is suspended and the game's buffer detached from the window during playback. Movies
 // are 640x480 ("intro" is 800x600), shown at half size when g_detailLevel < 0x60.
-// FUNCTION: PINBALL 0x0042e700
 void __fastcall PBPlayMovie(const char* name)
 {
     TBSound_Suspend(-1, 1);
@@ -524,7 +501,6 @@ bool __fastcall PBFindCD(const char* volume);
 
 // Loop until a CD with this volume label is found or the user cancels the prompt. After
 // OK it polls for up to 8 s while the drive spins up. Second parameter unused.
-// FUNCTION: PINBALL 0x0042ea90
 bool __fastcall PBCheckCD(const char* volume, bool)
 {
     while (1) {
@@ -542,11 +518,10 @@ bool __fastcall PBCheckCD(const char* volume, bool)
     }
 }
 
-static char s_cdRoot[] = "?:\\";       // 0x00472f64  drive letter patched in by PBFindCD
+static char s_cdRoot[] = "?:\\";       // drive letter patched in by PBFindCD
 
 // Scan drives C: onwards for a CD-ROM with the given volume label; on success g_cdPath =
 // "<drive>:\THRILLRIDE". Critical-error boxes are off so empty drives don't prompt.
-// FUNCTION: PINBALL 0x0042eaf0
 bool __fastcall PBFindCD(const char* volume)
 {
     char label[256];
@@ -566,7 +541,3 @@ bool __fastcall PBFindCD(const char* volume)
     SetErrorMode(oldMode);
     return false;
 }
-
-// TBAvi scalar deleting destructor, emitted here for the `delete avi` above.
-// FUNCTION: PINBALL 0x0042ebd0
-// SYMBOL: ??_GTBAvi@@UAEPAXI@Z

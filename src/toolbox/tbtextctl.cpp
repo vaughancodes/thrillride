@@ -1,4 +1,4 @@
-// TBTextControl / TBFontTextControl (0x43e2f0-0x43ed90). A text control lays its text out in
+// TBTextControl / TBFontTextControl. A text control lays its text out in
 // its rectangle (word wrap by TBTextLayout, which leaves the line starts in g_tbTextLines)
 // and draws/measures through virtuals, so the same layout code serves font text, bitmap
 // text and edit boxes (caret placement and mouse hit-testing are here too). The base class
@@ -11,7 +11,6 @@ struct TBClipEdges { int left, top, right, bottom; };   // TBBuffer::GetClipEdge
 
 // Pixel width with the current font. With TBTC_MNEMONIC the '&' markers don't count ("&&"
 // shows as one '&').
-// FUNCTION: PINBALL 0x0043e2f0
 int TBFontTextControl::GetTextWidth(const char* s, unsigned int len, int raw)
 {
     if (!s || !*s)
@@ -34,7 +33,6 @@ int TBFontTextControl::GetTextWidth(const char* s, unsigned int len, int raw)
     return w;
 }
 
-// FUNCTION: PINBALL 0x0043e3c0
 int TBFontTextControl::GetTextHeight(const char* s, unsigned int len)
 {
     TBFontView* font = m_font;
@@ -45,9 +43,6 @@ int TBFontTextControl::GetTextHeight(const char* s, unsigned int len)
 
 // Draws with the current font. With TBTC_MNEMONIC each "&x" draws x with an underscore
 // drawn over it (clipped to x's width), and "&&" draws one '&'.
-// DECOMP: the underline block reads p[1] and s = p + 1 is assigned only after it (assigning s
-// before the block kept s in esi and x in memory).
-// FUNCTION: PINBALL 0x0043e400
 void TBFontTextControl::DrawString(const char* s, int x, int y, unsigned int len)
 {
     TBFontView* font = m_font;
@@ -87,7 +82,6 @@ void TBFontTextControl::DrawString(const char* s, int x, int y, unsigned int len
     font->DrawText(g_tbDisplayView, s, x, y, len);
 }
 
-// FUNCTION: PINBALL 0x0043e620
 TBTextControl::TBTextControl(const char* text, unsigned int flags)
 {
     memset(&m_text, 0, 3 * sizeof(int));
@@ -95,7 +89,6 @@ TBTextControl::TBTextControl(const char* text, unsigned int flags)
     m_flags = flags;
 }
 
-// FUNCTION: PINBALL 0x0043e660
 int TBTextControl::MeasureWord(const char* s, int* w, int* h, int raw)
 {
     if (!s)
@@ -108,7 +101,6 @@ int TBTextControl::MeasureWord(const char* s, int* w, int* h, int raw)
     return n;
 }
 
-// FUNCTION: PINBALL 0x0043e6b0
 int TBTextControl::GetTextWidth(const char* s, unsigned int len, int raw)
 {
     int n = 0;
@@ -120,14 +112,12 @@ int TBTextControl::GetTextWidth(const char* s, unsigned int len, int raw)
     return n;
 }
 
-// FUNCTION: PINBALL 0x0043e6e0
 int TBTextControl::GetTextHeight(const char* s, unsigned int len)
 {
     return s != 0;
 }
 
 // Draws each laid-out line, trailing whitespace trimmed, aligned per TBTC_* flags.
-// FUNCTION: PINBALL 0x0043e6f0
 void TBTextControl::Draw()
 {
     TBTextLayout lay(0, false);
@@ -169,7 +159,6 @@ void TBTextControl::Draw()
     }
 }
 
-// FUNCTION: PINBALL 0x0043e850
 void TBTextControl::DrawString(const char* s, int x, int y, unsigned int len)
 {
 }
@@ -177,7 +166,6 @@ void TBTextControl::DrawString(const char* s, int x, int y, unsigned int len)
 // Caret rectangle (one character cell) for text position pos. Returns 0 if pos is outside
 // the text, 2 if the caret wrapped to the start of the next line (after a trailing space or
 // newline, when wrap is set), else 1.
-// FUNCTION: PINBALL 0x0043e860
 int TBTextControl::GetCaret(const char* pos, TBRect* caret, bool wrap)
 {
     TBTextLayout lay(0, false);
@@ -261,7 +249,6 @@ int TBTextControl::GetCaret(const char* pos, TBRect* caret, bool wrap)
 }
 
 // Text position under point (px, py), in the same coordinates as the control's rectangle.
-// FUNCTION: PINBALL 0x0043eb30
 const char* TBTextControl::HitTest(int px, int py)
 {
     TBTextLayout lay(0, false);
@@ -318,7 +305,6 @@ const char* TBTextControl::HitTest(int px, int py)
 
 // Unwrapped size of the whole text; returns the line count. Re-runs the layout with the
 // real settings afterwards so g_tbTextLines is left as the caller expects.
-// FUNCTION: PINBALL 0x0043ecc0
 int TBTextControl::GetExtent(int* w, int* h)
 {
     if (!m_text)
@@ -342,7 +328,6 @@ int TBTextControl::GetExtent(int* w, int* h)
     return lines;
 }
 
-// FUNCTION: PINBALL 0x0043ed50
 int TBTextControl::CharWidth(int c)
 {
     char s[2];
@@ -351,7 +336,6 @@ int TBTextControl::CharWidth(int c)
     return GetTextWidth(s, -1, 0);
 }
 
-// FUNCTION: PINBALL 0x0043ed70
 int TBTextControl::CharHeight(int c)
 {
     char s[2];

@@ -13,7 +13,6 @@ int g_numCollisions;
 PBCollision g_collisions[600];
 
 // Next free g_collisions slot (the current one is g_curCollision); NULL after 600.
-// FUNCTION: PINBALL 0x00407e20
 PBCollision* NewCollision()
 {
     if (++g_numCollisions >= 600) {
@@ -23,7 +22,7 @@ PBCollision* NewCollision()
     return &g_collisions[g_numCollisions];
 }
 
-// Point on a wire path; 0x00407fb0 is its only method.
+// Point on a wire path; PBWirePt::Drop is its only method.
 struct PBWirePt {
     float x, y, z;
     float Drop(float k);   // |z| * k: the potential-energy term
@@ -31,9 +30,6 @@ struct PBWirePt {
 
 // Puts the ball at the start of wire `wire`, moving along the first segment at `speed`;
 // m_wireEnergy = height * g + speed^2 / 2 is the energy kept while following the wire.
-// DECOMP: Length(d) before the stores gives the fst of d.y; the Drop() result in a local lets the
-// DECOMP: 0.5 multiply sink past the last stores.
-// FUNCTION: PINBALL 0x00407e60
 void __fastcall PutOnWire(PBBall* b, int wire, float speed, float g)
 {
     int first = g_table->m_wires[wire].m_firstPoint;
@@ -56,7 +52,6 @@ void __fastcall PutOnWire(PBBall* b, int wire, float speed, float g)
     b->m_lastWireSeg = -1;
 }
 
-// FUNCTION: PINBALL 0x00407fb0
 float PBWirePt::Drop(float k)
 {
     return (float)sqrt(z * z) * k;
@@ -66,15 +61,6 @@ float PBWirePt::Drop(float k)
 // The step length is the energy-derived speed (at least 10). Running out of energy turns the
 // ball back (m_wireDir 0). Falling off either end ends the ride: m_wireEnd = +1 off the far end, -1
 // back off the start, and the wire's Collide_ proc is called (also every step mid-wire, m_wireEnd 0).
-// DECOMP: Wave 10: the partial step is the vector add `b->m_pos = b->m_pos + MakeVec3(...)` inside the
-// DECOMP: loop (0.874 -> 0.978). Left: ours CSEs `lea [esi+0xc]` (&m_pos) across the loop blocks
-// DECOMP: where the original recomputes it, and the add's temps land in other slots.
-// DECOMP: Wave 13: `left -= len; m_wireSeg = ..; m_pos = p1;` order in the dir arm (0.978 -> 0.980).
-// DECOMP: Wave 37: with `b->m_pos = p1/p0` FIRST in both arms (0.900) the loop body is byte-identical to the
-// DECOMP: original as soon as the hit block's `m_pos = m_pos + step` is gone: that add's two &m_pos uses are what
-// DECOMP: makes ours keep &m_pos as a cross-block CSE temp (edx), costing p1.y its ebx. Margin ~1 C1 reference
-// DECOMP: (one extra int read of p1.y also undoes it); no code-free spelling found, so HEAD's arm order stays.
-// FUNCTION: PINBALL 0x00407fc0
 void __fastcall FollowWire(PBBall* b)
 {
     PBWire* w = &g_table->m_wires[b->m_wire];
@@ -93,7 +79,7 @@ void __fastcall FollowWire(PBBall* b)
     float len;
     int seg;
     bool more;
-    int k;                  // DECOMP: k/p0/p1/t/dir hoisted so the goto below may jump into their scope
+    int k;
     Vec3 p0, p1, t;
     char dir;
     do {
@@ -111,7 +97,7 @@ void __fastcall FollowWire(PBBall* b)
             len = (float)sqrt(d.z * d.z + d.y * d.y + d.x * d.x);
             if (len > left) {
                 b->m_pos = b->m_pos + MakeVec3(d.x * left / len, d.y * left / len, d.z * left / len);
-            X:  // DECOMP: target of the dead goto at the end (see there)
+            X:
                 b->m_vel.x = d.x * speed / len;
                 b->m_vel.y = (d.y - 4.0f) * speed / len;   // exit velocity nudged by (0, -4, -2)
                 b->m_vel.z = (d.z - 2.0f) * speed / len;
@@ -143,21 +129,16 @@ void __fastcall FollowWire(PBBall* b)
     b->m_wireEnd = dir ? 1 : -1;
     if (w->m_onEnd)
         w->m_onEnd(b);
-    // DECOMP: dead edge (no code) from the end into the hit block just past its m_pos add. The extra
-    // pred of X stops &b->m_pos being CSE'd across the d/arm/hit blocks (per-block leas, p1.y in ebx),
-    // and the post-loop arm no longer falls into the exit: the exit is laid out after the hit block,
-    // with this arm's null-callback test jumping back to it, as in the orig.
     if (0)
         goto X;
 }
 
 // ---------------------------------------------------------------------------
 // DirectInput keyboard + winmm joystick input.
-// DECOMP: falls inside pbphys.cpp's range; may really be a separate source file.
 
-extern HINSTANCE g_hInstance;   // 0x00489da0
-extern HWND g_hWnd;             // 0x00489b28
-extern int g_useJoystick;       // 0x0047b6dc (option)
+extern HINSTANCE g_hInstance;
+extern HWND g_hWnd;
+extern int g_useJoystick;       // option
 
 struct PBJoystick {             // 0x3c bytes
     UINT id;                    // +0x00
@@ -169,21 +150,20 @@ struct PBJoystick {             // 0x3c bytes
     char present;               // +0x39
 };
 
-LPDIRECTINPUT g_di;                 // 0x00476a08
-PBJoystick g_joy[4];                // 0x00476a10
-HMODULE g_diModule;                 // 0x00476b00
-char g_keys[256];          // 0x00476b04
-int g_joyMap[4];                    // 0x00476c04
-LPDIRECTINPUTDEVICE g_keyboard;     // 0x00476c14
-bool g_keyboardOk;                  // 0x00476c18
-int g_numJoys;                      // 0x00476c1c
-bool g_joyPoll = true;              // 0x0046d1ac
+LPDIRECTINPUT g_di;
+PBJoystick g_joy[4];
+HMODULE g_diModule;
+char g_keys[256];
+int g_joyMap[4];
+LPDIRECTINPUTDEVICE g_keyboard;
+bool g_keyboardOk;
+int g_numJoys;
+bool g_joyPoll = true;
 
 void ShutdownInput();
 int __fastcall PollJoysticks();
 bool __fastcall KeyDown(int dik);
 
-// FUNCTION: PINBALL 0x004082c0
 bool InitInput()
 {
     ShutdownInput();
@@ -207,7 +187,6 @@ bool InitInput()
     return false;
 }
 
-// FUNCTION: PINBALL 0x00408350
 void ShutdownInput()
 {
     memset(g_keys, 0, sizeof(g_keys));
@@ -229,11 +208,6 @@ void ShutdownInput()
 
 // Reads the key state into g_keys (DIK_ index, bit 7 = down); reacquires after focus loss
 // and reads again.
-// DECOMP: the retry is a real tail call (`jmp rel32` to the entry, no loop): a direct self call
-// DECOMP: becomes a rotated loop, but a call through a function-pointer local is constant-folded
-// DECOMP: after tail-recursion elimination, so it stays a tail jump (and edi is then pushed only
-// DECOMP: around the memset, as in the original).
-// FUNCTION: PINBALL 0x004083c0
 void __fastcall PollKeyboard()
 {
     if (!g_keyboardOk)
@@ -251,32 +225,27 @@ void __fastcall PollKeyboard()
         g_keyboard->Acquire();
 }
 
-// FUNCTION: PINBALL 0x00408430
 bool KeyboardOk()
 {
     return g_keyboardOk;
 }
 
-// FUNCTION: PINBALL 0x00408440
 bool LeftShiftDown()
 {
     return KeyDown(DIK_LSHIFT);
 }
 
-// FUNCTION: PINBALL 0x00408450
 bool RightShiftDown()
 {
     return KeyDown(DIK_RSHIFT);
 }
 
-// FUNCTION: PINBALL 0x00408460
 bool __fastcall KeyDown(int dik)
 {
     return (g_keys[dik] & 0x80) != 0;
 }
 
 // Turns joystick polling back on and rescans.
-// FUNCTION: PINBALL 0x00408470
 int EnableJoysticks()
 {
     g_joyPoll = true;
@@ -285,11 +254,6 @@ int EnableJoysticks()
 
 // Rescans up to 4 winmm joysticks (if the option is on) and shifts in the current buttons.
 // Returns the number found; g_joyMap maps stick number -> joystick id.
-// DECOMP: The g_joyMap reset as a loop (unrolled by the compiler) gives the original's
-// DECOMP: `mov eax,[g_useJoystick]; cmp eax,ebx`; the g_joyMap store first gives g_numJoys eax.
-// DECOMP: Wave 13: matched by the store order id, present, rawX, rawY, x, y (a 720-way
-// DECOMP: permutation of the six stores; `present` before the raw stores is what flips wX/wY regs).
-// FUNCTION: PINBALL 0x00408480
 int __fastcall PollJoysticks()
 {
     if (!g_joyPoll)
@@ -331,7 +295,6 @@ int __fastcall PollJoysticks()
 }
 
 // Is button (1..32, or 33..36 for stick directions) of the stick-th joystick down now?
-// FUNCTION: PINBALL 0x004085c0
 bool __fastcall JoyButton(int stick, int button)
 {
     if (stick >= 0 && stick < 4 && button >= 0 && button < 37) {
@@ -343,21 +306,20 @@ bool __fastcall JoyButton(int stick, int button)
 }
 
 // ---------------------------------------------------------------------------
-// Hidden dialog (item 0x61a9 gets the 0x00408600 tick callback; key-sequence easter egg).
+// Hidden dialog (item 0x61a9 gets the SecretDlgTick tick callback; key-sequence easter egg).
 
 struct TBItem;
 typedef UINT (__fastcall *PBItemFn)(TBItem* item, UINT flags);
-LRESULT CALLBACK TBDefDlgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);   // 0x00434b50
-void __fastcall TBSetItemProcs(int id, void* draw, PBItemFn click, int x);  // 0x00438a20
-TBItem* __fastcall TBFindItem(int id, int group);                           // 0x004382b0
-UINT __fastcall SecretDlgTick(TBItem* item, UINT flags);                    // 0x00408600 (DECOMP: not attempted)
-extern int g_tbMouseLeft;                // 0x0048aa00
-extern int g_tbKeyChar;                // 0x0048aa24
-char g_secretDone;                  // 0x00476c20
-int g_secretTimer;                  // 0x00476c24
-TBItem* g_secretItem;               // 0x00476c2c
+LRESULT CALLBACK TBDefDlgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
+void __fastcall TBSetItemProcs(int id, void* draw, PBItemFn click, int x);
+TBItem* __fastcall TBFindItem(int id, int group);
+UINT __fastcall SecretDlgTick(TBItem* item, UINT flags);
+extern int g_tbMouseLeft;
+extern int g_tbKeyChar;
+char g_secretDone;
+int g_secretTimer;
+TBItem* g_secretItem;
 
-// FUNCTION: PINBALL 0x00408c60
 LRESULT CALLBACK SecretDlgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {

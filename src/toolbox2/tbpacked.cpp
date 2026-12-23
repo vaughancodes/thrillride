@@ -6,7 +6,6 @@
 // otherwise the packed size counts the size word too. Method 0 = stored, 3 = LZ; 1 and 2 are
 // accepted but leave the output unfilled. *pbuf is allocated when null and output is limited to
 // max (if nonzero). Returns the bytes produced, 0 on error (an unknown method is unread).
-// FUNCTION: PINBALL 0x00457f30
 unsigned int TBFile::ReadPacked(void** pbuf, unsigned int max, bool raw)
 {
     if (pbuf) {
@@ -78,7 +77,6 @@ unsigned int TBFile::ReadPacked(void** pbuf, unsigned int max, bool raw)
 // Then one flag bit per item (MSB first), then the items: flag 0 = literal byte, flag 1 = u16
 // big-endian match, low 6 bits length - 3, high 10 bits distance - 1. Writes at most size bytes;
 // returns the bytes written.
-// FUNCTION: PINBALL 0x00458180
 int __fastcall TBUnpackLZ(const unsigned char* src, unsigned char* dst, int size)
 {
     unsigned char* start = dst;

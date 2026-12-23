@@ -1,4 +1,4 @@
-// TBAnim as the game code sees it: the class of include/toolbox/tbanim.h (vtable 0x467700, size
+// TBAnim as the game code sees it: the class of include/toolbox/tbanim.h (size
 // 0x50), on the game-side TBResource (pinball/tbresource.h, which explains why it is separate).
 #ifndef PINBALL_TBANIM_H
 #define PINBALL_TBANIM_H
@@ -23,22 +23,22 @@ struct TBAnimSeq {             // {first frame, sequence id}, terminated by id 0
 
 class TBAnim : public TBResource {
 public:
-    TBAnim();                                                             // 0x004310d0
-    virtual bool Remove();                                                // 0 0x00431620
-    virtual void DrawBitmap(TBBitmap* bmp, int x, int y, int flags);      // 1 0x00431f60
-    virtual void DrawBitmapScaled(TBBitmap* bmp, int x, int y, int w, int h, int flags); // 2 0x00431f90
-    virtual void FillRect(int* rect);                                     // 3 0x00431fc0
-    virtual void DrawLine(int* pts);                                      // 4 0x00431fe0
-    virtual void PlaySound(int id, int prio, int flags, int pan, int vol, int freq); // 5 0x00432010
-    virtual void StopSound(int id);                                       // 6 0x00432000
+    TBAnim();
+    virtual bool Remove();                                                // 0
+    virtual void DrawBitmap(TBBitmap* bmp, int x, int y, int flags);      // 1
+    virtual void DrawBitmapScaled(TBBitmap* bmp, int x, int y, int w, int h, int flags); // 2
+    virtual void FillRect(int* rect);                                     // 3
+    virtual void DrawLine(int* pts);                                      // 4
+    virtual void PlaySound(int id, int prio, int flags, int pan, int vol, int freq); // 5
+    virtual void StopSound(int id);                                       // 6
 
-    bool Draw(unsigned int frame, int x, int y, unsigned int flags);      // 0x00431680
-    unsigned int FindSequence(unsigned int id);                           // 0x00431760: first frame of a sequence
-    int SequenceLength(unsigned int id);                                  // 0x004317b0
-    bool GetFrameRect(unsigned int frame, TBRect* r);                     // 0x00431830
-    void Load(unsigned int frame);                                        // 0x00431970
-    void Unload(unsigned int frame);                                      // 0x00431a30
-    void DrawFrame(TBAnimFrame* f, int x, int y, unsigned int flags);     // 0x00431af0
+    bool Draw(unsigned int frame, int x, int y, unsigned int flags);
+    unsigned int FindSequence(unsigned int id);                           // first frame of a sequence
+    int SequenceLength(unsigned int id);
+    bool GetFrameRect(unsigned int frame, TBRect* r);
+    void Load(unsigned int frame);
+    void Unload(unsigned int frame);
+    void DrawFrame(TBAnimFrame* f, int x, int y, unsigned int flags);
 
     void* m_data;             // +0x18 file blob
     unsigned short* m_remap;  // +0x1c optional frame remap
@@ -56,7 +56,7 @@ public:
     int m_dstH;               // +0x4c
 };
 
-// 0x00431100: load (or AddRef an already loaded) .tba; `into` lets a caller supply a subclass object.
+// TBLoadAnim: load (or AddRef an already loaded) .tba; `into` lets a caller supply a subclass object.
 TBAnim* __fastcall TBLoadAnim(const char* name, TBAnim* into);
 
 #endif

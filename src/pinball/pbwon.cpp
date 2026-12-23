@@ -25,39 +25,38 @@ typedef void(__cdecl* WONCloseFn)(void* handle);
 typedef int(__cdecl* WONProfileFn)(void* handle, WONIPAddress* servers, int num,
                                    const char* profile, int timeout);
 
-const char* g_wonDllName = "WONDLL.dll";                     // 0x00472fc0
-const char* g_wonAuthPath = "/TitanServers/Auth/";           // 0x00472fd0
-const char* g_wonAuthName = "AuthServer";                    // 0x00472fd4
-const char* g_wonContestPath = "/TitanServers/Contest/";     // 0x00472fd8
-const char* g_wonContestName = "TitanContestServer";         // 0x00472fdc
-const char* g_wonProfilePath = "/TitanServers/Profile/";     // 0x00472fe0
-const char* g_wonProfileName = "TitanProfileServer";         // 0x00472fe4
+const char* g_wonDllName = "WONDLL.dll";
+const char* g_wonAuthPath = "/TitanServers/Auth/";
+const char* g_wonAuthName = "AuthServer";
+const char* g_wonContestPath = "/TitanServers/Contest/";
+const char* g_wonContestName = "TitanContestServer";
+const char* g_wonProfilePath = "/TitanServers/Profile/";
+const char* g_wonProfileName = "TitanProfileServer";
 
 struct PBWonErr {
     int won;
     int result;
 };
-extern PBWonErr g_wonErrors[];       // 0x00472fe8, terminated by won == 100002
+extern PBWonErr g_wonErrors[];       // terminated by won == 100002
 
-static WONSetFromStringFn s_WONIPAddressSetFromString;       // 0x00489750
-static WONFn s_WONIPAddressSetFromStringAndPort;             // 0x00489754
-static WONDirQueryFn s_WONDirQueryServerListA;               // 0x00489758
-static WONLoginFn s_WONAuthLoginNewAccountA;                 // 0x0048975c
-static WONFn s_WONAuthChangePasswordA;                       // 0x00489760
-static WONLoginFn s_WONAuthLoginA;                           // 0x00489764
-static WONLoadKeyFn s_WONAuthLoadVerifierKeyFromFileA;       // 0x00489768
-static WONFn s_WONAuthLoadVerifierKeyFromRegistryA;          // 0x0048976c
-static WONFn s_WONAuthSetVerifierKey;                        // 0x00489770
-static WONContestFn s_WONContestDBCall;                      // 0x00489774
-static WONCloseFn s_WONAuthCloseHandle;                      // 0x00489778
-static WONFn s_WONInitialize;                                // 0x0048977c
-static WONFn s_WONTerminate;                                 // 0x00489780
-static WONProfileFn s_WONProfileCreate;                      // 0x00489784
-extern int g_authDirFlags, g_contestDirFlags, g_profileDirFlags;   // 0x00489788, 0x0048978c, 0x00489790 dir-query flags
+static WONSetFromStringFn s_WONIPAddressSetFromString;
+static WONFn s_WONIPAddressSetFromStringAndPort;
+static WONDirQueryFn s_WONDirQueryServerListA;
+static WONLoginFn s_WONAuthLoginNewAccountA;
+static WONFn s_WONAuthChangePasswordA;
+static WONLoginFn s_WONAuthLoginA;
+static WONLoadKeyFn s_WONAuthLoadVerifierKeyFromFileA;
+static WONFn s_WONAuthLoadVerifierKeyFromRegistryA;
+static WONFn s_WONAuthSetVerifierKey;
+static WONContestFn s_WONContestDBCall;
+static WONCloseFn s_WONAuthCloseHandle;
+static WONFn s_WONInitialize;
+static WONFn s_WONTerminate;
+static WONProfileFn s_WONProfileCreate;
+extern int g_authDirFlags, g_contestDirFlags, g_profileDirFlags;   // dir-query flags
 // all WON calls use a 10000 ms timeout
 
 // Note: the extra slot is filled from name, not extra, as in the original.
-// FUNCTION: PINBALL 0x00430340
 PBWonScore::PBWonScore(int score, int id, PBWonStamp stamp, int level, short lightsOut,
                        const char* name, const char* extra, short rank, int unused)
     : m_score(score), m_id(id)
@@ -78,7 +77,6 @@ PBWonScore::PBWonScore(int score, int id, PBWonStamp stamp, int level, short lig
 }
 
 // The three record holders (most rings, photos, thrills): count, name, extra string.
-// FUNCTION: PINBALL 0x004303d0
 PBWonTable::PBWonTable(int s0, const char* n0, const char* p0, int s1, const char* n2, const char* p2,
                        int s2, const char* n1, const char* p1)
 {
@@ -117,12 +115,10 @@ PBWonTable::PBWonTable(int s0, const char* n0, const char* p0, int s1, const cha
         m_thrillsExtra[0] = 0;
 }
 
-// FUNCTION: PINBALL 0x00430530
 PBWonScores::PBWonScores()
 {
 }
 
-// FUNCTION: PINBALL 0x00430540
 PBWonScores::~PBWonScores()
 {
 }
@@ -132,11 +128,6 @@ PBWonScores::~PBWonScores()
 // are sent from the top of each list), then per score stamp/score/id/m_lightsOut/name (0x42 bytes), then the three record holders (count + name).
 // Reply: a rank (short) for each uploaded score, stored in its m_rank, then 4x5 world scores
 // (score, id, m_lightsOut, name, extra) and the three world record holders.
-// DECOMP: `int size = 4;` up front (live across the allocations) puts size in the original's stack
-// slot (0.984 -> 0.997); the original stores the 4 only before the request loop (every later
-// position gives size a register). Score+id are copied as one 64-bit value (m_score/m_id are the
-// halves of a 64-bit score): that moves both loop IVs to the original's bases (+0x1c / +0x47).
-// FUNCTION: PINBALL 0x00430550
 int PBWonScores::Exchange(const char* user, const char* pw, PBWonTable* in, PBWonTable* out)
 {
     if (!user || !pw)
@@ -228,7 +219,7 @@ int PBWonScores::Exchange(const char* user, const char* pw, PBWonTable* in, PBWo
             sc->m_name[0x27] = 0;
             q += 0x28;
             strncpy(sc->m_extra, q, 0x18);
-            sc->m_extra[0x27] = 0;     // DECOMP: sic: the original terminates past m_extra (0x6f into the record)
+            sc->m_extra[0x27] = 0;
             q += 0x18;
             CopyName(sc->m_name, sc->m_extra);
         }
@@ -265,7 +256,6 @@ int PBWonScores::Exchange(const char* user, const char* pw, PBWonTable* in, PBWo
 }
 
 // Error message for err: 0x4f35 for err > 0, 0x4f35 - err for -1..-26, 0x4f36 otherwise.
-// FUNCTION: PINBALL 0x00430960
 void PBWonScores::ShowError(int err)
 {
     if (err > 0) {
@@ -280,7 +270,6 @@ void PBWonScores::ShowError(int err)
 }
 
 // Copies up to 0x27 characters of src into dst through a terminated temporary.
-// FUNCTION: PINBALL 0x004309a0
 void PBWonScores::CopyName(char* dst, const char* src)
 {
     char tmp[0x28];
@@ -289,7 +278,6 @@ void PBWonScores::CopyName(char* dst, const char* src)
     strncpy(dst, tmp, 0x28);
 }
 
-// FUNCTION: PINBALL 0x004309d0
 PBWon::PBWon()
 {
     m_open = 0;
@@ -301,7 +289,6 @@ PBWon::PBWon()
     m_numProfile = 0;
 }
 
-// FUNCTION: PINBALL 0x00430a00
 PBWon::~PBWon()
 {
     if (m_open == 1)
@@ -310,7 +297,6 @@ PBWon::~PBWon()
 
 // Loads WONDLL.dll and looks up the server lists. dirServers is a ';'-separated list of
 // host:port (up to 20). Errors: -10 bad args, -23 no DLL, -13 key file, -22 no servers found.
-// FUNCTION: PINBALL 0x00430a10
 int PBWon::Init(const PBWonProduct* product, const char* community, const char* dirServers,
                 const char* keyFile)
 {
@@ -385,7 +371,6 @@ int PBWon::Init(const PBWonProduct* product, const char* community, const char* 
     return -22;
 }
 
-// FUNCTION: PINBALL 0x00430d80
 int PBWon::Shutdown()
 {
     if (m_hDll && s_WONTerminate)
@@ -421,7 +406,6 @@ int PBWon::Shutdown()
 }
 
 // Creates a WON account, then logs in with it to store the optional profile (email) string.
-// FUNCTION: PINBALL 0x00430e40
 int PBWon::CreateAccount(const char* user, const char* pw, const char* profile)
 {
     int err;
@@ -447,7 +431,6 @@ int PBWon::CreateAccount(const char* user, const char* pw, const char* profile)
 }
 
 // Logs in, sends data (at most 2000 bytes) to the contest server and receives the reply.
-// FUNCTION: PINBALL 0x00430f80
 int PBWon::ContestCall(const char* user, const char* pw, void* reply, unsigned short* replySize,
                        void* data, unsigned short dataSize, int type)
 {
@@ -467,7 +450,6 @@ int PBWon::ContestCall(const char* user, const char* pw, void* reply, unsigned s
 }
 
 // Translates a WON error code through g_wonErrors; unknown codes get the terminator's result.
-// FUNCTION: PINBALL 0x00431080
 int PBWon::MapError(int err)
 {
     int i = 0;

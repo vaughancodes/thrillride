@@ -4,13 +4,12 @@
 // than "Text" are registered by name and stored with a leading u32 byte count.
 #include "toolbox2/tbbmp2.h"
 
-char* __fastcall TBFullPath(const char* dir, const char* name);    // 0x0044e350
-char* __fastcall TBStrChrN(const char* s, char c);                 // 0x004332b0
-char* __fastcall TBStrNCpy(char* dst, const char* src, int n);     // 0x00433140
-int __fastcall TBStrCmp(const char* a, const char* b);             // 0x00433210
-extern HWND g_tbHwnd;                                              // 0x00489b28
+char* __fastcall TBFullPath(const char* dir, const char* name);
+char* __fastcall TBStrChrN(const char* s, char c);
+char* __fastcall TBStrNCpy(char* dst, const char* src, int n);
+int __fastcall TBStrCmp(const char* a, const char* b);
+extern HWND g_tbHwnd;
 
-// FUNCTION: PINBALL 0x00456a70
 bool TBClipboard::Open(const char* format, const char* mode)
 {
     if (!mode)
@@ -55,11 +54,10 @@ bool TBClipboard::Open(const char* format, const char* mode)
     return TBFile::Open(path, mode);
 }
 
-int __fastcall TBMakeDir(const char* path);                         // 0x004580e0
-char* __fastcall TBStrRChr(const char* s, char c);                  // 0x00433340
-char* __fastcall TBStrCpy(char* dst, const char* src);              // 0x00433110
+int __fastcall TBMakeDir(const char* path);
+char* __fastcall TBStrRChr(const char* s, char c);
+char* __fastcall TBStrCpy(char* dst, const char* src);
 
-// FUNCTION: PINBALL 0x00456c20
 int TBClipboard::Close()
 {
     TBFile f;
@@ -72,7 +70,7 @@ int TBClipboard::Close()
         unsigned int n;
         HGLOBAL h;
         if (!OpenClipboard(g_tbHwnd))
-            goto fail;   // DECOMP: no CloseClipboard on this path (as the original)
+            goto fail;
         if (f.Open(path, "rb")) {
             f.Seek(0, 2);
             n = f.Tell();

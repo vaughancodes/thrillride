@@ -1,5 +1,5 @@
 // pbtabledesc.h: the table DLL's description block as Pinball.exe reads it. InitTable() hands
-// back a pointer to it (g_tableDLL, 0x0048940c). Same layout and field names as TableDesc in
+// back a pointer to it (g_tableDLL). Same layout and field names as TableDesc in
 // include/tbl6main.h / tbl6a.h / tbl6b.h (the DLL side).
 #ifndef PINBALL_PBTABLEDESC_H
 #define PINBALL_PBTABLEDESC_H
@@ -34,6 +34,6 @@ struct TableDesc {
     int extraBallMusic;     // +0x64
     int revision;           // +0x68 logic revision, must equal the .PIN file's
 };
-extern TableDesc* g_tableDLL;        // 0x0048940c
+extern TableDesc* g_tableDLL;
 
 #endif

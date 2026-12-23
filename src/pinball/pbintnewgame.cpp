@@ -13,28 +13,26 @@
 
 int __fastcall Clamp(int v, int lo, int hi);
 void __fastcall SetVolumeSliders();
-void __fastcall TBSetItemCheck(int id, UINT on);        // 0x00441110
+void __fastcall TBSetItemCheck(int id, UINT on);
 
-UINT __fastcall TBGetItemFlags(int id, int group);     // 0x004382d0
+UINT __fastcall TBGetItemFlags(int id, int group);
 
-TBInterface* g_ngIface;     // 0x00477fd4
-TBWinBuffer* g_ngBuf;       // 0x00477fd8
-TBFont* g_ngFont0;          // 0x00477fdc
-TBFont* g_ngFont1;          // 0x00477fe0
-TBFont* g_ngFont2;          // 0x00477fe4
-TBFont* g_ngFont3;          // 0x00477fe8
-extern int g_menuNumPlayers;     // 0x00477fec 1-4 players picked on the main menu (pbintmain.cpp)
-int g_ngResult;             // 0x00477ff0 0x2af9 PLAY, 0x2afa CANCEL, -1 quit
-bool g_ngActive;            // 0x00477ff4
-int __stdcall NewGameKeyProc(HWND hwnd, int msg, int id, int p4);   // 0x0040e490 (pbintmain.cpp)
+TBInterface* g_ngIface;
+TBWinBuffer* g_ngBuf;
+TBFont* g_ngFont0;
+TBFont* g_ngFont1;
+TBFont* g_ngFont2;
+TBFont* g_ngFont3;
+extern int g_menuNumPlayers;     // 1-4 players picked on the main menu (pbintmain.cpp)
+int g_ngResult;             // 0x2af9 PLAY, 0x2afa CANCEL, -1 quit
+bool g_ngActive;
+int __stdcall NewGameKeyProc(HWND hwnd, int msg, int id, int p4);   // pbintmain.cpp
 
 static inline bool SamePos(const TBPoint& a, const TBPoint& b)
 {
     return a.x == b.x && a.y == b.y;
 }
 
-// FUNCTION: PINBALL 0x0040e750
-// STATUS: WIP
 // Runs the new game screen; on exit copies the sign-in names (edit boxes 0x2b0b..0x2b0e) into
 // g_playerNames and sets g_numPlayers.
 void __fastcall NewGame()
@@ -166,7 +164,6 @@ quit:
 
 // Redraws every options item from g_prefs: toggles, sliders, difficulty and the binding names
 // for whichever tab (keyboard or joystick) is selected.
-// FUNCTION: PINBALL 0x0040edf0
 void __fastcall UpdateKeyPrefs()
 {
     for (int id = 12001; id < 12100; id++) {
@@ -224,7 +221,6 @@ void __fastcall UpdateKeyPrefs()
 }
 
 // Note it clamps to hi first: returns v within [lo, hi].
-// FUNCTION: PINBALL 0x0040f2f0
 int __fastcall Clamp(int v, int lo, int hi)
 {
     if (v < lo)
@@ -235,7 +231,6 @@ int __fastcall Clamp(int v, int lo, int hi)
 }
 
 // Volume sliders have 21 steps: 0-100 in steps of 5. A disabled channel shows 0.
-// FUNCTION: PINBALL 0x0040f310
 void __fastcall SetVolumeSliders()
 {
     TBSetItemValue(12015, g_prefs.music ? g_prefs.musicVol / 5 : 0);
@@ -245,39 +240,29 @@ void __fastcall SetVolumeSliders()
 }
 
 // Prompt rectangle of the "press a key" box.
-// DECOMP: its static init stubs are 0x0040eda0..0x0040ede0.
-// FUNCTION: PINBALL 0x0040eda0
-// SYMBOL: _$E4
-// FUNCTION: PINBALL 0x0040edb0
-// SYMBOL: _$E1
-// FUNCTION: PINBALL 0x0040edd0
-// SYMBOL: _$E3
-// FUNCTION: PINBALL 0x0040ede0
-// SYMBOL: _$E2
 TBRect g_promptRect;
 
 // bindings edited by buttons 12001..12006
 int* g_keyPtrs[6] = { &g_keyLeft, &g_keyRight, &g_keyPlunger, &g_keyLeftNudge, &g_keyCenterNudge, &g_keyRightNudge };
 
-PBPrefsData g_prefsSave;                     // 0x00478008 copy restored by Cancel
-int g_prefsExit;                             // 0x0047835c
-int g_prefsWindowed;                         // 0x00478368
-extern int g_ambientSound; // 0x0047c058
-extern int g_audioDepth; // 0x0047b758
-extern int g_isFullScreen; // 0x0047b768
-void __fastcall TBSound_Stop(int id);                   // 0x00441210
-int __fastcall TBSound_IsPlaying(int id);               // 0x00441250
-void __fastcall TBSound_SetVolume(int id, int vol);     // 0x00441300
-void __fastcall PBPlayVoice(int id, int a, int b);      // 0x00427ec0
-bool __fastcall CanRunWindowed(int depth);              // 0x004135c0
-void __fastcall ApplyPreset(PBPrefs* p, int n);         // 0x004135f0
-void __fastcall SaveSettings(bool a);                   // 0x00412ed0
-void __fastcall ResetSettings();                                   // 0x00413550
-void __fastcall TBSetCursor(int a, int b);              // 0x00437980
-void PBStub();                                   // 0x00424ef0
+PBPrefsData g_prefsSave;                     // copy restored by Cancel
+int g_prefsExit;
+int g_prefsWindowed;
+extern int g_ambientSound;
+extern int g_audioDepth;
+extern int g_isFullScreen;
+void __fastcall TBSound_Stop(int id);
+int __fastcall TBSound_IsPlaying(int id);
+void __fastcall TBSound_SetVolume(int id, int vol);
+void __fastcall PBPlayVoice(int id, int a, int b);
+bool __fastcall CanRunWindowed(int depth);
+void __fastcall ApplyPreset(PBPrefs* p, int n);
+void __fastcall SaveSettings(bool a);
+void __fastcall ResetSettings();
+void __fastcall TBSetCursor(int a, int b);
+void PBStub();
 
 // Handles a click on options item id (see the id list at the top of the file).
-// FUNCTION: PINBALL 0x0040f3c0
 void __fastcall PrefsCommand(int id)
 {
     switch (id) {
@@ -400,8 +385,6 @@ void __fastcall PrefsCommand(int id)
                              "VerdanaB18.TBF", 0x27) == 1) {
             TBSetCursor(-5, -1);
             // keep the current display settings across the reset
-            // DECOMP: depth/audio are read through the settings block (g_prefs+0x144/+0x148, the same
-            // storage as g_bitDepth/g_audioDepth); the separate globals schedule the loads differently.
             int depth = g_prefs.bitDepth;
             int audio = g_prefs.audioDepth;
             int full = g_prefs.fullScreen;
@@ -426,7 +409,6 @@ void __fastcall PrefsCommand(int id)
 }
 
 // Key hook for the prefs screen (installed with SetScreenHook).
-// FUNCTION: PINBALL 0x0040f8d0
 LRESULT CALLBACK PrefsKeyProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {
@@ -445,7 +427,6 @@ LRESULT CALLBACK PrefsKeyProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 
 // Waits for Enter, mouse buttons and keys to be released, then shows the "press a key" box
 // for binding which (prompt text 6294 + which).
-// FUNCTION: PINBALL 0x0040f920
 void __fastcall ShowKeyPrompt(int which)
 {
     char text[1024];
@@ -474,7 +455,6 @@ struct PBPrefsBtn {
 };
 
 // Click proc for -/+ value buttons: frame base+1 while pressed, base+2 for mouse button bit 8.
-// FUNCTION: PINBALL 0x0040fa60
 UINT __fastcall PrefsValueClick(TBItem* item, UINT flags)
 {
     PBPrefsBtn* b = (PBPrefsBtn*)item;
@@ -498,7 +478,6 @@ UINT __fastcall PrefsValueClick(TBItem* item, UINT flags)
 }
 
 // Click proc for on/off buttons: flips toggle on a click; frame = base + 2*toggle (+1 pressed).
-// FUNCTION: PINBALL 0x0040fab0
 UINT __fastcall PrefsSliderClick(TBItem* item, UINT flags)
 {
     PBPrefsBtn* b = (PBPrefsBtn*)item;
@@ -519,7 +498,6 @@ UINT __fastcall PrefsSliderClick(TBItem* item, UINT flags)
 // Polled while a binding button is selected: Esc cancels, any other key (keyboard tab) or
 // joystick button 1-36 (joystick tab) becomes the new binding. Binding Shift to a flipper turns
 // on the shift-key mode (g_useShiftKeys) if KeyboardOk allows it.
-// FUNCTION: PINBALL 0x0040fb20
 void CheckKeyPrompt()
 {
     int n = g_keyItem - 12001;

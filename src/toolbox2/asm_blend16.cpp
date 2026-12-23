@@ -1,18 +1,16 @@
-// Span blenders for a 565 screen, plain alpha set (TBSelectBlend, 0x4486e0, puts these in the
-// slots at 0x48dac8.. when the format is 565 and neither 0x1000 nor 0x2000 is set). Source art
+// Span blenders for a 565 screen, plain alpha set (TBSelectBlend, puts these in the
+// slots when the format is 565 and neither 0x1000 nor 0x2000 is set). Source art
 // is 555. alpha is a float 0..1; when it is exactly 1.0 the copy/fill fast path runs, else it is
 // turned into a 16.16 factor and every channel becomes dst + (src - dst) * factor.
-// DECOMP: C with inline __asm; __fastcall, register params homed to locals.
 typedef unsigned short TBPix16;
 struct TBRGB { int r, g, b; };
 
-extern "C" float g_tbOne;            // 0x00466400 1.0f
-extern "C" float g_tbFixed565;       // 0x00474c90 65536.0f
-extern "C" int g_tbBlend565Factor;   // 0x004918bc blend factor in 16.16 (per pixel for the alpha/mask blends)
+extern "C" float g_tbOne;            // 1.0f
+extern "C" float g_tbFixed565;       // 65536.0f
+extern "C" int g_tbBlend565Factor;   // blend factor in 16.16 (per pixel for the alpha/mask blends)
 
 // n 555 pixels onto 565 dst. At alpha 1 this is a straight 555 -> 565 conversion (red/green
 // shifted up one bit, the new low green bit 0).
-// FUNCTION: PINBALL 0x00457130
 void __fastcall TBBlend555To565(TBPix16* src, TBPix16* dst, int n, float alpha)
 {
     TBPix16* s = src;
@@ -98,7 +96,6 @@ void __fastcall TBBlend555To565(TBPix16* src, TBPix16* dst, int n, float alpha)
 
 // Fill n 565 pixels with colour (r, g, b: 0..255 each), blended by alpha. At alpha 1 it packs the
 // colour once and stores two pixels per dword.
-// FUNCTION: PINBALL 0x00457220
 void __fastcall TBBlendFill565(TBPix16* dst, int n, int r, int g, int b, float alpha)
 {
     int c = n;
@@ -141,7 +138,7 @@ void __fastcall TBBlendFill565(TBPix16* dst, int n, int r, int g, int b, float a
         return;
     }
     __asm {
-        _emit 0x56 // push esi -- DECOMP: hidden from the compiler, the original saves esi only here
+        _emit 0x56 // push esi
         mov ebx, c
         test ebx, ebx
         je short done2
@@ -199,15 +196,14 @@ void __fastcall TBBlendFill565(TBPix16* dst, int n, int r, int g, int b, float a
     }
 }
 
-extern "C" float g_tbAlphaScale565;  // 0x00474c94 257.0039f: 0..255 alpha byte -> 16.16 factor
-extern "C" int g_tbBlend565B;        // 0x004918a4 colour blue >> 3
-extern "C" int g_tbBlend565G;        // 0x004918ac colour green >> 2
-extern "C" int g_tbBlend565R;        // 0x004918b0 colour red >> 3
-extern "C" int g_tbBlend565Count;    // 0x004918b4 remaining pixel count
+extern "C" float g_tbAlphaScale565;  // 257.0039f: 0..255 alpha byte -> 16.16 factor
+extern "C" int g_tbBlend565B;        // colour blue >> 3
+extern "C" int g_tbBlend565G;        // colour green >> 2
+extern "C" int g_tbBlend565R;        // colour red >> 3
+extern "C" int g_tbBlend565Count;    // remaining pixel count
 
 // Despite the name, src is 3 bytes per pixel: a 555 pixel (bytes 0-1) and an alpha byte
 // (byte 2). Each pixel blends by its own alpha * the alpha argument.
-// FUNCTION: PINBALL 0x00457330
 void __fastcall TBBlend555ATo565(unsigned char* src, TBPix16* dst, int n, float alpha)
 {
     unsigned char* s = src;
@@ -279,7 +275,6 @@ l45736a:
 
 // src is an 8-bit mask (0..255 per pixel): colour is blended into each dst pixel by
 // mask * alpha.
-// FUNCTION: PINBALL 0x00457400
 void __fastcall TBBlendMaskFill565(unsigned char* src, TBPix16* dst, TBRGB color, int n, float alpha)
 {
     unsigned char* s = src;

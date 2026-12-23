@@ -1,4 +1,4 @@
-// Hotspot dispatch (TBHotspot, 0x4383c0-0x438a70): once a frame the hotspot list is walked
+// Hotspot dispatch (TBHotspot): once a frame the hotspot list is walked
 // from the highest group down, sending each hotspot an event (bit 0 = mouse over it). An
 // event result with 0x200 set triggers the hotspot's action; 0x100 means "handled, stop the
 // dispatch". The default action posts message 0x2400 (wParam = hotspot id) to the window of
@@ -8,7 +8,6 @@
 #include "toolbox/tbbutton.h"
 #include "toolbox/tbmsg.h"
 
-// DECOMP: minimal view of TBBuffer (full class: include/pinball/tbbuffer.h).
 class TBBuffer {
 public:
     virtual ~TBBuffer();
@@ -22,17 +21,15 @@ public:
     virtual void GetDC();
     virtual void ReleaseDC();
     virtual HWND GetHwnd();                               // 0x28
-    static TBBuffer* __fastcall SetCurrent(TBBuffer* b);  // 0x418db0
+    static TBBuffer* __fastcall SetCurrent(TBBuffer* b);
 };
 
-extern TBBuffer* g_tbCurBuffer;   // 0x47b120
-extern unsigned int g_tbMouseLeft; // 0x48aa00 left button this frame (tbmsg.cpp g_tbButtons[0])
-extern TBBuffer* g_tbMouseBuffer;  // 0x48aa0c
-extern int g_tbCaptureArg;         // 0x48aa68
-void __fastcall TBSetCursor(unsigned int cursor, unsigned int group); // 0x437980
+extern TBBuffer* g_tbCurBuffer;
+extern unsigned int g_tbMouseLeft; // left button this frame (tbmsg.cpp g_tbButtons[0])
+extern TBBuffer* g_tbMouseBuffer;
+extern int g_tbCaptureArg;
+void __fastcall TBSetCursor(unsigned int cursor, unsigned int group);
 
-// DECOMP: through TBInput::s_mouse (0x48a9d0), not two int globals: the struct members are
-// hoisted out of TBHotspotAtMouse's loop in the original's order (y first).
 static inline bool MouseOver(TBHotspot* h)
 {
     return g_tbMouseBuffer == h->m_buffer && TBInput::s_mouse.x >= h->x && TBInput::s_mouse.x < h->x + h->w &&
@@ -41,7 +38,6 @@ static inline bool MouseOver(TBHotspot* h)
 
 // Only hotspots with group >= minGroup take part (lets a modal interface block the ones
 // below it). The capture hotspot, if any, is served first and always gets the event.
-// FUNCTION: PINBALL 0x004383c0
 void __fastcall TBHotspotDispatch(unsigned int minGroup)
 {
     unsigned int over = 0;
@@ -109,7 +105,6 @@ void __fastcall TBHotspotDispatch(unsigned int minGroup)
 
 // Sends one event to hotspot id (callback or virtual), then its action if the result asks for
 // it and the hotspot wasn't removed meanwhile. Returns the final flags.
-// FUNCTION: PINBALL 0x00438620
 unsigned int __fastcall TBHotspotSend(unsigned int id, unsigned int flags)
 {
     TBHotspot* h = TBHotspotFind(id, 0);
@@ -131,7 +126,6 @@ unsigned int __fastcall TBHotspotSend(unsigned int id, unsigned int flags)
     return flags;
 }
 
-// FUNCTION: PINBALL 0x00438690
 void __fastcall TBHotspotSendLeave(unsigned int id, unsigned int group, unsigned int minGroup)
 {
     for (TBHotspot* h = TBHotspotNext(id, group); h && h->m_group >= minGroup;
@@ -143,7 +137,6 @@ void __fastcall TBHotspotSendLeave(unsigned int id, unsigned int group, unsigned
     }
 }
 
-// FUNCTION: PINBALL 0x004386e0
 void __fastcall TBHotspotSendUp(unsigned int id, unsigned int group, unsigned int minGroup)
 {
     for (TBHotspot* h = TBHotspotNext(id, group); h && h->m_group >= minGroup;
@@ -156,7 +149,6 @@ void __fastcall TBHotspotSendUp(unsigned int id, unsigned int group, unsigned in
 }
 
 // Draws dirty hotspots (id = group = 0), one hotspot, or a group. Returns how many were drawn.
-// FUNCTION: PINBALL 0x00438730
 int __fastcall TBHotspotRedraw(unsigned int id, unsigned int group)
 {
     int count = 0;
@@ -194,7 +186,6 @@ int __fastcall TBHotspotRedraw(unsigned int id, unsigned int group)
 }
 
 // First hotspot after id (or the list head), restricted to group when group != 0.
-// FUNCTION: PINBALL 0x00438820
 TBHotspot* __fastcall TBHotspotNext(unsigned int id, unsigned int group)
 {
     TBHotspot* h;
@@ -219,7 +210,6 @@ TBHotspot* __fastcall TBHotspotNext(unsigned int id, unsigned int group)
 }
 
 // Threads the hotspots matching group/flags (0 = any) through m_link; returns the first.
-// FUNCTION: PINBALL 0x00438880
 TBHotspot* __fastcall TBHotspotCollect(TBHotspot* from, unsigned int group, unsigned int flags)
 {
     TBHotspot* first = 0;
@@ -237,7 +227,6 @@ TBHotspot* __fastcall TBHotspotCollect(TBHotspot* from, unsigned int group, unsi
     return first;
 }
 
-// FUNCTION: PINBALL 0x004388d0
 TBHotspot* __fastcall TBHotspotAtMouse(TBHotspot* from)
 {
     while (from && !MouseOver(from))
@@ -247,7 +236,6 @@ TBHotspot* __fastcall TBHotspotAtMouse(TBHotspot* from)
 
 // Hands mouse capture to hotspot id: the current holder gets event 2 (release), the new one
 // event 4 and is expected to set g_tbHotspotCapture itself. Fails if the old holder kept it.
-// FUNCTION: PINBALL 0x00438920
 bool __fastcall TBHotspotCapture(unsigned int id, int arg)
 {
     TBHotspot* cap = g_tbHotspotCapture;
@@ -287,7 +275,6 @@ bool __fastcall TBHotspotCapture(unsigned int id, int arg)
     return g_tbHotspotCapture != 0;
 }
 
-// FUNCTION: PINBALL 0x00438a20
 void __fastcall TBHotspotSetCallbacks(unsigned int id, TBHotspotDrawFn draw, TBHotspotEventFn ev,
                                       TBHotspotActionFn act)
 {
@@ -299,7 +286,6 @@ void __fastcall TBHotspotSetCallbacks(unsigned int id, TBHotspotDrawFn draw, TBH
     }
 }
 
-// FUNCTION: PINBALL 0x00438a50
 unsigned int TBHotspot::OnEvent(unsigned int flags)
 {
     if (g_tbMouseLeft & 2)       // left button pressed this frame -> action
@@ -307,7 +293,6 @@ unsigned int TBHotspot::OnEvent(unsigned int flags)
     return flags;
 }
 
-// FUNCTION: PINBALL 0x00438a70
 unsigned int TBHotspot::OnAction(unsigned int msg)
 {
     if (m_buffer && m_buffer->GetHwnd())

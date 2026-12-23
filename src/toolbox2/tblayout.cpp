@@ -5,37 +5,15 @@
 // at most 500 lines). The last result and a copy of the control it was computed for are cached,
 // so redrawing unchanged text costs nothing.
 
-// FUNCTION: PINBALL 0x00456420
-// SYMBOL: _$E2
-
-// FUNCTION: PINBALL 0x00456430
-// SYMBOL: _$E1
-
-static TBTextLayout s_lastLayout(0, false);     // 0x00490e48
-char* g_tbTextLines[501];                       // 0x00490e54
-// DECOMP: A static class member, not a plain global: only those get the guard-bit atexit stub
-// DECOMP: (0x456470). The owning class is unknown; the $E numbers below are this file's, not the original's.
+static TBTextLayout s_lastLayout(0, false);
+char* g_tbTextLines[501];
 class TBTextLayoutCache {
 public:
-    static TBTextControl s_lastCtl;             // 0x00491628
+    static TBTextControl s_lastCtl;
 };
 TBTextControl TBTextLayoutCache::s_lastCtl(0, 7);
 #define s_lastCtl TBTextLayoutCache::s_lastCtl
 
-// FUNCTION: PINBALL 0x00456440
-// SYMBOL: _$E9
-
-// FUNCTION: PINBALL 0x00456450
-// SYMBOL: _$E5
-
-// FUNCTION: PINBALL 0x00456460
-// SYMBOL: _$E8
-
-// FUNCTION: PINBALL 0x00456470
-// SYMBOL: _$E6
-
-// DECOMP: memset, not three field stores: it keeps ecx = this for the stores and the call.
-// FUNCTION: PINBALL 0x00456490
 TBTextLayout::TBTextLayout(TBTextControl* ctl, bool force)
 {
     memset(this, 0, sizeof(*this));
@@ -46,7 +24,6 @@ TBTextLayout::TBTextLayout(TBTextControl* ctl, bool force)
 // after the first line), 0x80 = allow one extra line of height past the box, 0x100 = words too
 // wide for a line are broken per character. ctl->m_skipLines lines are skipped (scrolled off the top).
 // Result: m_width = widest line in pixels, m_height = total height, m_lines = line count.
-// FUNCTION: PINBALL 0x004564c0
 bool TBTextLayout::Compute(TBTextControl* ctl, bool force)
 {
     int x;

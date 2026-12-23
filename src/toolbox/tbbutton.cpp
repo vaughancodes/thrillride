@@ -1,4 +1,4 @@
-// TBIButton and button focus/navigation helpers (0x43f1a0-0x440600).
+// TBIButton and button focus/navigation helpers.
 // Buttons are hotspots created by a TBInterface from its file; they draw a frame of the
 // interface's TBAnim. Keyboard navigation (Tab, arrows, Enter/Esc) moves g_tbFocus between
 // hotspots of the same group and warps the mouse onto the new focus.
@@ -22,11 +22,11 @@ public:
     virtual void GetDC();
     virtual void ReleaseDC();
     virtual HWND GetHwnd();                               // 0x28
-    static TBBuffer* __fastcall SetCurrent(TBBuffer* b);  // 0x418db0
-    void GetClipRect(TBRect* r);                          // 0x41a920
-    void SetClipRect(TBRect* r);                          // 0x41aa90
-    unsigned int SetFlags(unsigned int f);                // 0x41ae50
-    unsigned int ClearFlags(unsigned int f);              // 0x41aed0
+    static TBBuffer* __fastcall SetCurrent(TBBuffer* b);
+    void GetClipRect(TBRect* r);
+    void SetClipRect(TBRect* r);
+    unsigned int SetFlags(unsigned int f);
+    unsigned int ClearFlags(unsigned int f);
     int m_type;
     TBBuffer* m_next;      // +0x08 (circular list from g_tbCurBuffer)
     char m_pad0c[0x3c - 0x0c];
@@ -34,22 +34,22 @@ public:
     int m_originY;         // +0x40
 };
 
-extern TBBuffer* g_tbCurBuffer;   // 0x47b120
-extern int g_tbMouseX;             // 0x48a9d0
-extern int g_tbMouseY;             // 0x48a9d4
-extern TBBuffer* g_tbMouseSetBuffer; // 0x48a9e8
-extern int g_tbMouseSetX;          // 0x48a9f0
-extern int g_tbMouseSetY;          // 0x48a9f4
-extern int g_tbMouseFake;          // 0x48a9fc
-extern unsigned int g_tbMouseLeft; // 0x48aa00
-extern TBBuffer* g_tbMouseBuffer;  // 0x48aa0c
-extern int g_tbClickTime;          // 0x48aa18
-extern TBBuffer* g_tbClickBuffer;  // 0x48aa28
-extern int g_tbTime;               // 0x48aa34
-extern int g_tbClickX;             // 0x48aa38
-extern int g_tbClickY;             // 0x48aa3c
-extern int g_tbBitmapError;        // 0x48da98
-void __fastcall TBSetMousePos(int x, int y);  // 0x437900
+extern TBBuffer* g_tbCurBuffer;
+extern int g_tbMouseX;
+extern int g_tbMouseY;
+extern TBBuffer* g_tbMouseSetBuffer;
+extern int g_tbMouseSetX;
+extern int g_tbMouseSetY;
+extern int g_tbMouseFake;
+extern unsigned int g_tbMouseLeft;
+extern TBBuffer* g_tbMouseBuffer;
+extern int g_tbClickTime;
+extern TBBuffer* g_tbClickBuffer;
+extern int g_tbTime;
+extern int g_tbClickX;
+extern int g_tbClickY;
+extern int g_tbBitmapError;
+void __fastcall TBSetMousePos(int x, int y);
 
 #define TB_CENTER_POS 0x309   // magic x/y for TBButtonMoveMouse: centre of the hotspot
 
@@ -63,7 +63,6 @@ static inline void SyncMouse()
 // Focus a hotspot by id (or TBHS_DEFAULT / TBHS_CANCEL: that button of the focused group, else of
 // any group). With notify, the captured hotspot gets a 2, the new one a 4 and the mouse moves onto
 // it unless its focus handler returns nonzero. Returns the previously focused id.
-// FUNCTION: PINBALL 0x0043f1a0
 unsigned int __fastcall TBButtonSetFocus(unsigned int id, bool notify)
 {
     unsigned int old = g_tbFocus;
@@ -101,7 +100,6 @@ unsigned int __fastcall TBButtonSetFocus(unsigned int id, bool notify)
 
 // Put the mouse at x,y inside hotspot `id` (TB_CENTER_POS = centre); converts through the
 // buffer origin and the window's client area to screen coordinates.
-// FUNCTION: PINBALL 0x0043f280
 void __fastcall TBButtonMoveMouse(unsigned int id, int x, int y)
 {
     POINT pt;
@@ -131,7 +129,6 @@ void __fastcall TBButtonMoveMouse(unsigned int id, int x, int y)
 // 0x2000/0x20000 find a tab stop in the active window (0x20000: the window under the mouse),
 // 0x4000 really set focus (and move the mouse), 0x8000/0x10000 fake a click (buttons 2 / 2+4);
 // 0x100/0x200/0x400/4 are passed to NextTab/Nearest.
-// FUNCTION: PINBALL 0x0043f360
 void __fastcall TBButtonKey(int key, unsigned int flags)
 {
     unsigned int target = 0;
@@ -255,7 +252,6 @@ done:
 }
 
 // Build a list (through m_link) of tab stops in `group` (0 = all), sorted by group, tab order, id.
-// FUNCTION: PINBALL 0x0043f720
 TBHotspot* __fastcall TBButtonTabList(unsigned int group)
 {
     TBHotspot* head = 0;
@@ -284,18 +280,13 @@ TBHotspot* __fastcall TBButtonTabList(unsigned int group)
     return head;
 }
 
-// DECOMP: a macro, not an inline function: an inlined function returning a `&&` value, called in a
-// loop, makes 8447 thread that loop's re-tests of (flags & 4) away, which the original keeps
-// (compiler_rules.md "Wave 31 – known-value propagation / jump threading", L2/L3).
 #define SAME_WINDOW(h) \
     ((h)->m_buffer && g_tbMouseBuffer && (h)->m_buffer->GetHwnd() == g_tbMouseBuffer->GetHwnd())
 
 // Next (flags 4: previous) enabled tab stop after the focused one. flags: 0x100 any group,
 // 0x200 same tab order only, 0x400 wrap around, 0x20000 same window as the mouse. 0 = none.
-// FUNCTION: PINBALL 0x0043f7a0
 unsigned int __fastcall TBButtonNextTab(unsigned int group, unsigned int flags)
 {
-    // DECOMP: the original loads g_tbFocus at entry, before the group test (named copy).
     unsigned int focus = g_tbFocus;
     if (flags & 0x100)
         group = 0;
@@ -369,9 +360,6 @@ unsigned int __fastcall TBButtonNextTab(unsigned int group, unsigned int flags)
 
 // Nearest enabled tab stop in direction (dx, dy) from the focused one's centre. Distance is along
 // the axis, plus the squared offset across it when the target doesn't overlap the centre line.
-// DECOMP: the centre is a struct local (its fields get the last stack slots), h->x is read
-// directly (an hx local flips the operand order of h->x + h->w).
-// FUNCTION: PINBALL 0x0043f9b0
 unsigned int __fastcall TBButtonNearest(unsigned int group, int dx, int dy, unsigned int flags)
 {
     unsigned int g = group;
@@ -424,10 +412,6 @@ unsigned int __fastcall TBButtonNearest(unsigned int group, int dx, int dy, unsi
 // Read a button record from the interface file. The layout depends on g_tbInterfaceVersion:
 // >= 2004 4-byte id, >= 2002 tab order, 0x44f..1999 two pad bytes, >= 0x44e image offset,
 // >= 2000 start-on-last-frame, >= 2005 four colours.
-// DECOMP: only the m_frame sum and the colour loop regs differ. Replacing `m_dirty = 1` by a store
-// of 1 to any field the file branch overwrites later (x, y, m_tabOrder) makes the rest of the
-// function identical (equiv 0.982), so the original 0x34 store is probably spelled another way.
-// FUNCTION: PINBALL 0x0043fb90
 TBIButton::TBIButton(TBInterface* itf, int type, TBFile* file)
 {
     memset(&m_interface, 0, 13 * sizeof(int));
@@ -499,7 +483,6 @@ TBIButton::TBIButton(TBInterface* itf, int type, TBFile* file)
     m_flags |= TBHS_BUTTON;
 }
 
-// FUNCTION: PINBALL 0x0043fe00
 TBIButton* __fastcall TBButtonFind(unsigned int id)
 {
     TBHotspot* h = TBHotspotFind(id, 0);
@@ -508,7 +491,6 @@ TBIButton* __fastcall TBButtonFind(unsigned int id)
     return (TBIButton*)h;
 }
 
-// FUNCTION: PINBALL 0x0043fe20
 void TBIButton::Draw()
 {
     if (!(m_flags & TBHS_HIDDEN)) {
@@ -544,7 +526,6 @@ void TBIButton::Draw()
 }
 
 // Per-tick event: steps animated buttons through their sequence (wrapping).
-// FUNCTION: PINBALL 0x0043ff10
 unsigned int TBIButton::OnEvent(unsigned int flags)
 {
     if ((flags & 1) && (g_tbMouseLeft & 6))
@@ -558,7 +539,6 @@ unsigned int TBIButton::OnEvent(unsigned int flags)
 }
 
 // Tell the owning window (or the parent window) about the button: message 0x2400, wParam = id.
-// FUNCTION: PINBALL 0x0043ff50
 unsigned int TBIButton::OnAction(unsigned int msg)
 {
     if (m_buffer && m_buffer->GetHwnd())
@@ -568,7 +548,6 @@ unsigned int TBIButton::OnAction(unsigned int msg)
     return msg;
 }
 
-// FUNCTION: PINBALL 0x0043ffb0
 bool TBIButton::Save(TBFile* file)
 {
     {
@@ -609,7 +588,6 @@ bool TBIButton::Save(TBFile* file)
     return g_tbBitmapError != 4;
 }
 
-// FUNCTION: PINBALL 0x00440100
 void __fastcall TBButtonRedraw(unsigned int id)
 {
     TBIButton* b = TBButtonFind(id);
@@ -618,7 +596,6 @@ void __fastcall TBButtonRedraw(unsigned int id)
 }
 
 // Redraw the rect the button last drew into, with every hotspot above it that overlaps.
-// FUNCTION: PINBALL 0x00440120
 void __fastcall TBButtonRedrawGroup(unsigned int id, unsigned int group)
 {
     TBIButton* b = TBButtonFind(id);
@@ -634,7 +611,6 @@ void __fastcall TBButtonRedrawGroup(unsigned int id, unsigned int group)
 }
 
 // Clips c to clip (x/y raised to clip's, w/h cut at its right/bottom edge).
-// DECOMP: an inline helper; the same code written in the caller evaluates the sums in another order.
 static inline void TBClipTo(TBRect* c, TBRect* clip)
 {
         if (clip->x > c->x) {
@@ -653,14 +629,11 @@ static inline void TBClipTo(TBRect* c, TBRect* clip)
 
 // Redraw r (clipped to the buffer clip): walks the hotspot list from the tail back to the button
 // and draws the overlapping ones in the same buffer and group.
-// FUNCTION: PINBALL 0x00440180
 void __fastcall TBButtonRedrawRect(unsigned int id, TBRect* r, unsigned int group)
 {
     TBIButton* b = TBButtonFind(id);
     if (b && b->m_buffer) {
         TBRect clip;
-        // DECOMP: the original re-reads m_buffer after the clip zero stores (no CSE with the test);
-        // only a volatile read reproduces that so far (natural shape unknown, see BRIEF wave 15).
         (*(TBBuffer* volatile*)&b->m_buffer)->GetClipRect(&clip);
         TBRect c = *r;
         TBClipTo(&c, &clip);
@@ -684,7 +657,6 @@ void __fastcall TBButtonRedrawRect(unsigned int id, TBRect* r, unsigned int grou
 }
 
 // Screen rect of a button: its hotspot rect, or the current animation frame's rect if it has one.
-// FUNCTION: PINBALL 0x00440310
 bool __fastcall TBButtonGetRect(unsigned int id, TBRect* r)
 {
     TBIButton* b = TBButtonFind(id);
@@ -705,7 +677,6 @@ bool __fastcall TBButtonGetRect(unsigned int id, TBRect* r)
     return true;
 }
 
-// FUNCTION: PINBALL 0x004403a0
 void TBIButton::Move(int dx, int dy, bool keepImage)
 {
     x += dx;
@@ -716,14 +687,12 @@ void TBIButton::Move(int dx, int dy, bool keepImage)
     }
 }
 
-// FUNCTION: PINBALL 0x004403e0
 void TBIButton::Resize(int dw, int dh, bool keepImage)
 {
     w += dw;
     h += dh;
 }
 
-// FUNCTION: PINBALL 0x00440400
 bool TBIButton::GetFrameRect(unsigned int frame, TBRect* r)
 {
     if (!frame)
@@ -734,11 +703,6 @@ bool TBIButton::GetFrameRect(unsigned int frame, TBRect* r)
         return m_interface->m_anim->GetFrameRect(frame, r);
 }
 
-// Empty virtual slot 8, Enable (inline in tbbutton.h; ICF-folded `ret 4`).
-// FUNCTION: PINBALL 0x00440440
-// SYMBOL: ?Enable@TBIButton@@UAEXH@Z
-
-// FUNCTION: PINBALL 0x00440450
 int TBIButton::GetColor(int i)
 {
     if (i >= 0 && i < 4) {
@@ -752,7 +716,6 @@ int TBIButton::GetColor(int i)
     return 0;
 }
 
-// FUNCTION: PINBALL 0x00440490
 TBAnim* __fastcall TBButtonGetAnim(unsigned int id)
 {
     TBIButton* b = TBButtonFind(id);
@@ -762,7 +725,6 @@ TBAnim* __fastcall TBButtonGetAnim(unsigned int id)
 }
 
 // Set the frame relative to the button's sequence; returns the old relative frame.
-// FUNCTION: PINBALL 0x004404b0
 int __fastcall TBButtonSetFrame(unsigned int id, int frame)
 {
     int old = 0;
@@ -780,9 +742,6 @@ int __fastcall TBButtonSetFrame(unsigned int id, int frame)
 
 // Types 1-3 and 5-7 are fixed styles (and become type 0xc); other types read the style from the
 // file. Styles with 0x18 get TBHS_ALWAYS so they see events without the mouse over them.
-// FUNCTION: PINBALL 0x00440500
-// DECOMP: one `m_type = 0xc` after the switch (the compiler copies it into each case after register
-// allocation); six source copies give `this` six refs and swap it with &m_push (esi/edi).
 TBIPushButton::TBIPushButton(TBInterface* itf, int type, TBFile* file) : TBIButton(itf, type, file)
 {
     memset(&m_push, 0, sizeof(m_push));
@@ -820,6 +779,3 @@ done:
     if (m_push.style & 0x18)
         m_flags |= TBHS_ALWAYS;
 }
-
-// FUNCTION: PINBALL 0x00440600
-// SYMBOL: ??_GTBIButton@@UAEPAXI@Z

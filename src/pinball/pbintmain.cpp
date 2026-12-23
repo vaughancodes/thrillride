@@ -8,23 +8,22 @@
 // scores and random lines from MARQUEE.TBT. Also the shared player-count button helper.
 // Button ids: 0x2711 play, 0x2712 options, 0x2713 high scores, 0x2714 vault, 0x2716 exit.
 
-bool ConfirmExit();             // 0x00413d30
-int g_mainChoice;               // 0x00477fcc id of the chosen button, -1 = quit
+bool ConfirmExit();
+int g_mainChoice;               // id of the chosen button, -1 = quit
 int __stdcall MainMenuProc(HWND hwnd, int msg, int id, int p4);
 
-extern TBBuffer* g_mainBuffer;  // 0x00477fb8
-TBInterface* g_mainIfc;         // 0x00477fb4
-TBFont* g_mainFont32;           // 0x00477fc0
-TBFont* g_mainFont24;           // 0x00477fc4
-TBFont* g_mainFont18;           // 0x00477fc8
-int g_mainHover;                // 0x00477f9c last button hovered (for the hover sound)
-int g_mainAnim[4];              // 0x00477fa4 hover anim frame per button, -1 = idle
-bool g_inMainMenu;              // 0x00477fd0
-bool g_mainMenuShown;                  // 0x00477fd1
-bool g_firstMainMenu = true;    // 0x0046db2c
+extern TBBuffer* g_mainBuffer;
+TBInterface* g_mainIfc;
+TBFont* g_mainFont32;
+TBFont* g_mainFont24;
+TBFont* g_mainFont18;
+int g_mainHover;                // last button hovered (for the hover sound)
+int g_mainAnim[4];              // hover anim frame per button, -1 = idle
+bool g_inMainMenu;
+bool g_mainMenuShown;
+bool g_firstMainMenu = true;
 
 // Runs the main menu. Returns 0 quit, 1 play, 2 options, 3 high scores, 4 vault.
-// FUNCTION: PINBALL 0x0040d4f0
 int __fastcall MainMenu()
 {
     int nframes;
@@ -240,7 +239,6 @@ int __fastcall MainMenu()
 }
 
 // Item proc for the main menu buttons; Exit asks for confirmation first.
-// FUNCTION: PINBALL 0x0040de10
 int __stdcall MainMenuProc(HWND hwnd, int msg, int id, int p4)
 {
     TBRect r;
@@ -270,11 +268,10 @@ int __stdcall MainMenuProc(HWND hwnd, int msg, int id, int p4)
     return 0;
 }
 
-TBBuffer* g_mainMarqueeBuf;     // 0x00477fbc
-int g_mainMarqueePos;           // 0x00477fa0
+TBBuffer* g_mainMarqueeBuf;
+int g_mainMarqueePos;
 
 // Same as SetMarquee but for the main menu strip (22 pixels high, starts 250 dots off the left).
-// FUNCTION: PINBALL 0x0040df50
 void __fastcall SetMainMarquee(const char* text, const char* font)
 {
     if (g_mainMarqueeBuf)
@@ -294,18 +291,17 @@ void __fastcall SetMainMarquee(const char* text, const char* font)
     }
 }
 
-bool g_playerButtonsDirty;                  // 0x0046db80
-int g_menuNumPlayers;           // 0x00477fec 1-4 players picked on the main menu
-TBItemBg* g_playerImg;          // 0x00477fd4
+bool g_playerButtonsDirty;
+int g_menuNumPlayers;           // 1-4 players picked on the main menu
+TBItemBg* g_playerImg;
 
-TBBuffer* g_mainBuffer;         // 0x00477fb8 (declared above)
-extern char g_loginName[];      // 0x0047b671
-char* g_mainMarqueeSep = "                     ";  // 0x0046db28
+TBBuffer* g_mainBuffer;         // declared above
+extern char g_loginName[];
+char* g_mainMarqueeSep = "                     ";
 
 // Builds ~2750 characters of marquee text: the login name, one of ten greetings (12001..12010),
 // then random entries: either a high score record with one of its three captions (12012 + 3n)
 // or a random filler line from 12034 on. Rebuilt each time the text has scrolled past.
-// FUNCTION: PINBALL 0x0040e040
 void __fastcall BuildMainMarquee()
 {
     char* buf = new char[3000];
@@ -344,7 +340,6 @@ void __fastcall BuildMainMarquee()
 }
 
 // Main menu version of UpdateScoreMarquee: 0x194 dots at (0x17e,0x5c), rebuilds the text at the end.
-// FUNCTION: PINBALL 0x0040e2b0
 void __fastcall UpdateMainMarquee()
 {
     if (g_mainMarqueeBuf) {
@@ -378,19 +373,16 @@ void __fastcall UpdateMainMarquee()
     }
 }
 
-extern int g_tableLoadMode;      // 0x0047bb6c (-1 none, 1 saved game, 2 new)
-extern int g_tableStartParam;            // 0x0047bb70
-extern int g_ngResult;          // 0x00477ff0 0x2af9 PLAY, 0x2afa CANCEL, -1 quit
-void __fastcall PBInit_StopMusic();     // 0x00427e50
-void UpdatePlayerButtons();             // 0x0040e630
+extern int g_tableLoadMode;      // -1 none, 1 saved game, 2 new
+extern int g_tableStartParam;
+extern int g_ngResult;          // 0x2af9 PLAY, 0x2afa CANCEL, -1 quit
+void __fastcall PBInit_StopMusic();
+void UpdatePlayerButtons();
 
 // Item hook of the new game / player sign-in screen (installed with SetScreenHook by NewGame).
 // Enter/Escape (WM_COMMAND IDOK/IDCANCEL) become PLAY/CANCEL item notifications; PLAY starts a
 // new table load, CANCEL stops the music and leaves attract mode; the 1-4 player buttons are
 // radio buttons that set the player count; the name boxes click when activated (p4 bit 2).
-// DECOMP: the item cases `break` to ONE `return p4` (the compiler still copies the tail into
-// each case); per-case `return p4` makes MSVC push ebx/esi at entry instead of in the 0x2400 case.
-// FUNCTION: PINBALL 0x0040e490
 int __stdcall NewGameKeyProc(HWND hwnd, int msg, int id, int p4)
 {
     switch (msg) {
@@ -444,7 +436,6 @@ int __stdcall NewGameKeyProc(HWND hwnd, int msg, int id, int p4)
 
 // Syncs the 1-4 player buttons (0x2afc..0x2aff) with g_menuNumPlayers, draws a player image frame
 // per player and turns off (flags 0xc) the name boxes 0x2b0c..0x2b0e of absent players.
-// FUNCTION: PINBALL 0x0040e630
 void UpdatePlayerButtons()
 {
     g_playerButtonsDirty = true;

@@ -25,17 +25,6 @@ struct TBSoundCleanup {
     }
 };
 
-// FUNCTION: PINBALL 0x0044ab20
-// SYMBOL: _$E4
-
-// FUNCTION: PINBALL 0x0044ab30
-// SYMBOL: _$E1
-
-// FUNCTION: PINBALL 0x0044ab40
-// SYMBOL: _$E3
-
-// FUNCTION: PINBALL 0x0044ab50
-// SYMBOL: _$E2
 static TBSoundCleanup s_tbSoundCleanup;
 
 static inline void TBSoundStartTimer()
@@ -49,7 +38,6 @@ static inline void TBSoundStartTimer()
     }
 }
 
-// FUNCTION: PINBALL 0x0044ab90
 TBSoundDeviceDirect::TBSoundDeviceDirect()
 {
     m_enabled = 1;
@@ -57,7 +45,6 @@ TBSoundDeviceDirect::TBSoundDeviceDirect()
     m_suspended = 0;
 }
 
-// FUNCTION: PINBALL 0x0044abc0
 TBSoundDeviceDirect::~TBSoundDeviceDirect()
 {
 }
@@ -65,7 +52,6 @@ TBSoundDeviceDirect::~TBSoundDeviceDirect()
 // Creates a device for ids base..base+range. The first device loads DSOUND.DLL (or dll),
 // creates DirectSound (priority level, falling back to normal) and starts the timer.
 // Returns 1, or 0 with g_tbError 13 (ids already taken), 14 (DirectSound failed), 8 (no memory).
-// FUNCTION: PINBALL 0x0044abd0
 int __fastcall TBSoundOpenDirect(unsigned int base, unsigned int range, const char* dll, int stream)
 {
     if (TBSoundFindDevice(base) || TBSoundFindDevice(base + range)) {
@@ -78,7 +64,7 @@ int __fastcall TBSoundOpenDirect(unsigned int base, unsigned int range, const ch
         TBDSCreate create;
         g_tbDSoundLib = LoadLibraryA(dll);
         if (!g_tbDSoundLib
-            || (create = (TBDSCreate)GetProcAddress(g_tbDSoundLib, "DirectSoundCreate"), !g_tbDSoundLib)   // DECOMP: retests the lib, as the original
+            || (create = (TBDSCreate)GetProcAddress(g_tbDSoundLib, "DirectSoundCreate"), !g_tbDSoundLib)
             || !create
             || create(0, &g_tbDSound, 0)
             || (g_tbDSound->SetCooperativeLevel(g_tbHwnd, DSSCL_PRIORITY)
@@ -115,7 +101,6 @@ int __fastcall TBSoundOpenDirect(unsigned int base, unsigned int range, const ch
 
 // Sets the primary buffer format (0 = keep the current value) and starts it playing so the
 // mixer stays running between sounds.
-// FUNCTION: PINBALL 0x0044add0
 void __fastcall TBSoundSetFormat(unsigned int channels, unsigned int rate, unsigned int bits)
 {
     if (!channels)
@@ -154,7 +139,6 @@ void __fastcall TBSoundSetFormat(unsigned int channels, unsigned int rate, unsig
 }
 
 // Releases this device; the last one also stops everything and shuts DirectSound down.
-// FUNCTION: PINBALL 0x0044af30
 void TBSoundDeviceDirect::Close()
 {
     if (--g_tbSoundRefs == 0 && g_tbDSound) {
@@ -209,8 +193,6 @@ void TBSoundDeviceDirect::Close()
 // Plays sound id on a free voice, or steals the lowest-priority voice not above prio (flags & 1:
 // only strictly lower ones). flags: 2 loop, 4 don't start if this id is already playing,
 // 8 only if already cached (adds a reference). Returns a channel handle or 0.
-// DECOMP: status declared before the lock (in the inner block it lands in vol's dead slot).
-// FUNCTION: PINBALL 0x0044b0b0
 unsigned int TBSoundDeviceDirect::Play(unsigned int id, unsigned int prio, unsigned int flags, int pan, int vol, int freq)
 {
     Reap();
@@ -280,8 +262,6 @@ unsigned int TBSoundDeviceDirect::Play(unsigned int id, unsigned int prio, unsig
             else
                 p = pan * 2000 / 127;
             ch->buf->SetPan(p);
-            // DECOMP: one conditional expression (0 stays 0, else clamped to 100..100000); the if-chain
-            // DECOMP: form puts freq in eax instead of the original's ecx.
             ch->buf->SetFrequency(!freq ? 0 : freq <= 100 ? 100 : freq >= 100000 ? 100000 : freq);
             ch->buf->GetStatus(&status);
             if ((status == DSBSTATUS_BUFFERLOST && !Stream(idx, 1))   // lost: reload the data from disk
@@ -307,9 +287,6 @@ unsigned int TBSoundDeviceDirect::Play(unsigned int id, unsigned int prio, unsig
 }
 
 // Stops one id or handle; m_base stops every sound of this device.
-// DECOMP: the found voice `break`s to the one LeaveCriticalSection (a return inside the loop keeps
-// DECOMP: ebp pushed at entry; the original shrink-wraps it).
-// FUNCTION: PINBALL 0x0044b410
 void TBSoundDeviceDirect::Stop(unsigned int id)
 {
     if (id == m_base) {
@@ -353,7 +330,6 @@ void TBSoundDeviceDirect::Stop(unsigned int id)
 }
 
 // For a handle returns the id playing on that voice (0 if none); for an id 1 if playing.
-// FUNCTION: PINBALL 0x0044b580
 int TBSoundDeviceDirect::IsPlaying(unsigned int id)
 {
     Reap();
@@ -374,7 +350,6 @@ int TBSoundDeviceDirect::IsPlaying(unsigned int id)
     return 0;
 }
 
-// FUNCTION: PINBALL 0x0044b640
 int TBSoundDeviceDirect::Load(unsigned int id)
 {
     if (!m_suspended && Cache(id, 1) >= 0)
@@ -384,7 +359,6 @@ int TBSoundDeviceDirect::Load(unsigned int id)
 
 // Drops a reference to id and frees its buffer once nothing else holds or plays it;
 // m_base unloads everything.
-// FUNCTION: PINBALL 0x0044b670
 int TBSoundDeviceDirect::Unload(unsigned int id)
 {
     int s;
@@ -449,7 +423,6 @@ int TBSoundDeviceDirect::Unload(unsigned int id)
 // on: 1 suspend, 0 resume, -1 query. Suspends are counted over all devices; when every device is
 // suspended (e.g. the app lost focus) DirectSound is released completely, and it is recreated
 // on the first resume (cached samples are reloaded if g_tbSoundKeep). Returns the state.
-// FUNCTION: PINBALL 0x0044b830
 int TBSoundDeviceDirect::Suspend(int on)
 {
     EnterCriticalSection(&g_tbSoundCS);
@@ -513,7 +486,6 @@ int TBSoundDeviceDirect::Suspend(int on)
 }
 
 // Restarts the multimedia timer if it has not ticked within a second of being started.
-// FUNCTION: PINBALL 0x0044ba80
 void TBSoundDeviceDirect::Idle()
 {
     if (g_tbSoundTime && g_tbSoundTimer && g_tbSoundTime + 1000 < timeGetTime()) {
@@ -527,7 +499,6 @@ void TBSoundDeviceDirect::Idle()
 }
 
 // on: 0 disables (stops all), 1 enables, < 0 queries. Returns the old state.
-// FUNCTION: PINBALL 0x0044bb30
 int TBSoundDeviceDirect::Enable(int on)
 {
     int old = m_enabled;
@@ -540,7 +511,6 @@ int TBSoundDeviceDirect::Enable(int on)
 }
 
 // Device description for m_base, else the sound's file name "sx_nnnn.wav" (static buffer).
-// FUNCTION: PINBALL 0x0044bb70
 const char* TBSoundDeviceDirect::GetName(unsigned int id)
 {
     if (id == m_base) {
@@ -551,7 +521,6 @@ const char* TBSoundDeviceDirect::GetName(unsigned int id)
     return g_tbSoundName;
 }
 
-// FUNCTION: PINBALL 0x0044bbc0
 int TBSoundDeviceDirect::SetVolume(unsigned int id, int vol)
 {
     int old = 0;
@@ -582,7 +551,6 @@ int TBSoundDeviceDirect::SetVolume(unsigned int id, int vol)
     return old;
 }
 
-// FUNCTION: PINBALL 0x0044bd20
 int TBSoundDeviceDirect::SetPan(unsigned int id, int pan)
 {
     if (pan <= -127)
@@ -609,7 +577,6 @@ int TBSoundDeviceDirect::SetPan(unsigned int id, int pan)
     return pan;
 }
 
-// FUNCTION: PINBALL 0x0044be40
 int TBSoundDeviceDirect::SetFreq(unsigned int id, int freq)
 {
     if (freq == DSBFREQUENCY_ORIGINAL)
@@ -636,7 +603,6 @@ int TBSoundDeviceDirect::SetFreq(unsigned int id, int freq)
 
 // Sample cache lookup by id. ref > 0 adds a reference (ref == 1 also loads the file if needed),
 // ref < 0 drops one (unloading at zero), 0 just looks it up. Returns the slot or -1.
-// FUNCTION: PINBALL 0x0044bf40
 int TBSoundDeviceDirect::Cache(unsigned int id, int ref)
 {
     int refs = 0;
@@ -679,7 +645,6 @@ int TBSoundDeviceDirect::Cache(unsigned int id, int ref)
 }
 
 // Frees voices whose sound has finished and drops their cache references.
-// FUNCTION: PINBALL 0x0044c090
 void TBSoundDeviceDirect::Reap()
 {
     TBSoundChannel* c = g_tbChannels;
@@ -714,7 +679,6 @@ void TBSoundDeviceDirect::Reap()
 }
 
 // Loads a .wav into a new static buffer. *size gets the data size. Returns 1 on success.
-// FUNCTION: PINBALL 0x0044c180
 int TBSoundDeviceDirect::LoadBuffer(const char* path, IDirectSoundBuffer** buf, int* size)
 {
     DSBUFFERDESC desc;
@@ -769,7 +733,6 @@ int TBSoundDeviceDirect::LoadBuffer(const char* path, IDirectSoundBuffer** buf, 
 // last call (half a second the first time), in chunks of at least 4 KB. At the end of the file
 // it loops back to loopPos or pads with 0x80 (8-bit silence) until the ring has played out,
 // then marks the voice finished (streaming = 2). Returns 1 if data was written.
-// FUNCTION: PINBALL 0x0044c2f0
 int TBSoundDeviceDirect::Stream(int channel, int mode)
 {
     DWORD n;
@@ -908,7 +871,6 @@ leave:
 }
 
 // Reads n bytes of PCM from fp, decoding 4-bit ADPCM if compressed (n / (bits / 4) input bytes).
-// FUNCTION: PINBALL 0x0044c7e0
 unsigned int __fastcall TBSoundReadStream(TBSoundDecoder* d, char* dst, unsigned int n, FILE* fp, int compressed)
 {
     if (!compressed)
@@ -929,7 +891,6 @@ unsigned int __fastcall TBSoundReadStream(TBSoundDecoder* d, char* dst, unsigned
 }
 
 // 50 ms timer (own thread): refills every streaming voice that isn't locked.
-// FUNCTION: PINBALL 0x0044c8a0
 void CALLBACK TBSoundTimerProc(UINT, UINT, DWORD, DWORD, DWORD)
 {
     if (!g_tbSoundInTimer) {
@@ -947,7 +908,6 @@ void CALLBACK TBSoundTimerProc(UINT, UINT, DWORD, DWORD, DWORD)
     }
 }
 
-// FUNCTION: PINBALL 0x0044c940
 int __fastcall TBSoundOpenDirectStream(unsigned int base, unsigned int range, const char* dll)
 {
     return TBSoundOpenDirect(base, range, dll, 1);
@@ -955,7 +915,6 @@ int __fastcall TBSoundOpenDirectStream(unsigned int base, unsigned int range, co
 
 // Streaming play: same voice selection as TBSoundDeviceDirect::Play, but the sound gets its own
 // TB_SOUND_RING-byte looping buffer fed from the open file by Stream. flags & 2 loops the file.
-// FUNCTION: PINBALL 0x0044c950
 unsigned int TBSoundDeviceDirectStream::Play(unsigned int id, unsigned int prio, unsigned int flags, int pan, int vol, int freq)
 {
     if (!g_tbSoundTimer)

@@ -1,6 +1,6 @@
-// DirectSound audio devices (Pinball.exe 0x44ab20-0x44c950).
-// Base TBSoundDevice (vtable 0x004679b0) and its free helpers live in toolbox1's range
-// (0x441190-0x4415f0); they are only declared here.
+// DirectSound audio devices (Pinball.exe).
+// Base TBSoundDevice and its free helpers live in toolbox1's range
+// they are only declared here.
 #ifndef TBSOUND_H
 #define TBSOUND_H
 
@@ -9,13 +9,13 @@
 #include <stdio.h>
 #include <dsound.h>
 
-extern char g_tbVolumeTable[];                    // 0x00474684 [100 - vol] -> dB
+extern char g_tbVolumeTable[];                    // [100 - vol] -> dB
 
-// vtable 0x004679b0, size 0x10 (derived: 0x20)
+// size 0x10 (derived: 0x20)
 class TBSoundDevice {
 public:
-    TBSoundDevice();                                   // 0x00441570
-    ~TBSoundDevice();                                  // 0x004415a0 (not virtual)
+    TBSoundDevice();
+    ~TBSoundDevice();                                  // not virtual
     virtual void Close();                              // 0
     virtual unsigned int Play(unsigned int id, unsigned int prio, unsigned int flags, int pan, int vol, int freq);  // 1
     virtual void Stop(unsigned int id);                // 2
@@ -32,12 +32,12 @@ public:
     virtual void Notify(int what);                     // 13
     virtual const char* GetName(unsigned int id);      // 14
 
-    TBSoundDevice* m_next;   // +0x04 list head 0x0048b44c
+    TBSoundDevice* m_next;   // +0x04 list head
     unsigned int m_base;     // +0x08 first sound id; id == m_base means "all"
     unsigned int m_range;    // +0x0c
 };
 
-// vtable 0x004679f0; streaming variant 0x00467a34 (same object, m_stream = 1)
+// streaming variant (same object, m_stream = 1)
 class TBSoundDeviceDirect : public TBSoundDevice {
 public:
     TBSoundDeviceDirect();
@@ -57,7 +57,7 @@ public:
     virtual const char* GetName(unsigned int id);
     virtual int Stream(int channel, int mode);         // 15
 
-    void Reap();                                       // 0x0044c090
+    void Reap();
     // DirectSound attenuation (hundredths of dB) for a 0..100 volume scaled by m_volume.
     int DBVolume(int vol)
     {
@@ -70,8 +70,8 @@ public:
         }
         return db * -100;
     }
-    int Cache(unsigned int id, int ref);               // 0x0044bf40
-    int LoadBuffer(const char* path, IDirectSoundBuffer** buf, int* size);   // 0x0044c180
+    int Cache(unsigned int id, int ref);
+    int LoadBuffer(const char* path, IDirectSoundBuffer** buf, int* size);
 
     int m_suspended;         // +0x10
     int m_enabled;           // +0x14
@@ -85,7 +85,7 @@ public:
     virtual unsigned int Play(unsigned int id, unsigned int prio, unsigned int flags, int pan, int vol, int freq);
 };
 
-// One cached sample buffer (500 at 0x0048dae8, 16 bytes).
+// One cached sample buffer (500 at g_tbSamples, 16 bytes).
 struct TBSoundSample {
     IDirectSoundBuffer* buf;   // +0x00
     unsigned int id;           // +0x04
@@ -110,7 +110,7 @@ struct TBSoundDecoder {
     short bits;                // +0x24 (struct padded to 0x28)
 };
 
-// One playing voice (16 at 0x0048fa38, 0x50 bytes).
+// One playing voice (16 at g_tbChannels, 0x50 bytes).
 struct TBSoundChannel {
     IDirectSoundBuffer* buf;   // +0x00
     FILE* fp;                  // +0x04 open stream file
@@ -156,50 +156,50 @@ struct TBWaveFileHeader {
 #define TB_SOUND_CHANNELS 16
 #define TB_SOUND_HANDLE 0x8000000
 
-extern TBSoundDevice* g_tbSoundDevices;           // 0x0048b44c
-extern int g_tbSoundRefs;                         // 0x0048dadc
-extern unsigned int g_tbSoundBits;                // 0x0048dad8
-extern HMODULE g_tbDSoundLib;                     // 0x0048dae4
-extern TBSoundSample g_tbSamples[TB_SOUND_SAMPLES];   // 0x0048dae8
-extern unsigned int g_tbSoundSuspends;            // 0x0048fa28
-extern unsigned int g_tbSoundRate;                // 0x0048fa2c
-extern MMRESULT g_tbSoundTimer;                   // 0x0048fa30
-extern int g_tbSoundInTimer;                      // 0x0048fa34
-extern TBSoundChannel g_tbChannels[TB_SOUND_CHANNELS];   // 0x0048fa38
-extern unsigned int g_tbSoundChans;               // 0x0048ff38
-extern CRITICAL_SECTION g_tbSoundCS;              // 0x0048ff40
-extern IDirectSound* g_tbDSound;                  // 0x0048ff58
-extern char g_tbSoundStr[];                       // 0x0048ff5c
-extern char g_tbSoundName[];                      // 0x0048ff68
-extern DWORD g_tbSoundTime;                       // 0x00490094
-extern int g_tbSoundSpin;                         // 0x00490098
-extern int g_tbSoundBytes;                        // 0x0049009c
-extern int g_tbSoundKeep;                         // 0x004900a0
-extern int g_tbSoundCtrlFreq;                     // 0x004900a4
-extern char* g_tbSoundDecomp;                     // 0x004900a8
-extern int g_tbSoundCtrlPan;                      // 0x00474680
-extern char g_tbVolumeTable[];                    // 0x00474684 [100 - vol] -> -dB/100
+extern TBSoundDevice* g_tbSoundDevices;
+extern int g_tbSoundRefs;
+extern unsigned int g_tbSoundBits;
+extern HMODULE g_tbDSoundLib;
+extern TBSoundSample g_tbSamples[TB_SOUND_SAMPLES];
+extern unsigned int g_tbSoundSuspends;
+extern unsigned int g_tbSoundRate;
+extern MMRESULT g_tbSoundTimer;
+extern int g_tbSoundInTimer;
+extern TBSoundChannel g_tbChannels[TB_SOUND_CHANNELS];
+extern unsigned int g_tbSoundChans;
+extern CRITICAL_SECTION g_tbSoundCS;
+extern IDirectSound* g_tbDSound;
+extern char g_tbSoundStr[];
+extern char g_tbSoundName[];
+extern DWORD g_tbSoundTime;
+extern int g_tbSoundSpin;
+extern int g_tbSoundBytes;
+extern int g_tbSoundKeep;
+extern int g_tbSoundCtrlFreq;
+extern char* g_tbSoundDecomp;
+extern int g_tbSoundCtrlPan;
+extern char g_tbVolumeTable[];                    // [100 - vol] -> -dB/100
 
-extern int g_tbError;                             // 0x0048da98
-extern HWND g_tbHwnd;                             // 0x00489b28
+extern int g_tbError;
+extern HWND g_tbHwnd;
 
-TBSoundDevice* __fastcall TBSoundFindDevice(unsigned int id);   // 0x00441190
-void __fastcall TBSoundNotify(unsigned int id, int what);      // 0x00441380
-void* __fastcall TBSoundLoadWave(const char* path, int header); // 0x004413a0
-const char* __fastcall TBSoundGetPath(unsigned int id);         // 0x00441360
+TBSoundDevice* __fastcall TBSoundFindDevice(unsigned int id);
+void __fastcall TBSoundNotify(unsigned int id, int what);
+void* __fastcall TBSoundLoadWave(const char* path, int header);
+const char* __fastcall TBSoundGetPath(unsigned int id);
 
-void* __fastcall TBMemAlloc(unsigned int size, unsigned int flags);   // 0x004330c0
-void __fastcall TBMemFree(void* p);                                   // 0x004330e0
-char* __fastcall TBStrCpy(char* dst, const char* src);                // 0x00433110
+void* __fastcall TBMemAlloc(unsigned int size, unsigned int flags);
+void __fastcall TBMemFree(void* p);
+char* __fastcall TBStrCpy(char* dst, const char* src);
 
-bool __fastcall TBFileLocate(const char* name, char* path, long* offset, long* size);  // 0x004326c0 TBFile::Locate
-void __cdecl PBDebugf(const char* fmt, ...);                          // 0x00402040 (empty)
-extern "C" void __cdecl TBAdpcmDecodeBlock(TBSoundDecoder* d, unsigned int n);   // 0x00456e90
-unsigned int __fastcall TBSoundReadStream(TBSoundDecoder* d, char* dst, unsigned int n, FILE* fp, int compressed);  // 0x0044c7e0
+bool __fastcall TBFileLocate(const char* name, char* path, long* offset, long* size);  // TBFile::Locate
+void __cdecl PBDebugf(const char* fmt, ...);                          // empty
+extern "C" void __cdecl TBAdpcmDecodeBlock(TBSoundDecoder* d, unsigned int n);
+unsigned int __fastcall TBSoundReadStream(TBSoundDecoder* d, char* dst, unsigned int n, FILE* fp, int compressed);
 #define TB_SOUND_RING 0x15800   // 88200 bytes: 0.5 s of 44.1 kHz 16-bit stereo
 
-int __fastcall TBSoundOpenDirect(unsigned int base, unsigned int range, const char* dll, int stream);  // 0x0044abd0
-void CALLBACK TBSoundTimerProc(UINT, UINT, DWORD, DWORD, DWORD);      // 0x0044c8a0
+int __fastcall TBSoundOpenDirect(unsigned int base, unsigned int range, const char* dll, int stream);
+void CALLBACK TBSoundTimerProc(UINT, UINT, DWORD, DWORD, DWORD);
 
 // Lock a channel against the timer callback.
 #define TB_LOCK(c) { (c)++; while ((c) == 2) g_tbSoundSpin++; if (!(c)) (c)++; }

@@ -1,5 +1,5 @@
 // TBBFile: chunked ("IFF-like", 4-char ids) binary file on top of TBFile.
-// Implemented in toolbox2's range (0x44d710..0x44db..). Declared here because toolbox1 code
+// Implemented in toolbox2's range (TBBFile::TBBFile..0x44db..). Declared here because toolbox1 code
 // (TBBitmapTable, ...) creates them; toolbox2 should include this header rather than redefine.
 // Chunk-state layout recovered by toolbox2 (see include/toolbox2/tbbfile.h).
 #ifndef TOOLBOX_TBBFILE_H
@@ -17,14 +17,14 @@ struct TBBChunkState {
     char id[3][4];          // +0x3c 4-char id per level
 };
 
-// vtable 0x467a84, size 0x48
+// size 0x48
 class TBBFile : public TBFile {
 public:
-    TBBFile();                                     // 0x44d710
-    ~TBBFile();                                    // 0x44d740
-    virtual bool FindChunk(const char* id, int n); // 2  0x44d8b0
-    virtual bool StartChunk(const char* id);       // 3  0x44d770
-    virtual bool EndChunk();                       // 4  0x44d800
+    TBBFile();
+    ~TBBFile();
+    virtual bool FindChunk(const char* id, int n); // 2
+    virtual bool StartChunk(const char* id);       // 3
+    virtual bool EndChunk();                       // 4
 
     int m_depth;          // +0x1c writer nesting depth (0..2)
     union {

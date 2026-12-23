@@ -1,15 +1,12 @@
 #include "toolbox2/tb2common.h"
 #include <ctype.h>
 
-static char s_relPath[300];   // 0x00491648
+static char s_relPath[300];
 
 // Returns path relative to the directory base (default "."), in a static buffer.
 // Both are made absolute first; if base looks like a file name it is cut back to its directory.
 // The comparison is case-insensitive. Paths on another drive (no common prefix) come back as
 // the full absolute path; otherwise one "..\\" is emitted per directory left in base.
-// DECOMP: one `return s_relPath;` at the end (if/else, the copy written in both else arms): with a
-// DECOMP: return in each branch the compiler pushes esi at entry instead of shrink-wrapping it.
-// FUNCTION: PINBALL 0x004568b0
 char* __fastcall TBRelativePath(const char* base, const char* path)
 {
     char b[300];

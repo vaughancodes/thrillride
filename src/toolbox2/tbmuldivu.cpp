@@ -4,7 +4,6 @@
 #define TB_NAKED __declspec(naked)
 
 // Unsigned a * b / c with a 64-bit intermediate; used to scale random numbers into a range.
-// FUNCTION: PINBALL 0x00457f0e
 extern "C" TB_NAKED unsigned int TBMulDivU(unsigned int a, unsigned int b, unsigned int c)
 {
     __asm {

@@ -5,7 +5,6 @@
 #include "toolbox/tbstring.h"
 
 // flags bit 0: zero the block.
-// FUNCTION: PINBALL 0x004330c0
 void* __fastcall TBMemAlloc(size_t size, unsigned int flags)
 {
     if (flags & 1)
@@ -13,14 +12,12 @@ void* __fastcall TBMemAlloc(size_t size, unsigned int flags)
     return malloc(size);
 }
 
-// FUNCTION: PINBALL 0x004330e0
 void __fastcall TBMemFree(void* p)
 {
     if (p)
         free(p);
 }
 
-// FUNCTION: PINBALL 0x004330f0
 unsigned int __fastcall TBStrLen(const char* s)
 {
     int n = 0;
@@ -32,7 +29,6 @@ unsigned int __fastcall TBStrLen(const char* s)
 }
 
 // Returns a pointer to the terminating 0 written in dst, for chaining copies.
-// FUNCTION: PINBALL 0x00433110
 char* __fastcall TBStrCpy(char* dst, const char* src)
 {
     if (src) {
@@ -48,7 +44,6 @@ char* __fastcall TBStrCpy(char* dst, const char* src)
 }
 
 // Copies at most n chars; only terminates if there was room left. Returns the end of dst.
-// FUNCTION: PINBALL 0x00433140
 char* __fastcall TBStrNCpy(char* dst, const char* src, int n)
 {
     if (src && dst) {
@@ -65,7 +60,6 @@ char* __fastcall TBStrNCpy(char* dst, const char* src, int n)
 }
 
 // Appends src; returns the end of the result like TBStrCpy.
-// FUNCTION: PINBALL 0x00433170
 char* __fastcall TBStrCat(char* dst, const char* src)
 {
     if (!src)
@@ -77,7 +71,6 @@ char* __fastcall TBStrCat(char* dst, const char* src)
     return TBStrCpy(dst, src);
 }
 
-// FUNCTION: PINBALL 0x004331a0
 int __fastcall TBStrNICmp(const char* a, const char* b, int n)
 {
     int ca = 0;
@@ -95,7 +88,6 @@ int __fastcall TBStrNICmp(const char* a, const char* b, int n)
     return ca - cb;
 }
 
-// FUNCTION: PINBALL 0x00433210
 int __fastcall TBStrICmp(const char* a, const char* b)
 {
     int ca, cb;
@@ -110,7 +102,6 @@ int __fastcall TBStrICmp(const char* a, const char* b)
     return ca - cb;
 }
 
-// FUNCTION: PINBALL 0x00433260
 int __fastcall TBStrNCmp(const char* a, const char* b, int n)
 {
     int ca = 0;
@@ -129,7 +120,6 @@ int __fastcall TBStrNCmp(const char* a, const char* b, int n)
 }
 
 // Case-insensitive strchr.
-// FUNCTION: PINBALL 0x004332b0
 char* __fastcall TBStrIChr(char* s, unsigned char c)
 {
     if (s) {
@@ -145,7 +135,6 @@ char* __fastcall TBStrIChr(char* s, unsigned char c)
     return 0;
 }
 
-// FUNCTION: PINBALL 0x00433310
 char* __fastcall TBStrChr(char* s, unsigned char c)
 {
     if (s) {
@@ -160,7 +149,6 @@ char* __fastcall TBStrChr(char* s, unsigned char c)
     return 0;
 }
 
-// FUNCTION: PINBALL 0x00433340
 char* __fastcall TBStrRChr(char* s, unsigned char c)
 {
     char* p = s + TBStrLen(s);
@@ -174,7 +162,6 @@ char* __fastcall TBStrRChr(char* s, unsigned char c)
 }
 
 // atoi: skips leading whitespace/control chars, optional '-', decimal digits only.
-// FUNCTION: PINBALL 0x00433370
 int __fastcall TBAtoI(const char* s)
 {
     int n = 0;

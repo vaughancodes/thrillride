@@ -1,16 +1,16 @@
 // Toolbox string tables, input state (mouse/keyboard), cursor and hotspot lists
-// (0x4373c0-0x4383c0). Names are provisional.
+// Names are provisional.
 #ifndef TOOLBOX_TBMSG_H
 #define TOOLBOX_TBMSG_H
 
 #include <windows.h>
 
-// View of TBText (owned by F1/tbtext; vtable 0x467784, size 0x34): string table resource.
+// View of TBText (owned by F1/tbtext;, size 0x34): string table resource.
 class TBStringTable {
 public:
-    virtual bool Remove();      // 0  0x437370
+    virtual bool Remove();      // 0
     int m_res[5];               // +0x04 TBResource fields
-    TBStringTable* m_next;      // +0x18 list head 0x48a5c4
+    TBStringTable* m_next;      // +0x18 list head
     char* m_text;               // +0x1c
     char** m_strings;           // +0x20
     unsigned int m_first;       // +0x24 first string id
@@ -45,33 +45,33 @@ struct TBPoint {
 
 class TBStrings {
 public:
-    static int __fastcall Remove(unsigned int id);                 // 0x4373c0
-    static TBStringTable* __fastcall Find(unsigned int id);        // 0x4373e0
-    static int __fastcall GetCount(unsigned int id);               // 0x437420
-    static char* __fastcall Get(unsigned int id);                  // 0x437440
+    static int __fastcall Remove(unsigned int id);
+    static TBStringTable* __fastcall Find(unsigned int id);
+    static int __fastcall GetCount(unsigned int id);
+    static char* __fastcall Get(unsigned int id);
 };
 
 class TBInput {
 public:
-    static void Update();                                          // 0x4375d0
-    static void Reset();                                           // 0x4376c0
-    static void __fastcall GetMouse(TBBufferView* buf, int* x, int* y); // 0x4376e0
-    static void __fastcall Forget(TBBufferView* buf);              // 0x4377d0
-    static TBBufferView* __fastcall GetLiveMouse(int* x, int* y);  // 0x4378e0
-    static bool __fastcall SetMouse(int x, int y);                 // 0x437900
-    static int __fastcall SetCursor(unsigned int id, unsigned int prio); // 0x437980
-    static int __fastcall SetUserCursor(HCURSOR cur, unsigned int prio); // 0x437ab0
-    static void __fastcall OnMessage(HWND wnd, UINT msg, WPARAM wp, LPARAM lp); // 0x437af0
+    static void Update();
+    static void Reset();
+    static void __fastcall GetMouse(TBBufferView* buf, int* x, int* y);
+    static void __fastcall Forget(TBBufferView* buf);
+    static TBBufferView* __fastcall GetLiveMouse(int* x, int* y);
+    static bool __fastcall SetMouse(int x, int y);
+    static int __fastcall SetCursor(unsigned int id, unsigned int prio);
+    static int __fastcall SetUserCursor(HCURSOR cur, unsigned int prio);
+    static void __fastcall OnMessage(HWND wnd, UINT msg, WPARAM wp, LPARAM lp);
 
-    static TBPoint s_liveMouse;     // 0x48a9f0
-    static TBPoint s_mouse;         // 0x48a9d0
-    static TBPoint s_clickMouse;    // 0x48aa38
+    static TBPoint s_liveMouse;
+    static TBPoint s_mouse;
+    static TBPoint s_clickMouse;
 };
 
-// Hotspot manager (0x438080-0x438380); TBHotspot and the first four are declared in tbbutton.h.
+// Hotspot manager; TBHotspot and the first four are declared in tbbutton.h.
 class TBHotspot;
-unsigned int __fastcall TBHotspotSetFlags(unsigned int flags, unsigned int id, unsigned int group);   // 0x4382e0
-unsigned int __fastcall TBHotspotClearFlags(unsigned int flags, unsigned int id, unsigned int group); // 0x438330
-int __fastcall TBHotspotSetDirty(int dirty, unsigned int id, unsigned int group);                    // 0x438380
+unsigned int __fastcall TBHotspotSetFlags(unsigned int flags, unsigned int id, unsigned int group);
+unsigned int __fastcall TBHotspotClearFlags(unsigned int flags, unsigned int id, unsigned int group);
+int __fastcall TBHotspotSetDirty(int dirty, unsigned int id, unsigned int group);
 
 #endif

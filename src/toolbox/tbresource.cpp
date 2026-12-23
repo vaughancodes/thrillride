@@ -11,7 +11,6 @@ TBResource* TBResource::s_head;
 static char s_pathBuf[260];     // GetPath() result (MAX_PATH)
 
 // Registers this resource under filename (made absolute) and takes a reference.
-// FUNCTION: PINBALL 0x0043ed90
 bool TBResource::Add(const char* filename)
 {
     if (!filename)
@@ -32,7 +31,6 @@ bool TBResource::Add(const char* filename)
 
 // Drops a reference; on the last one (and not locked) unlinks from the list and releases the
 // name/dir atoms unless another resource still uses them. True if it was unlinked.
-// FUNCTION: PINBALL 0x0043ee20
 bool TBResource::Remove()
 {
     if (AddRef(-1) != 0 || m_locked != 0)
@@ -66,7 +64,6 @@ bool TBResource::Remove()
 }
 
 // Adjusts the reference count (clamped at 0) and returns the new count.
-// FUNCTION: PINBALL 0x0043eef0
 int TBResource::AddRef(int delta)
 {
     if ((m_refCount += delta) < 0)
@@ -75,7 +72,6 @@ int TBResource::AddRef(int delta)
 }
 
 // Full path rebuilt from the atoms, in a static buffer; NULL if unregistered.
-// FUNCTION: PINBALL 0x0043ef10
 const char* TBResource::GetPath()
 {
     if (m_dir && m_name) {
@@ -86,7 +82,6 @@ const char* TBResource::GetPath()
     return 0;
 }
 
-// FUNCTION: PINBALL 0x0043ef60
 TBResource* __fastcall TBResource::Find(const char* filename)
 {
     char* path = TBFullPath(0, filename);
@@ -98,7 +93,6 @@ TBResource* __fastcall TBResource::Find(const char* filename)
     return r;
 }
 
-// FUNCTION: PINBALL 0x0043efc0
 TBResource* TBResource::IsRegistered()
 {
     TBResource* r;
@@ -107,9 +101,6 @@ TBResource* TBResource::IsRegistered()
     return r;
 }
 
-// DECOMP: a file-static TBArray of 24-byte records (block size 5) follows the TBResource code;
-// its users are not identified yet. $E5 calls the constructor thunk $E2 and
-// registers the destructor thunk $E3 via atexit ($E4).
 struct TBResRecord { int f[6]; };
 struct TBResRecordArray : TBArray<TBResRecord> {
     TBResRecordArray(int blockSize)
@@ -119,16 +110,4 @@ struct TBResRecordArray : TBArray<TBResRecord> {
         m_flags = 4;
     }
 };
-static TBResRecordArray s_records(5);  // 0x48b408
-
-// FUNCTION: PINBALL 0x0043efe0
-// SYMBOL: _$E5
-
-// FUNCTION: PINBALL 0x0043eff0
-// SYMBOL: _$E2
-
-// FUNCTION: PINBALL 0x0043f020
-// SYMBOL: _$E4
-
-// FUNCTION: PINBALL 0x0043f030
-// SYMBOL: _$E3
+static TBResRecordArray s_records(5);

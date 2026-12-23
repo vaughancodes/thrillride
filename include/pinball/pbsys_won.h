@@ -1,4 +1,4 @@
-// WON (World Opponent Network) internet high-score client: Pinball.exe 0x00430340..0x004310c0.
+// WON (World Opponent Network) internet high-score client: Pinball.exe.
 // WONDLL.dll is loaded at run time and its C API resolved with GetProcAddress.
 #ifndef PBSYS_WON_H
 #define PBSYS_WON_H
@@ -21,7 +21,7 @@ struct PBWonStamp {
 
 // One high-score slot (0x60 bytes).
 struct PBWonScore {
-    // 0x00430340 (thiscall, ret 0x30; last arg unused)
+    // PBWonScore::PBWonScore (thiscall, ret 0x30; last arg unused)
     PBWonScore(int score = 0, int id = 0, PBWonStamp stamp = PBWonStamp(), int level = 0,
                short lightsOut = 0, const char* name = 0, const char* extra = 0, short rank = 0,
                int unused = 0);
@@ -37,7 +37,7 @@ struct PBWonScore {
 
 // Score table for one table/contest: 4 rows x 5 entries + 3 "top" records (0x85c bytes).
 struct PBWonTable {
-    // 0x004303d0
+    // PBWonTable::PBWonTable
     PBWonTable(int s0, const char* n0, const char* p0, int s1, const char* n2, const char* p2,
                int s2, const char* n1, const char* p1);
     PBWonScore m_scores[4][5];       // +0x000
@@ -56,15 +56,15 @@ struct PBWonTable {
 // Thin wrapper over the WONDLL C API.
 class PBWon {
 public:
-    PBWon();                         // 0x004309d0
-    ~PBWon();                        // 0x00430a00
+    PBWon();
+    ~PBWon();
     int Init(const PBWonProduct* product, const char* community, const char* dirServers,
-             const char* keyFile);   // 0x00430a10
-    int Shutdown();                  // 0x00430d80
-    int CreateAccount(const char* user, const char* pw, const char* profile);   // 0x00430e40
+             const char* keyFile);
+    int Shutdown();
+    int CreateAccount(const char* user, const char* pw, const char* profile);
     int ContestCall(const char* user, const char* pw, void* reply, unsigned short* replySize,
-                    void* data, unsigned short dataSize, int type);   // 0x00430f80
-    int MapError(int err);           // 0x00431080
+                    void* data, unsigned short dataSize, int type);
+    int MapError(int err);
 
     char m_open;                 // +0x000 (compared with 1)
     PBWonProduct m_product;      // +0x004
@@ -80,18 +80,18 @@ public:
     unsigned short m_numProfile; // +0x2a2
 };
 
-// Game-side high-score client (used by pbinetscore 0x00429d10 / 0x0042a550).
+// Game-side high-score client (used by pbinetscore PBInet_Connect / PBInet_NewAccount).
 class PBWonScores {
 public:
-    PBWonScores();                   // 0x00430530
-    ~PBWonScores();                  // 0x00430540
-    int Exchange(const char* user, const char* pw, PBWonTable* in, PBWonTable* out);  // 0x00430550
-    void ShowError(int err);         // 0x00430960
-    void CopyName(char* dst, const char* src);   // 0x004309a0
+    PBWonScores();
+    ~PBWonScores();
+    int Exchange(const char* user, const char* pw, PBWonTable* in, PBWonTable* out);
+    void ShowError(int err);
+    void CopyName(char* dst, const char* src);
 
     PBWon m_won;                 // +0x000
 };
 
-void __fastcall PBShowMessage(int id);   // 0x00429c80 (pbinetscore)
+void __fastcall PBShowMessage(int id);   // pbinetscore
 
 #endif

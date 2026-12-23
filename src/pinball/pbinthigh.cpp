@@ -6,28 +6,27 @@
 // Both run their own message loop on an 800x600 overlay buffer with the animated banner and the
 // dot-matrix marquee; the category buttons switch between the easy/medium/hard/custom lists.
 
-int g_hsCat;            // 0x00477f30 list shown: 0-3 = easy/medium/hard/custom
-TBFont* g_hsFont1;      // 0x00477f4c
-TBFont* g_hsFont2;      // 0x00477f50
-TBFont* g_hsFont3;      // 0x00477f54
-static TBInterface* g_hsIfc;   // 0x00477f34
-TBFont* g_hsFontBtn;    // 0x00477f3c
-TBFont* g_hsFontHdr;    // 0x00477f40
-TBFont* g_hsFontCol;    // 0x00477f44
-TBFont* g_hsFontCol2;   // 0x00477f48
-TBFont* g_hsFontCat;    // 0x00477f58
-int g_hsResult;         // 0x00477f5c button id that closed the screen, -1 = quit
+int g_hsCat;            // list shown: 0-3 = easy/medium/hard/custom
+TBFont* g_hsFont1;
+TBFont* g_hsFont2;
+TBFont* g_hsFont3;
+static TBInterface* g_hsIfc;
+TBFont* g_hsFontBtn;
+TBFont* g_hsFontHdr;
+TBFont* g_hsFontCol;
+TBFont* g_hsFontCol2;
+TBFont* g_hsFontCat;
+int g_hsResult;         // button id that closed the screen, -1 = quit
 void __fastcall DrawHighScores();
 void __fastcall UpdateScoreMarquee();
-int __stdcall HighScoreProc(HWND hwnd, int msg, int id, int p4);   // 0x0040bee0
-int __stdcall NetScoreProc(HWND hwnd, int msg, int id, int p4);    // 0x0040c790
+int __stdcall HighScoreProc(HWND hwnd, int msg, int id, int p4);
+int __stdcall NetScoreProc(HWND hwnd, int msg, int id, int p4);
 struct PBWonTable;
-bool __fastcall PBInet_Connect(PBWonTable* in, PBWonTable* out);    // 0x00429d10
-bool __fastcall PBLaunchBrowser(const char* url);                   // 0x0042e340
+bool __fastcall PBInet_Connect(PBWonTable* in, PBWonTable* out);
+bool __fastcall PBLaunchBrowser(const char* url);
 void __fastcall DrawNetScores();
 
 // Local high score screen. Returns 1 to switch to the world scores screen, 0 to leave.
-// FUNCTION: PINBALL 0x0040b590
 int __fastcall HighScoreScreen()
 {
     PBPauseTimers();
@@ -140,7 +139,6 @@ int __fastcall HighScoreScreen()
 // Draws the marquee strip as a dot-matrix display: each source pixel becomes one dot on a 2px
 // grid in the 0x13a-dot window at (0x1c9,0x1b); unlit dots in dark grey, lit ones in green.
 // Scrolls 2 source pixels per call; after the end it restarts at -188 (blank lead-in).
-// FUNCTION: PINBALL 0x0040bb10
 void __fastcall UpdateScoreMarquee()
 {
     if (g_marqueeBuf) {
@@ -175,7 +173,6 @@ void __fastcall UpdateScoreMarquee()
 }
 
 // Redraws the local score rows for g_hsCat and highlights its category button.
-// FUNCTION: PINBALL 0x0040bcf0
 void __fastcall DrawHighScores()
 {
     TBRedrawItem(17000);
@@ -205,7 +202,6 @@ void __fastcall DrawHighScores()
 // Item hook of the local high score screen (installed with SetScreenHook). On item notifications
 // (0x2400): OK / WORLD SCORES close the screen, RESET asks and clears the table, the category
 // buttons switch lists. Returns p4 for item notifications, 0 for anything else.
-// FUNCTION: PINBALL 0x0040bee0
 int __stdcall HighScoreProc(HWND hwnd, int msg, int id, int p4)
 {
     if (msg != 0x2400)
@@ -249,7 +245,6 @@ int __stdcall HighScoreProc(HWND hwnd, int msg, int id, int p4)
 
 // World scores screen (scores fetched from the server, kept in g_highScores2). Always returns 2
 // (back to the local screen) unless the app is quitting.
-// FUNCTION: PINBALL 0x0040c010
 int __fastcall NetScoreScreen()
 {
     PBPauseTimers();
@@ -362,7 +357,6 @@ int __fastcall NetScoreScreen()
 
 
 // Redraws the world score rows for g_hsCat; ranks are just 1..5.
-// FUNCTION: PINBALL 0x0040c5d0
 void __fastcall DrawNetScores()
 {
     TBSetColorRGB(g_hsBuffer, 0x17c0084);
@@ -393,7 +387,6 @@ void __fastcall DrawNetScores()
 // Item hook of the world score screen: OK / LOCAL SCORES close it, SUBMIT asks and then
 // exchanges the tables with the WON server, the category buttons switch lists, 0x467a opens the
 // web score page.
-// FUNCTION: PINBALL 0x0040c790
 int __stdcall NetScoreProc(HWND hwnd, int msg, int id, int p4)
 {
     if (msg != 0x2400)
@@ -437,9 +430,6 @@ int __stdcall NetScoreProc(HWND hwnd, int msg, int id, int p4)
 }
 
 // Formats score with thousands separators into box id; blankZero leaves zero entries empty.
-// DECOMP: id comes first (same __fastcall ABI as (score, id, ...)): callers then load both score
-// DECOMP: halves before the font/blank args, as in the original.
-// FUNCTION: PINBALL 0x0040c8e0
 void __fastcall DrawScoreText(int id, __int64 score, TBFont* font, bool blankZero, int align)
 {
     const char* s = g_emptyStr;

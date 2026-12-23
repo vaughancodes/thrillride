@@ -1,5 +1,5 @@
 // IMA-style ADPCM block decoder (hand-written MASM in the original: ebp frame, no alignment).
-// Same style as asm_adpcm.cpp's encoder (0x456fb3, owned by toolbox2asm). Parameter: a decoder
+// Same style as asm_adpcm.cpp's encoder (TBAdpcmEncodeBlock, owned by toolbox2asm). Parameter: a decoder
 // state block (+0 src, +4 dst, +0x10 nibble index, +0x14 predictor, +0x18 diff, +0x1c byte,
 // +0x1e code, +0x20 step, +0x22 step index, +0x24 bits) and a sample count.
 // Output is 16-bit signed when bits == 16, else 8-bit unsigned (top byte of the sample ^ 0x80).
@@ -7,12 +7,11 @@
 // and uses its low nibble, odd index uses the high nibble of the saved byte. Returns the count.
 #define TB_NAKED __declspec(naked)
 
-extern "C" char g_tbAdpcmIndexTable[]; // 0x00474bb0 index adjust table (short[16])
-extern "C" char g_tbAdpcmStepTable[]; // 0x00474bd0 step table (short[89])
-extern "C" char g_tbAdpcmCount[];    // 0x00474c82 loop counter
-extern "C" char g_tbAdpcmBytes[];    // 0x00474c86 saved count (returned in eax)
+extern "C" char g_tbAdpcmIndexTable[]; // index adjust table (short[16])
+extern "C" char g_tbAdpcmStepTable[]; // step table (short[89])
+extern "C" char g_tbAdpcmCount[];    // loop counter
+extern "C" char g_tbAdpcmBytes[];    // saved count (returned in eax)
 
-// FUNCTION: PINBALL 0x00456e90
 extern "C" TB_NAKED void TBAdpcmDecodeBlock()
 {
     __asm {

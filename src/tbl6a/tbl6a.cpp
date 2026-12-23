@@ -35,7 +35,6 @@ Rock* GetRock(int i);
 
 // Cheat codes are stored with a junk character after every real one; compare
 // case-insensitively against the even characters only.
-// FUNCTION: TBL6A 0x10001000
 bool CheatMatch(const char* s, const char* code)
 {
     int n = strlen(s);
@@ -53,7 +52,6 @@ bool CheatMatch(const char* s, const char* code)
 }
 
 // Table object id -> rock index (rocks are objects 5..19, index 1..15).
-// FUNCTION: TBL6A 0x10001070
 int ObjToRock(int obj)
 {
     int i = obj - 4;
@@ -62,20 +60,17 @@ int ObjToRock(int obj)
 }
 
 // Rocks are numbered from 1.
-// FUNCTION: TBL6A 0x10001090
 Rock* GetRock(int i)
 {
     return &g_rocks[i - 1];
 }
 
-// FUNCTION: TBL6A 0x100010a0
 int RockState(int i)
 {
     return GetRock(i)->state;
 }
 
 // Animation callback for a target's raise/drop animation: ev 0 = finished.
-// FUNCTION: TBL6A 0x100010c0
 char RockAnimDone(int ev, TblAnim* anim)
 {
     if (ev == 0) {
@@ -87,20 +82,17 @@ char RockAnimDone(int ev, TblAnim* anim)
     return 1;
 }
 
-// FUNCTION: TBL6A 0x10001100
 void RaiseRock(int i)
 {
     GetRock(i)->want = 1;
 }
 
-// FUNCTION: TBL6A 0x10001120
 void DropRock(int i)
 {
     GetRock(i)->want = 0;
 }
 
 // Timer callback: target i wants to come back up once the track is clear.
-// FUNCTION: TBL6A 0x10001140
 void RockTimeout(int i)
 {
     Rock* rock = GetRock(i);
@@ -112,7 +104,6 @@ bool RockClear(int i);
 
 // Per-frame target logic: a down target with a raise pending goes up when no car is
 // near; otherwise state is moved toward want, playing the raise/drop animation.
-// FUNCTION: TBL6A 0x10001160
 void UpdateRock(int i)
 {
     Rock* rock = GetRock(i);
@@ -152,7 +143,6 @@ void UpdateRock(int i)
 }
 
 // True if no car is close to target i (within 1950 units; cars more than 1300 below it in y are ignored).
-// FUNCTION: TBL6A 0x10001310
 bool RockClear(int i)
 {
     for (int k = 0; k < 12; k++) {
@@ -169,8 +159,6 @@ bool RockClear(int i)
 
 // Clears the cars, fills in each path segment's length and sets all targets up at
 // their table object positions (z forced to 380).
-// DECOMP: the position goes through a named Vec3 (all three loads before the stores).
-// FUNCTION: TBL6A 0x100013e0
 void InitCars()
 {
     memset(g_cars, 0, sizeof(g_cars));
@@ -197,7 +185,6 @@ void InitCars()
 }
 
 // Timer callback: start a car on track 0 or 1 (-1 = random) in the first free slot.
-// FUNCTION: TBL6A 0x10001500
 void SpawnCar(int track)
 {
     if (track < 0)
@@ -224,7 +211,6 @@ void SpawnCar(int track)
 
 // True if car k must hold back this frame: a raised target within 1300 units, or a
 // car ahead of it (lower y, ties broken by index) within 2000.
-// FUNCTION: TBL6A 0x10001600
 bool CarNearSomething(int k)
 {
     Car* c = &g_cars[k];
@@ -246,8 +232,6 @@ bool CarNearSomething(int k)
 
 // Moves the car delta units along its path. Returns false at the end of the path, with
 // the distance left over in *rem so the next path can continue from it.
-// FUNCTION: TBL6A 0x10001770
-// EQUIV-CHECKED: same instructions; pop ebp/ebx issued before the trailing FP ops with esp offsets adjusted (A1). Revisit at the end.
 bool Car::Advance(float delta, float* rem)
 {
     segPos += delta;
@@ -273,7 +257,6 @@ bool Car::Advance(float delta, float* rem)
 
 // Car hit a ball: bounce it straight back (0.75 s lockout), score 10, and maybe schedule
 // one down target that is not in the car's way to come back up (20%..100% odds per pass).
-// FUNCTION: TBL6A 0x100018e0
 void Car::HitBall(PBBall* ball)
 {
     float now = g_api->GetTime();
@@ -297,9 +280,6 @@ void Car::HitBall(PBBall* ball)
 
 // Returns false if the target lies in the box ahead of the car (6500 units in the
 // direction of travel, 1950 to the sides and behind); only x/y are tested.
-// DECOMP: the three-way chain per axis (lo written in every arm) is what puts lo/hi in the
-// original's stack slots; a `?:` for hi with one shared lo store swaps them.
-// FUNCTION: TBL6A 0x10001a10
 bool Car::Blocked(int rock)
 {
     Vec3 d = pos - prevPos;
@@ -334,7 +314,6 @@ bool Car::Blocked(int rock)
 // picks the next one. Path types: 0/4 = start of track 0/1, 1,2 / 5,6 = alternative
 // middles, 3/7 = finish (car scores 125000 and respawns 1-3 s later). The middle
 // path is chosen by which targets are down.
-// FUNCTION: TBL6A 0x10001b60
 void Car::Update()
 {
     if (!active)
@@ -410,7 +389,6 @@ void Car::Update()
 }
 
 // Ball-lock (ball saver) period over.
-// FUNCTION: TBL6A 0x10001e70
 void LockTimeout()
 {
     g_st.lockTimer = 0;
@@ -418,7 +396,6 @@ void LockTimeout()
 }
 
 // Kick out the ball in the plunger lane (random strength 70..89).
-// FUNCTION: TBL6A 0x10001e90
 void KickBall()
 {
     PBBall* obj = g_api->GetPlungerBall();
@@ -428,7 +405,6 @@ void KickBall()
     }
 }
 
-// FUNCTION: TBL6A 0x10001ef0
 void LockStart()
 {
     if (!g_st.lockTimer)
@@ -443,7 +419,6 @@ static const int kSounds[] = {3100, 3101, 3102, 3103, 3104, 3105, 3106, 3107, 31
 
 // Ends the mini-table and switches back to TBL6MAIN with the win flag;
 // retries every 2 s while f140() reports the game busy.
-// FUNCTION: TBL6A 0x10001f30
 void EndGame()
 {
     if (g_api->MusicBusy()) {
@@ -458,14 +433,12 @@ void EndGame()
     g_api->SetTable("TBL6MAIN", 1, won);
 }
 
-// FUNCTION: TBL6A 0x10001fc0
 void TableTilt()
 {
     g_st.tilt = 1;
     LockTimeout();
 }
 
-// FUNCTION: TBL6A 0x10001fd0
 void ResetLocks()
 {
     g_st.lockCount = 0;
@@ -473,7 +446,6 @@ void ResetLocks()
 
 // TblDesc::Start: register the save state, set up the display and timers, raise the
 // targets and launch the first car on each track (5 s and 15 s in).
-// FUNCTION: TBL6A 0x10001fe0
 void TableStart()
 {
     g_api->Zero(&g_st, sizeof(g_st));    // state the game saves/restores for us
@@ -506,20 +478,17 @@ void TableStart()
     g_api->SetTimerArg(15.0f, SpawnCar, r == 0);
 }
 
-// FUNCTION: TBL6A 0x100021f0
 void TableEnd()
 {
     if (g_api)
         g_api->RaftEvent(1, 0);
 }
 
-// FUNCTION: TBL6A 0x10002210
 void TableSounds(int arg)
 {
     g_api->LoadSounds(kSounds, arg);
 }
 
-// FUNCTION: TBL6A 0x10002230
 int TableQuery()
 {
     return 0;
@@ -535,7 +504,6 @@ struct ScrRect {
 // 0..14) runs up while a car is near the end of that track and back down otherwise,
 // one step every 3 frames. flag[1] is track 0 (paths 1-3), flag[0] track 1 (paths 5-7).
 // While hidden, a ball inside the overlay's screen rect (pixels) forces frame 0.
-// FUNCTION: TBL6A 0x10002240
 void UpdateLamps()
 {
     g_st.carNearEnd[0] = 0;
@@ -616,17 +584,8 @@ void UpdateLamps()
     }
 }
 
-// DECOMP: compiler-generated for UpdateLamps' function-static rects[2]: $E8 is the atexit
-// destructor (eh vector destructor iterator over the 2 rects), followed by ~ScrRect.
-// FUNCTION: TBL6A 0x100025a0
-// SYMBOL: _$E8
-
-// FUNCTION: TBL6A 0x100025c0
-// SYMBOL: ??1ScrRect@@QAE@XZ
-
 // TblDesc::Update, once per frame. A car that would end up blocked is put back where
 // it was (only its clock and hit lockout keep the new values).
-// FUNCTION: TBL6A 0x100025d0
 void TableUpdate()
 {
     if (g_api->IsSoundPlaying(0xc22) == 0)        // restart looping sound 0xc22 if it stopped
@@ -651,7 +610,6 @@ void TableUpdate()
 }
 
 // Exported collision handlers; the game calls them with the colliding ball.
-// FUNCTION: TBL6A 0x100026c0
 extern "C" void Collide_Balltrap(PBBall* ball)
 {
     g_api->SetPosition(ball, 5400.0f, 5500.0f, 380.0f);
@@ -660,7 +618,6 @@ extern "C" void Collide_Balltrap(PBBall* ball)
 
 // Ball drained. During ball lock it is replaced from the plunger; on tilt, if both f7c()
 // counts are 0 the ball is just removed (game flag28 set); otherwise the table ends after 1 s.
-// FUNCTION: TBL6A 0x10002700
 extern "C" void Collide_Ballout(PBBall* ball)
 {
     g_api->PlaySound(0xbc4, 0, 100, 0, 0, -1);
@@ -690,7 +647,6 @@ extern "C" void Collide_Ballout(PBBall* ball)
     g_api->SetBallTimer2(ball, 100.0f);
 }
 
-// FUNCTION: TBL6A 0x10002830
 extern "C" void Collide_Rock_(PBBall* ball)
 {
     DropRock(ObjToRock(ball->hitObj));
@@ -701,7 +657,6 @@ double g_lastWallTime;
 char g_cheatMsg[8];
 
 // Wall hit sound, at most once per 2 s per wall; object 0x1f is silent.
-// FUNCTION: TBL6A 0x10002850
 extern "C" void Collide_Wall_(PBBall* ball)
 {
     if (ball->hitObj != 0x1f) {
@@ -716,7 +671,6 @@ extern "C" void Collide_Wall_(PBBall* ball)
 
 // TblDesc::Cheat. Returns 3 if code matched (*str set when cheats are enabled), else 0.
 // First code: 180 s ball lock; second: drop every rock.
-// FUNCTION: TBL6A 0x100028c0
 int TableCheat(const char* code, int sound, int msgId, char** str)
 {
     char on = g_api->GetGame()->cheatsOn;
@@ -741,7 +695,6 @@ int TableCheat(const char* code, int sound, int msgId, char** str)
 TblDesc g_desc;
 
 // Exported entry the game calls first: keep the API table and return our descriptor.
-// FUNCTION: TBL6A 0x10002970
 extern "C" void InitTable(TblApi* api, TblDesc** out)
 {
     g_api = api;

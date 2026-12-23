@@ -8,31 +8,28 @@
 // scrolls up inside item 0x61a9. Text lines can be control tags: <FONT0>..<FONT3> pick the font,
 // <PRODUCT>/<VERSION> are substituted, "//" lines are skipped, <END> wraps back to the start.
 // A leading '_' or '-' draws the line in the highlight colour set.
-// DECOMP: the hidden CTRL-key messages are in the original's .data; placeholders are used here (the
-// DECOMP: strings are only referenced through relocations).
 
-bool g_credDone;                // 0x00476c20
-int g_credScroll;               // 0x00476c24
-static TBInterface* g_credIface;       // 0x00476c28
-TBItem* g_credItem;             // 0x00476c2c
-TBFont* g_credFont0;            // 0x00476c30
-TBFont* g_credFont1;            // 0x00476c34
-TBFont* g_credFont2;            // 0x00476c38
-TBFont* g_credFont3;            // 0x00476c3c
+bool g_credDone;
+int g_credScroll;
+static TBInterface* g_credIface;
+TBItem* g_credItem;
+TBFont* g_credFont0;
+TBFont* g_credFont1;
+TBFont* g_credFont2;
+TBFont* g_credFont3;
 
-extern UINT g_credShadow[8];        // 0x004667f8
-extern UINT g_credColors[2][8];     // 0x004667b8
-extern char g_productName[];        // 0x0046f6f8
-extern char g_verKey[];             // 0x0046f718 "Version"
-extern char g_verLang[];            // 0x0046f720 "English"
-extern char g_verNum[];             // 0x0046763c
+extern UINT g_credShadow[8];
+extern UINT g_credColors[2][8];
+extern char g_productName[];
+extern char g_verKey[];             // "Version"
+extern char g_verLang[];            // "English"
+extern char g_verNum[];
 
 inline bool KEYDOWN(int k)
 {
     return (GetAsyncKeyState(k) & 0x8000) || (GetKeyState(k) & 0x8000);
 }
 
-// FUNCTION: PINBALL 0x00408600
 // Note: `line` declared before the font pair and hfont initialised first (font = hfont) plus
 // `cx - w` written at both DrawText calls (no x local) give the original register map.
 // Draw proc for the credits item, called every frame. Up/Down scroll manually (Shift = faster),
@@ -88,28 +85,28 @@ UINT __fastcall CreditsScroll(TBItem* item, UINT flags)
         } else if (!MBSCMP(text, "<VERSION>")) {
             text = TBSprintf("%s: %s (%s)", g_verKey, g_verNum, g_verLang);
         } else if (KEYDOWN(VK_CONTROL)) {
-            if (!MBSCMP(text, " (or holding CTRL)")) { font = g_credFont0; text = "(msg 0x46d6e4)"; }
-            if (!MBSCMP(text, "(name 0x46d6d4)")) { font = g_credFont0; text = "(msg 0x46d6b8)"; }
-            if (!MBSCMP(text, "(name 0x46d6a8)")) { font = g_credFont0; text = "(msg 0x46d66c)"; }
-            if (!MBSCMP(text, "(name 0x46d65c)")) { font = g_credFont0; text = "(msg 0x46d62c)"; }
-            if (!MBSCMP(text, "(name 0x46d61c)")) { font = g_credFont0; text = "(msg 0x46d5f0)"; }
-            if (!MBSCMP(text, "(name 0x46d5dc)")) { font = g_credFont0; text = "(msg 0x46d598)"; }
-            if (!MBSCMP(text, "(name 0x46d584)")) { font = g_credFont0; text = "(msg 0x46d558)"; }
-            if (!MBSCMP(text, "(name 0x46d54c)")) { font = g_credFont1; text = "(msg 0x46d544)"; }
-            if (!MBSCMP(text, "(name 0x46d534)")) { font = g_credFont0; text = "(msg 0x46d508)"; }
-            if (!MBSCMP(text, "(name 0x46d4fc)")) { font = g_credFont1; text = "(msg 0x46d4f0)"; }
-            if (!MBSCMP(text, "(name 0x46d4dc)")) { font = g_credFont1; text = "(msg 0x46d4bc)"; }
-            if (!MBSCMP(text, "(name 0x46d4b0)")) { font = g_credFont0; text = "(msg 0x46d464)"; }
-            if (!MBSCMP(text, "(name 0x46d458)")) { font = g_credFont0; text = "(msg 0x46d414)"; }
-            if (!MBSCMP(text, "(name 0x46d408)")) { font = g_credFont0; text = "(msg 0x46d3f4)"; }
-            if (!MBSCMP(text, "(name 0x46d3e4)")) { font = g_credFont1; text = "(msg 0x46d3c8)"; }
-            if (!MBSCMP(text, "(name 0x46d3b8)")) { font = g_credFont0; text = "(msg 0x46d374)"; }
-            if (!MBSCMP(text, "(name 0x46d35c)")) { font = g_credFont1; text = "(msg 0x46d334)"; }
-            if (!MBSCMP(text, "(name 0x46d328)")) { font = g_credFont0; text = "(msg 0x46d2e0)"; }
-            if (!MBSCMP(text, "(name 0x46d2d4)")) { font = g_credFont0; text = "(msg 0x46d284)"; }
-            if (!MBSCMP(text, "(name 0x46d274)")) { font = g_credFont0; text = "(msg 0x46d224)"; }
-            if (!MBSCMP(text, "(name 0x46d218)")) { font = g_credFont0; text = "(msg 0x46d200)"; }
-            if (!MBSCMP(text, "(name 0x46d1f0)")) { font = g_credFont0; text = "(msg 0x46d1b4)"; }
+            if (!MBSCMP(text, " (or holding CTRL)")) { font = g_credFont0; text = "(Holding CTRL will show special messages)"; }
+            if (!MBSCMP(text, "Steve Cordon")) { font = g_credFont0; text = "Steve:  Hello to Ethyl !"; }
+            if (!MBSCMP(text, "Randy Thompson")) { font = g_credFont0; text = "Randy:  Hello Turlo and Nyssa. I hope you enjoy this game!"; }
+            if (!MBSCMP(text, "Anthony Lewis")) { font = g_credFont0; text = "Sam has the COURAGE to face the trials of life."; }
+            if (!MBSCMP(text, " Anthony Lewis ")) { font = g_credFont0; text = "Alex can overcome all obstacles with HOPE."; }
+            if (!MBSCMP(text, "  Anthony Lewis  ")) { font = g_credFont0; text = "Alex remember true STRENGTH flows from your MIND not your muscles."; }
+            if (!MBSCMP(text, "   Anthony Lewis   ")) { font = g_credFont0; text = "Sam remember POWER flows from within you."; }
+            if (!MBSCMP(text, "Jared Eden")) { font = g_credFont1; text = "i rule"; }
+            if (!MBSCMP(text, "Kelle DeForrest")) { font = g_credFont0; text = "Kelle: \"I Should Have Learned To Do Math\""; }
+            if (!MBSCMP(text, "Brian Hahn")) { font = g_credFont1; text = "nhaH nairB"; }
+            if (!MBSCMP(text, "David Aughenbaugh")) { font = g_credFont1; text = "David \"Slunky Ben\" Aughenbaugh"; }
+            if (!MBSCMP(text, "Kevin Lamb")) { font = g_credFont0; text = "Kevin: Package Development (Mom/Dad, my college degree finally paid off!)"; }
+            if (!MBSCMP(text, "Evan Karp")) { font = g_credFont0; text = "Evan would like to thank his wife Liza (LOML) and his mom and dad"; }
+            if (!MBSCMP(text, "Jon Milnes")) { font = g_credFont0; text = "Jon says:  Hi Mom!"; }
+            if (!MBSCMP(text, "Craig Bradford")) { font = g_credFont1; text = "Parvo Dogmess Loves You All"; }
+            if (!MBSCMP(text, "Darren Cannon")) { font = g_credFont0; text = "Darren \"The Professor\" Cannon:   For Heather, your MY inspiration"; }
+            if (!MBSCMP(text, "Donald \"Squirral\" Fisk")) { font = g_credFont1; text = "Ringo Squirral Biafra Junior Fish Jr."; }
+            if (!MBSCMP(text, "        ")) { font = g_credFont0; text = "Thank you Frank Zappa for bringing a bit of insanity into a crazy world"; }
+            if (!MBSCMP(text, "Ross Perez")) { font = g_credFont0; text = "To the friends/family of the WON.net employees who made this title a reality"; }
+            if (!MBSCMP(text, "Mike Nicolino")) { font = g_credFont0; text = "Mike:  for KaLen, Kamira, and Griffin for putting up with my long work hours"; }
+            if (!MBSCMP(text, "David Ruf")) { font = g_credFont0; text = "David:   I love Alyssa"; }
+            if (!MBSCMP(text, "Erik De Bonte")) { font = g_credFont0; text = "....  .  .-..  .-..  ---    /    .--  ---  .-.  .-..  -.."; }
         }
         // fade the text out near the top and bottom edges: shade 0 = full colour, 7 = darkest,
         // 8+ = not drawn
@@ -142,7 +139,6 @@ UINT __fastcall CreditsScroll(TBItem* item, UINT flags)
 }
 
 // Dialog proc: closes on any mouse button, Enter, or g_credDone.
-// FUNCTION: PINBALL 0x00408c60
 LRESULT CALLBACK CreditsDlgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {
@@ -166,7 +162,6 @@ LRESULT CALLBACK CreditsDlgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 }
 
 // Runs the credits dialog modally; loads and frees its own interface, buffer, fonts and text.
-// FUNCTION: PINBALL 0x00408d50
 void __fastcall Credits()
 {
     g_credIface = new TBInterface;
@@ -201,7 +196,6 @@ void __fastcall Credits()
     TBFreeText(10000);
 }
 
-// FUNCTION: PINBALL 0x00408f80
 void TBBuffer::UpdateAll()
 {
     TBRect r(0, 0, m_width, m_height);

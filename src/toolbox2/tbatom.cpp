@@ -8,17 +8,16 @@
 
 #define ATOM_AT(p, off) ((TBAtom*)((char*)(p) + (off)))   // nodes are packed, step by byte size
 
-char** g_tbArgv;                // 0x004900ac
-static int s_longCount;         // 0x004900b0
-static TBAtom* s_freeShort;     // 0x004900b4
-static TBAtom* s_freeLong;      // 0x004900b8
-static int s_shortCount;        // 0x004900bc
-static TBAtom* s_tables;        // 0x004900c0
-static int s_tableCount;        // 0x004900c4
+char** g_tbArgv;
+static int s_longCount;
+static TBAtom* s_freeShort;
+static TBAtom* s_freeLong;
+static int s_shortCount;
+static TBAtom* s_tables;
+static int s_tableCount;
 
 // Splits a command line into g_tbArgv (quotes group words). Returns argc.
 // One block holds the pointer array (argc + 1 slots) followed by the string copies.
-// FUNCTION: PINBALL 0x0044ce60
 int __fastcall TBParseArgs(const char* cmdline)
 {
     if (g_tbArgv) {
@@ -76,7 +75,6 @@ int __fastcall TBParseArgs(const char* cmdline)
 
 // Allocates one block holding nTables headers (only on the first call; at least 1) plus
 // nShort/nLong pool nodes, and pushes the nodes onto the free lists. Returns 0 if out of memory.
-// FUNCTION: PINBALL 0x0044cf70
 int __fastcall TBAtomAlloc(int nTables, int nShort, int nLong)
 {
     if (s_tables)
@@ -114,7 +112,6 @@ int __fastcall TBAtomAlloc(int nTables, int nShort, int nLong)
 
 // Frees every atom block. Walks the free lists and the table chains, collects the nodes that
 // start an allocation (flag 1) into one list, then frees them.
-// FUNCTION: PINBALL 0x0044d060
 void TBAtomFreeAll()
 {
     TBAtom* tbl = s_tables;
@@ -162,7 +159,6 @@ void TBAtomFreeAll()
 // Adds str to table (table ids are nonzero) and returns its atom id. If the string is already
 // there its id is returned. id 0 picks the next unused id. Errors (return 0, g_tbError):
 // 5 = all table slots in use, 6 = id already used by a different string.
-// FUNCTION: PINBALL 0x0044d110
 unsigned int __fastcall TBAtomAdd(int table, unsigned int id, const char* str)
 {
     if (!table || !str)
@@ -238,7 +234,6 @@ unsigned int __fastcall TBAtomAdd(int table, unsigned int id, const char* str)
 
 // Removes one entry matched by id, by string, or by both (pass 0 for the one not used).
 // Pool nodes go back to their free list; heap nodes are freed. Returns 1 if removed.
-// FUNCTION: PINBALL 0x0044d2c0
 int __fastcall TBAtomRemove(int table, unsigned int id, const char* str)
 {
     TBAtom* t = TBAtomFindTable(table);
@@ -279,7 +274,6 @@ int __fastcall TBAtomRemove(int table, unsigned int id, const char* str)
     return 0;
 }
 
-// FUNCTION: PINBALL 0x0044d390
 const char* __fastcall TBAtomGetString(int table, unsigned int id)
 {
     TBAtom* a = TBAtomFindEntry(table, id, 0);
@@ -288,7 +282,6 @@ const char* __fastcall TBAtomGetString(int table, unsigned int id)
     return a->str;
 }
 
-// FUNCTION: PINBALL 0x0044d3a0
 unsigned int __fastcall TBAtomFind(int table, const char* str)
 {
     TBAtom* a = TBAtomFindEntry(table, 0, str);
@@ -298,7 +291,6 @@ unsigned int __fastcall TBAtomFind(int table, const char* str)
 }
 
 // Removes every entry of table and releases the table slot. Returns the number removed.
-// FUNCTION: PINBALL 0x0044d3c0
 int __fastcall TBAtomRemoveAll(int table)
 {
     TBAtom* t = TBAtomFindTable(table);
@@ -318,9 +310,6 @@ int __fastcall TBAtomRemoveAll(int table)
 
 // Reads atoms into table from f (at chunk, if given): u16 count, then per atom u16 id and a
 // string. Duplicates (error 6) are skipped. Returns the number added.
-// DECOMP: the loop exits are `return count;`, not `break;`: with a single return after the loop
-// DECOMP: the compiler shrink-wraps ebx/edi past the early returns, the original pushes them at entry.
-// FUNCTION: PINBALL 0x0044d400
 int __fastcall TBAtomLoad(int table, TBFile* f, const char* chunk)
 {
     unsigned short w;
@@ -345,7 +334,6 @@ int __fastcall TBAtomLoad(int table, TBFile* f, const char* chunk)
     return count;
 }
 
-// FUNCTION: PINBALL 0x0044d4d0
 TBAtom* __fastcall TBAtomFindTable(int table)
 {
     TBAtom* p = s_tables;
@@ -359,7 +347,6 @@ TBAtom* __fastcall TBAtomFindTable(int table)
 }
 
 // Finds an entry by id (str null), by string (id 0), or by both. Returns the node or 0.
-// FUNCTION: PINBALL 0x0044d500
 TBAtom* __fastcall TBAtomFindEntry(int table, unsigned int id, const char* str)
 {
     TBAtom* t = TBAtomFindTable(table);

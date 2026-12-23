@@ -5,7 +5,7 @@
 #include <string.h>
 #include <stdlib.h>
 
-bool TBAssert(bool failed, const char* fmt, ...);   // 0x0043b3a0 (retail: returns `failed`)
+bool TBAssert(bool failed, const char* fmt, ...);   // retail: returns `failed`
 
 template <class T>
 class TBArray {

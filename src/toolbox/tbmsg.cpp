@@ -10,38 +10,37 @@
 #include "toolbox/tbextern.h"
 #include "toolbox/tbbutton.h"
 
-extern HINSTANCE g_tbInstance;          // 0x489da0
-extern TBBufferView* g_tbCurBuffer;     // 0x47b120
+extern HINSTANCE g_tbInstance;
+extern TBBufferView* g_tbCurBuffer;
 
-TBStringTable* g_tbStringTables;        // 0x48a5c4
-char g_tbStringBuf[1024];               // 0x48a5c8, Get() result for resource-module strings
+TBStringTable* g_tbStringTables;
+char g_tbStringBuf[1024];               // Get result for resource-module strings
 
 // Input state. "live" values are written by the message handler, Update() snapshots them.
-TBBufferView* g_tbFrameMouseBuf;        // 0x48aa0c
-TBBufferView* g_tbLiveMouseBuf;         // 0x48a9e8
-TBBufferView* g_tbClickBuf;             // 0x48aa28
-int g_tbLiveClick;                      // 0x48a9dc
-int g_tbClick;                          // 0x48a9fc
-unsigned int g_tbLiveButtons[3];        // 0x48aa4c (1 down, 2 pressed, 4 double, 8 held)
-unsigned int g_tbButtons[3];            // 0x48aa00
-int g_tbLiveShift;                      // 0x48a9f8 (1 ctrl, 2 alt, 4 shift, 8 ralt, 0x10 repeat)
-int g_tbShift;                          // 0x48aa2c
-int g_tbLiveKey;                        // 0x48a9e4 (vk << 8 | char)
-int g_tbChar;                           // 0x48aa24
-int g_tbKey;                            // 0x48aa14
-bool g_tbAnyInput;                      // 0x48aa10
-int g_tbLiveTime;                       // 0x48aa40
-int g_tbTime;                           // 0x48aa34
-int g_tbClickTime;                      // 0x48aa18
-void (*g_tbInputHook)();                // 0x48aa20
-void (*g_tbInputHook2)();               // 0x48aa30
-unsigned int g_tbCursorId;              // 0x48a9e0
-unsigned int g_tbCursorPrio;            // 0x48aa48
-unsigned int g_tbCurCursor;             // 0x48aa1c
-HCURSOR g_tbUserCursor;                 // 0x48aa44
-HWND g_tbDialog;                        // 0x489b10
+TBBufferView* g_tbFrameMouseBuf;
+TBBufferView* g_tbLiveMouseBuf;
+TBBufferView* g_tbClickBuf;
+int g_tbLiveClick;
+int g_tbClick;
+unsigned int g_tbLiveButtons[3];        // 1 down, 2 pressed, 4 double, 8 held
+unsigned int g_tbButtons[3];
+int g_tbLiveShift;                      // 1 ctrl, 2 alt, 4 shift, 8 ralt, 0x10 repeat
+int g_tbShift;
+int g_tbLiveKey;                        // vk << 8 | char
+int g_tbChar;
+int g_tbKey;
+bool g_tbAnyInput;
+int g_tbLiveTime;
+int g_tbTime;
+int g_tbClickTime;
+void (*g_tbInputHook)();
+void (*g_tbInputHook2)();
+unsigned int g_tbCursorId;
+unsigned int g_tbCursorPrio;
+unsigned int g_tbCurCursor;
+HCURSOR g_tbUserCursor;
+HWND g_tbDialog;
 
-// FUNCTION: PINBALL 0x004373c0
 int __fastcall TBStrings::Remove(unsigned int id)
 {
     TBStringTable* t = Find(id);
@@ -52,7 +51,6 @@ int __fastcall TBStrings::Remove(unsigned int id)
 
 // Table holding string id: text tables cover [m_first, m_first + m_count), resource
 // modules a fixed block of 10000 ids.
-// FUNCTION: PINBALL 0x004373e0
 TBStringTable* __fastcall TBStrings::Find(unsigned int id)
 {
     TBStringTable* t;
@@ -67,7 +65,6 @@ TBStringTable* __fastcall TBStrings::Find(unsigned int id)
     return t;
 }
 
-// FUNCTION: PINBALL 0x00437420
 int __fastcall TBStrings::GetCount(unsigned int id)
 {
     TBStringTable* t = Find(id);
@@ -80,7 +77,6 @@ int __fastcall TBStrings::GetCount(unsigned int id)
 
 // Module strings are copied to a static buffer with "\r"/"\n" turned into newlines (text
 // tables were converted at load); NULL if not found.
-// FUNCTION: PINBALL 0x00437440
 char* __fastcall TBStrings::Get(unsigned int id)
 {
     char buf[1024];
@@ -93,10 +89,6 @@ char* __fastcall TBStrings::Get(unsigned int id)
         char* s = buf;
         char* d = g_tbStringBuf;
         while (*s) {
-            // DECOMP: the escape letter itself is not skipped, so "\\n" gives a newline
-            // followed by 'n' (as in the original).
-            // DECOMP: the copy is written in both arms (tail-merged by the compiler); one shared
-            // copy after the if gives the char a single web and the registers rotate.
             if (*s == '\\') {
                 s++;
                 if (*s == 'r' || *s == 'n') {
@@ -113,37 +105,12 @@ char* __fastcall TBStrings::Get(unsigned int id)
     return t->m_strings[id - t->m_first];
 }
 
-// FUNCTION: PINBALL 0x004374e0
-// SYMBOL: _$E20
-// FUNCTION: PINBALL 0x004374f0
-// SYMBOL: _$E16
-// FUNCTION: PINBALL 0x00437500
-// SYMBOL: _$E19
-// FUNCTION: PINBALL 0x00437510
-// SYMBOL: _$E17
 TBPoint TBInput::s_liveMouse;
-// FUNCTION: PINBALL 0x00437530
-// SYMBOL: _$E25
-// FUNCTION: PINBALL 0x00437540
-// SYMBOL: _$E22
-// FUNCTION: PINBALL 0x00437550
-// SYMBOL: _$E24
-// FUNCTION: PINBALL 0x00437560
-// SYMBOL: _$E23
 TBPoint TBInput::s_mouse;
-// FUNCTION: PINBALL 0x00437580
-// SYMBOL: _$E30
-// FUNCTION: PINBALL 0x00437590
-// SYMBOL: _$E27
-// FUNCTION: PINBALL 0x004375a0
-// SYMBOL: _$E29
-// FUNCTION: PINBALL 0x004375b0
-// SYMBOL: _$E28
 TBPoint TBInput::s_clickMouse;
 
 // Per-frame snapshot of the live input. Buttons: "pressed"/"double" (2/4) only last one frame;
 // a button still down becomes "held" (8). Keys and clicks are consumed.
-// FUNCTION: PINBALL 0x004375d0
 void TBInput::Update()
 {
     s_mouse = s_liveMouse;
@@ -174,7 +141,6 @@ void TBInput::Update()
         g_tbInputHook2();
 }
 
-// FUNCTION: PINBALL 0x004376c0
 void TBInput::Reset()
 {
     g_tbLiveKey = 0;
@@ -186,7 +152,6 @@ void TBInput::Reset()
 
 // This frame's mouse position in buf's coordinates (buffer origin + window client), converting
 // through screen coordinates when the mouse is over a different buffer/window.
-// FUNCTION: PINBALL 0x004376e0
 void __fastcall TBInput::GetMouse(TBBufferView* buf, int* x, int* y)
 {
     POINT pt;
@@ -220,7 +185,6 @@ void __fastcall TBInput::GetMouse(TBBufferView* buf, int* x, int* y)
 
 // Called when a buffer goes away: stored positions relative to it are turned back into screen
 // coordinates and the buffer pointers cleared.
-// FUNCTION: PINBALL 0x004377d0
 void __fastcall TBInput::Forget(TBBufferView* buf)
 {
     if (!buf)
@@ -248,7 +212,6 @@ void __fastcall TBInput::Forget(TBBufferView* buf)
     }
 }
 
-// FUNCTION: PINBALL 0x004378e0
 TBBufferView* __fastcall TBInput::GetLiveMouse(int* x, int* y)
 {
     if (x)
@@ -258,7 +221,6 @@ TBBufferView* __fastcall TBInput::GetLiveMouse(int* x, int* y)
     return g_tbLiveMouseBuf;
 }
 
-// FUNCTION: PINBALL 0x00437900
 bool __fastcall TBInput::SetMouse(int x, int y)
 {
     bool ok = SetCursorPos(x, y) != 0;
@@ -280,7 +242,6 @@ bool __fastcall TBInput::SetMouse(int x, int y)
 // others are cursor resources in the exe. Returns 2 when applied or when id is the winner,
 // 1 otherwise.
 // While a Toolbox cursor is shown the parent window holds mouse capture (unless a dialog is up).
-// FUNCTION: PINBALL 0x00437980
 int __fastcall TBInput::SetCursor(unsigned int id, unsigned int prio)
 {
     HCURSOR cur;
@@ -336,7 +297,6 @@ int __fastcall TBInput::SetCursor(unsigned int id, unsigned int prio)
     return (id == g_tbCursorId) + 1;
 }
 
-// FUNCTION: PINBALL 0x00437ab0
 int __fastcall TBInput::SetUserCursor(HCURSOR cur, unsigned int prio)
 {
     if (prio >= g_tbCursorPrio) {
@@ -357,7 +317,6 @@ static inline bool TBKeyDown(int vk)
 // ones from SetMouse) are re-targeted to the child window under the cursor; positions are
 // then mapped into the TBBuffer under the point (g_tbCurBuffer ring), or left in parent
 // client coordinates with no buffer.
-// FUNCTION: PINBALL 0x00437af0
 void __fastcall TBInput::OnMessage(HWND wnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     HWND target = wnd;
@@ -521,17 +480,16 @@ void __fastcall TBInput::OnMessage(HWND wnd, UINT msg, WPARAM wp, LPARAM lp)
 // Hotspot list: doubly linked, highest group first. Walkers keep their position in
 // g_tbHotspotCurrent so a callback may remove hotspots: Remove() then backs it up to the
 // previous node and sets g_tbHotspotRemoved.
-TBHotspot* g_tbHotspotTail;     // 0x48aa5c
-int g_tbHotspotNew;             // 0x48aa60 some hotspot still has TBHS_NEW
-TBHotspot* g_tbHotspots;        // 0x48aa64
-int g_tbHotspotRemoved;         // 0x48aa6c
-TBHotspot* g_tbHotspotCapture;  // 0x48aa70 gets all mouse events (drag in progress)
-TBHotspot* g_tbHotspotCurrent;  // 0x48aa74
+TBHotspot* g_tbHotspotTail;
+int g_tbHotspotNew;             // some hotspot still has TBHS_NEW
+TBHotspot* g_tbHotspots;
+int g_tbHotspotRemoved;
+TBHotspot* g_tbHotspotCapture;  // gets all mouse events (drag in progress)
+TBHotspot* g_tbHotspotCurrent;
 
 // Inserts h (or the chain h->m_next...) sorted by descending group, then ascending id.
 // An id of 0 gets the next free id; a duplicate id is rejected. New hotspots are flagged
 // TBHS_NEW so the dispatch in progress skips them. Returns the number added.
-// FUNCTION: PINBALL 0x00438080
 int __fastcall TBHotspotAdd(TBHotspot* h)
 {
     int n = 0;
@@ -591,7 +549,6 @@ int __fastcall TBHotspotAdd(TBHotspot* h)
 }
 
 // Unlinks hotspot `id` (or, with id 0, every hotspot of `group`); returns the removed chain.
-// FUNCTION: PINBALL 0x004381b0
 TBHotspot* __fastcall TBHotspotRemove(unsigned int id, unsigned int group)
 {
     TBHotspot* first = 0;
@@ -640,7 +597,6 @@ TBHotspot* __fastcall TBHotspotRemove(unsigned int id, unsigned int group)
 }
 
 // By id, or with id 0 the first hotspot of group.
-// FUNCTION: PINBALL 0x004382b0
 TBHotspot* __fastcall TBHotspotFind(unsigned int id, unsigned int group)
 {
     TBHotspot* h;
@@ -653,7 +609,6 @@ TBHotspot* __fastcall TBHotspotFind(unsigned int id, unsigned int group)
     return h;
 }
 
-// FUNCTION: PINBALL 0x004382d0
 unsigned int __fastcall TBHotspotGetFlags(unsigned int id, unsigned int group)
 {
     TBHotspot* h = TBHotspotFind(id, group);
@@ -664,7 +619,6 @@ unsigned int __fastcall TBHotspotGetFlags(unsigned int id, unsigned int group)
 
 // Set/Clear/SetDirty act on one hotspot, or with id 0 on the whole group (consecutive in the
 // list); TBHS_NEW can't be changed this way. They return the first hotspot's old value.
-// FUNCTION: PINBALL 0x004382e0
 unsigned int __fastcall TBHotspotSetFlags(unsigned int flags, unsigned int id, unsigned int group)
 {
     TBHotspot* h = TBHotspotFind(id, group);
@@ -679,7 +633,6 @@ unsigned int __fastcall TBHotspotSetFlags(unsigned int flags, unsigned int id, u
     return old;
 }
 
-// FUNCTION: PINBALL 0x00438330
 unsigned int __fastcall TBHotspotClearFlags(unsigned int flags, unsigned int id, unsigned int group)
 {
     TBHotspot* h = TBHotspotFind(id, group);
@@ -693,7 +646,6 @@ unsigned int __fastcall TBHotspotClearFlags(unsigned int flags, unsigned int id,
     return old;
 }
 
-// FUNCTION: PINBALL 0x00438380
 int __fastcall TBHotspotSetDirty(int dirty, unsigned int id, unsigned int group)
 {
     TBHotspot* h = TBHotspotFind(id, group);

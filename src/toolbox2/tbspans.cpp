@@ -6,30 +6,6 @@
 
 // Draws a span-encoded image. Fully inside the clip: every span is passed straight to the
 // active blend function (selected by TBSelectBlend); otherwise each span is clipped.
-// DECOMP: every loop copies its span into its own loop-local `TBSpan s` (wave 26): 8447 then gives the
-// DECOMP: original's frame (clipped 16/24-bit spans at +0x24 sharing with the mask loop's len, all
-// DECOMP: other spans at +0x2c); one or two function-scope span locals pack into a single slot.
-// DECOMP: Wave 24: `src = p` before the right-edge test in every clipped loop, and the clipped
-// DECOMP: 24-bit / mask loops advance p in the drawn arm and `continue` (the original keeps two
-// DECOMP: `p += len*k` copies with different registers; with one shared copy the skip path merges into it).
-// DECOMP: The mask loop's skip test is inverted (`x0 + x < 0 && (a = -x) > b`) so the drawn block is laid
-// DECOMP: out after the epilogue as in the original; `s.x0 + x` in the a-tests is a register-priority
-// DECOMP: lever (x0 spilled). Wave 25: the 16-bit clipped loop also advances p in the drawn arm +
-// DECOMP: `continue` (len's extra ref gives it edi, p ebp) and reads s.x0 directly (no x0 local); the
-// DECOMP: 24-bit loop tested `x0 + x >= 0` through an x0 local (dropped in wave 30, see below).
-// DECOMP: Wave 30: no `yy` local in the clipped loops (`s.y + y` at each use: the original keeps the row in
-// DECOMP: ebp and CSEs x0 + x into a stack temp; a named yy outranked it, 0.865 -> 0.895), no x0 local in
-// DECOMP: the 24-bit clipped loop (0.941), a third `p += len * 3; continue;` copy at the end of its outer
-// DECOMP: if (C1 merged tail: len over p, 0.948; same in the 16-bit loop, +0.001).
-// DECOMP: Wave 34: NO named pointer for a span
-// DECOMP: list: `p = (char*)d + d->offA + 4; for (n = *(unsigned*)((char*)d + d->offA); ..)` (and the
-// DECOMP: same with offB). The CSE'd sum is a single-block scratch temp that walks the eax/ecx/edx
-// DECOMP: cursor (compiler_rules F1); a named `pc`/advanced `d` is a C1 web that does not, which left
-// DECOMP: every later block one rotation off (fast loop 1, the offA/offB loads, clipped loop 2):
-// DECOMP: 0.965 -> 0.991, and the old volatile offB stand-in is gone. Then the mask loop's
-// DECOMP: `src = p + (a - s.x0)` through the field (not the x0 local) computes src in p's dying eax as the
-// DECOMP: original does: MATCH.
-// FUNCTION: PINBALL 0x00447180
 void TBBuffer::DrawSpans(TBSpanImage* img, int x, int y, float arg)
 {
     if (!img || img->type != 2)

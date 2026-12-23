@@ -5,10 +5,9 @@
 
 #define RESOPEN_FILE "D:\\PB\\GAME\\SOURCE\\Supt\\ResOpen.cpp"
 
-unsigned int g_resSize;              // 0x00489510  size of the last successful ResLoad (0 on failure)
+unsigned int g_resSize;              // size of the last successful ResLoad (0 on failure)
 
 // Returns the file contents (TBMalloc'd) or 0. complain = fatal assert on any failure.
-// FUNCTION: PINBALL 0x0042c080
 void* __fastcall ResLoad(const char* name, bool complain)
 {
     g_resSize = 0;
@@ -36,7 +35,6 @@ void* __fastcall ResLoad(const char* name, bool complain)
     return buf;
 }
 
-// FUNCTION: PINBALL 0x0042c1c0
 void __fastcall ResFree(void* p)
 {
     if (p)

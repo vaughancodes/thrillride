@@ -10,25 +10,10 @@
 #include "toolbox/tbstring.h"
 #include "toolbox/tbextern.h"
 
-char* __fastcall TBPathExt(const char* path);  // 0x456a50 (toolbox2)
+char* __fastcall TBPathExt(const char* path);  // toolbox2
 
-static char s_regBuf[0x1000];  // 0x48b450, Read() results (overwritten by the next call)
+static char s_regBuf[0x1000];  // Read results (overwritten by the next call)
 
-// DECOMP: dynamic initializer for g_tbRegistry (defined at the end of this file): $E4 calls the
-// constructor thunk $E1 and registers the destructor thunk $E2 with atexit ($E3).
-// FUNCTION: PINBALL 0x00441600
-// SYMBOL: _$E4
-
-// FUNCTION: PINBALL 0x00441610
-// SYMBOL: _$E1
-
-// FUNCTION: PINBALL 0x00441620
-// SYMBOL: _$E3
-
-// FUNCTION: PINBALL 0x00441630
-// SYMBOL: _$E2
-
-// FUNCTION: PINBALL 0x00441640
 TBRegistry::TBRegistry(const char* key)
 {
     memset(this, 0, sizeof(*this));
@@ -70,7 +55,6 @@ TBRegistry::TBRegistry(const char* key)
     m_end = m_path + TBStrLen(m_path);  // section/key names are appended here per call
 }
 
-// FUNCTION: PINBALL 0x00441800
 int TBRegistry::ReadInt(const char* section, const char* key, int def)
 {
     char buf[40];
@@ -82,7 +66,6 @@ int TBRegistry::ReadInt(const char* section, const char* key, int def)
 // returns the section's value names as a double-0-terminated list in a TBMemAlloc'd block
 // that the caller frees, or NULL if the section can't be opened. key may contain '\' to
 // reach a subkey.
-// FUNCTION: PINBALL 0x00441850
 char* TBRegistry::Read(const char* section, const char* key, const char* def)
 {
     HKEY hkey;
@@ -130,7 +113,6 @@ char* TBRegistry::Read(const char* section, const char* key, const char* def)
     return s_regBuf;
 }
 
-// FUNCTION: PINBALL 0x00441a10
 BOOL TBRegistry::WriteInt(const char* section, const char* key, int value)
 {
     char buf[40];
@@ -139,7 +121,6 @@ BOOL TBRegistry::WriteInt(const char* section, const char* key, int value)
 }
 
 // Writes a REG_SZ value, creating keys as needed. With key == NULL, section is the value name.
-// FUNCTION: PINBALL 0x00441a50
 BOOL TBRegistry::Write(const char* section, const char* key, const char* value)
 {
     if (!m_root)

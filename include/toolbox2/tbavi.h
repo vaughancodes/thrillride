@@ -3,7 +3,7 @@
 
 #include <windows.h>
 
-// MCI "AVIVideo" player window (vtable 0x004676e0).
+// MCI "AVIVideo" player window.
 class TBAvi {
 public:
     ~TBAvi();

@@ -3,14 +3,12 @@
 // 32 bits. Seed is always kept in [1, 2^31-2].
 #include "toolbox2/tbrandom2.h"
 
-// FUNCTION: PINBALL 0x0044d560
 void TBRandomMultiplitive::Seed()
 {
     m_seed = 0x759dc150;
 }
 
 // One step of x = x * 630360016 mod (2^31 - 1), done as two partial multiplies. Returns the new seed.
-// FUNCTION: PINBALL 0x0044d570
 unsigned int TBRandomMultiplitive::Next()
 {
     int lo, hi, s;
@@ -29,7 +27,6 @@ unsigned int TBRandomMultiplitive::Next()
 }
 
 // Sets the seed to n, clamped to [1, 0x7ffffffe] (0 and 2^31-1 are fixed points).
-// FUNCTION: PINBALL 0x0044d640
 void TBRandomMultiplitive::Warmup(unsigned int n)
 {
     int s = n;
@@ -43,14 +40,12 @@ void TBRandomMultiplitive::Warmup(unsigned int n)
 }
 
 // Uniform integer in [0, n).
-// FUNCTION: PINBALL 0x0044d670
 unsigned int TBRandomMultiplitive::Rand(unsigned int n)
 {
     return TBMulDivU(Next(), n, 0x7fffffff);
 }
 
 // Uniform integer in [lo, hi] inclusive; returns lo if the range is empty.
-// FUNCTION: PINBALL 0x0044d690
 unsigned int TBRandomMultiplitive::Range(unsigned int lo, unsigned int hi)
 {
     int n = hi - lo + 1;
@@ -60,7 +55,6 @@ unsigned int TBRandomMultiplitive::Range(unsigned int lo, unsigned int hi)
 }
 
 // True with probability num/den (false if den is 0).
-// FUNCTION: PINBALL 0x0044d6c0
 int TBRandomMultiplitive::Chance(int num, unsigned int den)
 {
     if (den)
@@ -69,7 +63,6 @@ int TBRandomMultiplitive::Chance(int num, unsigned int den)
 }
 
 // Float in (0, 1): top 23 bits of the seed made odd, over 2^24, so never exactly 0 or 1.
-// FUNCTION: PINBALL 0x0044d6e0
 float TBRandomMultiplitive::NextFloat()
 {
     return (float)((double)((Next() >> 8) * 2 + 1) * (1.0 / 16777216.0));

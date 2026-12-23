@@ -9,11 +9,9 @@
 #include "toolbox/tbextern.h"
 #include "toolbox/tbbitmap.h"
 
-// DECOMP: view of toolbox2's TBTimer/TBCountDownTimer (include/toolbox2/tbtimer.h) with the inline
-// empty destructor and countdown constructor the static initializer below implies.
 class TBTimerV {
 public:
-    TBTimerV(unsigned int max, unsigned char autoReset);     // 0x456040
+    TBTimerV(unsigned int max, unsigned char autoReset);
     ~TBTimerV() {}
     virtual unsigned int Get(int reset);
     virtual unsigned int Adjust(int ms);
@@ -26,11 +24,8 @@ public:
     virtual unsigned int Adjust(int ms);
 };
 
-// DECOMP: an inline copy wrapper: its arguments are evaluated (count, source, destination) before the
-// inlined memcpy, which is the register setup order the original has.
 static inline void CopyBytes(void* d, const void* s, unsigned int n) { memcpy(d, s, n); }
 
-// FUNCTION: PINBALL 0x00439ba0
 LOGPALETTE* __fastcall TBMakeLogPalette(TBPalette* pal)
 {
     if (!pal)
@@ -65,8 +60,6 @@ LOGPALETTE* __fastcall TBMakeLogPalette(TBPalette* pal)
     return log;
 }
 
-// FUNCTION: PINBALL 0x00439ca0
-// SYMBOL: ??0TBPalette@@QAE@PBD_N@Z
 TBPalette::TBPalette(const char* name, bool addSystem)
 {
     memset(this, 0, sizeof(*this));
@@ -77,8 +70,6 @@ TBPalette::TBPalette(const char* name, bool addSystem)
         AddSystemColors();
 }
 
-// FUNCTION: PINBALL 0x00439cf0
-// SYMBOL: ??0TBPalette@@QAE@PBUtagPALETTEENTRY@@HH@Z
 TBPalette::TBPalette(const PALETTEENTRY* entries, int first, int count)
 {
     memset(this, 0, sizeof(*this));
@@ -90,16 +81,12 @@ TBPalette::TBPalette(const PALETTEENTRY* entries, int first, int count)
     }
 }
 
-// FUNCTION: PINBALL 0x00439d50
-// SYMBOL: ??0TBPalette@@QAE@ABV0@@Z
 TBPalette::TBPalette(const TBPalette& p)
 {
     memset(this, 0, sizeof(*this));
     *this = p;
 }
 
-// FUNCTION: PINBALL 0x00439d80
-// SYMBOL: ??4TBPalette@@QAEAAV0@ABV0@@Z
 TBPalette& TBPalette::operator=(const TBPalette& p)
 {
     memcpy(m_entries, p.m_entries, sizeof(m_entries));
@@ -109,7 +96,6 @@ TBPalette& TBPalette::operator=(const TBPalette& p)
 
 // RIFF palette: "RIFF" size "PAL " "data" size, then a LOGPALETTE (version 0x300, count,
 // count PALETTEENTRYs).
-// FUNCTION: PINBALL 0x00439db0
 bool TBPalette::Load(const char* name)
 {
     TBFile f;
@@ -144,7 +130,6 @@ bool TBPalette::Load(const char* name)
 }
 
 // Rebuilds the 16-bit table: 5 bits each of red (bits 10-14), green (5-9), blue (0-4).
-// FUNCTION: PINBALL 0x00439f00
 void TBPalette::UpdateHiColor()
 {
     if (m_hiColor) {
@@ -155,7 +140,6 @@ void TBPalette::UpdateHiColor()
 }
 
 // Index in [first, first+count) closest to rgb[3]; distance weights red 1.18, green/blue 0.75.
-// FUNCTION: PINBALL 0x00439f60
 int TBPalette::FindNearest(const unsigned char* rgb, int first, int count)
 {
     int bestIdx = 0;
@@ -175,15 +159,12 @@ int TBPalette::FindNearest(const unsigned char* rgb, int first, int count)
 }
 
 // Compares the RGB of all 256 entries (flags ignored).
-// FUNCTION: PINBALL 0x0043a070
-// SYMBOL: ??8TBPalette@@QAE_NABV0@@Z
 bool TBPalette::operator==(const TBPalette& p)
 {
     int i = 0;
     while (1) {
         const PALETTEENTRY* a = &m_entries[i];
         const PALETTEENTRY* b = &p.m_entries[i];
-        // DECOMP: the red test reads m_entries[i] directly (a->peRed gives the other IV latch order).
         if (m_entries[i].peRed != b->peRed || a->peGreen != b->peGreen || a->peBlue != b->peBlue)
             return false;
         i++;
@@ -195,13 +176,11 @@ bool TBPalette::operator==(const TBPalette& p)
 
 // Fetches the 20 static system colours into entries 0-9 / 246-255 (stock palette when the
 // screen is not palettized) and patches the 3D-shading slots with the current button colours.
-// DECOMP: the colours are PALETTEENTRY locals (bl/bh compares, blue byte from the stack copy).
 static inline bool SameRGB(const PALETTEENTRY* a, const PALETTEENTRY& b)
 {
     return a->peRed == b.peRed && a->peGreen == b.peGreen && a->peBlue == b.peBlue;
 }
 
-// FUNCTION: PINBALL 0x0043a0d0
 void TBPalette::AddSystemColors()
 {
     PALETTEENTRY* lo = &m_entries[0];
@@ -214,14 +193,13 @@ void TBPalette::AddSystemColors()
     ReleaseDC(0, dc);
     if (!m_entries[1].peRed && !m_entries[1].peGreen && !m_entries[1].peBlue) {
         PALETTEENTRY stock[256];
-        int start = 246;    // DECOMP: initialised before the call (stored to its slot early in the original)
+        int start = 246;
         GetPaletteEntries((HPALETTE)GetStockObject(DEFAULT_PALETTE), 0, 256, stock);
         if ((stock[255].peRed & stock[255].peGreen & stock[255].peBlue) != 0xff)
             start = 10;     // stock palette is only the 20 colours packed together
         memcpy(lo, stock, 10 * sizeof(PALETTEENTRY));
         memcpy(hi, &stock[start], 10 * sizeof(PALETTEENTRY));
     }
-    // DECOMP: three separate locals, not an array: `start` above shares shadow's stack slot.
     PALETTEENTRY light, highlight, shadow;
     *(COLORREF*)&light = GetSysColor(COLOR_3DLIGHT);
     *(COLORREF*)&highlight = GetSysColor(COLOR_BTNHIGHLIGHT);
@@ -232,18 +210,8 @@ void TBPalette::AddSystemColors()
         m_entries[8] = shadow;
     if (!SameRGB(&m_entries[9], light) && !SameRGB(&m_entries[9], highlight) && !SameRGB(&m_entries[9], shadow))
         m_entries[9] = light;
-    // DECOMP: entry 246 is written as m_entries[246] like 8 and 9 (not through `hi`): with `hi` the
-    // compare block CSEs hi->peRed and the colour locals get other slots/registers.
     if (!SameRGB(&m_entries[246], light) && !SameRGB(&m_entries[246], highlight) && !SameRGB(&m_entries[246], shadow))
         m_entries[246] = highlight;
 }
 
-// FUNCTION: PINBALL 0x0043a2f0
-// SYMBOL: _$E6
-// FUNCTION: PINBALL 0x0043a300
-// SYMBOL: _$E3
-// FUNCTION: PINBALL 0x0043a330
-// SYMBOL: _$E5
-// FUNCTION: PINBALL 0x0043a340
-// SYMBOL: _$E4
-TBCountDownTimerV g_tbFrameTimer(500);   // 0x48b2a8, 500 ms; restarted by TBIEditButton on each edit
+TBCountDownTimerV g_tbFrameTimer(500);   // 500 ms; restarted by TBIEditButton on each edit

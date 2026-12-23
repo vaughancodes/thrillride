@@ -7,7 +7,6 @@
 
 TBText* TBText::s_head;
 
-// FUNCTION: PINBALL 0x00437070
 TBText::TBText()
 {
     memset(&m_nextText, 0, 7 * sizeof(int));
@@ -15,7 +14,6 @@ TBText::TBText()
     s_head = this;
 }
 
-// FUNCTION: PINBALL 0x004370b0
 TBText::~TBText()
 {
     if (s_head == this) {
@@ -31,7 +29,6 @@ TBText::~TBText()
 
 // Loads string table `id` from a resource DLL/EXE (strings via LoadString) or a text file
 // (lines become strings; \\n / \\r escapes unless flags & 1).
-// FUNCTION: PINBALL 0x00437100
 TBText* __fastcall TBText::Load(int id, const char* name, unsigned int flags)
 {
     HMODULE module = 0;
@@ -116,7 +113,6 @@ TBText* __fastcall TBText::Load(int id, const char* name, unsigned int flags)
     return t;
 }
 
-// FUNCTION: PINBALL 0x00437370
 bool TBText::Remove()
 {
     if (!TBResource::Remove())

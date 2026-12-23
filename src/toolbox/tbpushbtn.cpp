@@ -1,25 +1,24 @@
-// TBIPushButton (0x440620-0x441130): push / check / radio buttons of a TBInterface, plus the
+// TBIPushButton: push / check / radio buttons of a TBInterface, plus the
 // id-based helpers the game calls to set a button's state. The button's on/off state is m_state.
 #include <windows.h>
 #include "toolbox/tbbutton.h"
 #include "toolbox/tbfile.h"
 #include "toolbox2/tbtimer.h"
 
-extern int g_tbBitmapError;   // 0x48da98
-extern int g_tbMouseFake;          // 0x48a9fc click injected by TBButtonMoveMouse
-extern unsigned int g_tbMouseLeft; // 0x48aa00 left button: 1 down, 2 pressed, 4 double, 8 held
-extern TBBuffer* g_tbClickBuffer;  // 0x48aa28
-extern int g_tbClickX;             // 0x48aa38
-extern int g_tbClickY;             // 0x48aa3c
-extern int g_tbRepeatDelay;        // 0x473c3c auto-repeat first delay (ms)
-extern int g_tbRepeatRate;         // 0x473c40 auto-repeat rate (per second)
-extern int g_tbPushPressed;        // 0x48b444 press state of the captured button (>0 in, -1 push held)
-extern int g_tbPushRepeat;         // 0x48b448 auto-repeat tick of the last event (1 tick, |2 rate set)
-void __fastcall TBSound_Play(int id, int prio, int flags, int pan, int vol, int freq);  // 0x004411d0
+extern int g_tbBitmapError;
+extern int g_tbMouseFake;          // click injected by TBButtonMoveMouse
+extern unsigned int g_tbMouseLeft; // left button: 1 down, 2 pressed, 4 double, 8 held
+extern TBBuffer* g_tbClickBuffer;
+extern int g_tbClickX;
+extern int g_tbClickY;
+extern int g_tbRepeatDelay;        // auto-repeat first delay (ms)
+extern int g_tbRepeatRate;         // auto-repeat rate (per second)
+extern int g_tbPushPressed;        // press state of the captured button (>0 in, -1 push held)
+extern int g_tbPushRepeat;         // auto-repeat tick of the last event (1 tick, |2 rate set)
+void __fastcall TBSound_Play(int id, int prio, int flags, int pan, int vol, int freq);
 
 static inline unsigned int TimerGet(TBTimer* t, int reset) { return t->Get(reset); }
 
-// FUNCTION: PINBALL 0x00440620
 bool TBIPushButton::Save(TBFile* file)
 {
     TBIButton::Save(file);
@@ -35,12 +34,9 @@ bool TBIPushButton::Save(TBFile* file)
 // cycles 0..1, or 0..2 with style 4), auto-repeats with style 0x20 (first after g_tbRepeatDelay
 // ms, then 1000 / g_tbRepeatRate ms), animates through UpdateFrame, plays the GetColor sounds and
 // returns flags | 0x100 while captured, | 0x200 when the button fires.
-// DECOMP: g_tbPushRepeat is read directly (no local copy); the order of the snapshot locals
-// below decides the register/stack assignment.
-// FUNCTION: PINBALL 0x00440670
 unsigned int TBIPushButton::OnEvent(unsigned int flags)
 {
-    static TBCountDownTimer s_repeat((unsigned int)-1);   // 0x48b430
+    static TBCountDownTimer s_repeat((unsigned int)-1);
     if (flags & 4)
         return 0;
     if (g_tbMouseFake && g_tbClickBuffer == m_buffer &&
@@ -178,19 +174,10 @@ unsigned int TBIPushButton::OnEvent(unsigned int flags)
     return flags;
 }
 
-// atexit destructor of OnEvent's s_repeat (inlined ~TBTimer: vptr reset).
-// FUNCTION: PINBALL 0x00440c60
-// SYMBOL: _$E3
-
 // Steps m_frame one frame toward the target frame of the current state/mode. Frames of a
 // button: [first, first+step) off (step 2 with style 8: off/hover), then the state frames;
 // m_state 1/2 pick the last/second-last block. Style 0x10 loops the animation between the
 // state's frames instead of stepping toward a target.
-// DECOMP: wave 40: `b = step + first` named once after the m_state block (the original's [esp+0x1c]), the
-// DECOMP: wave-18 t_style90 stand-in removed (style & 2 inline), `a += ..` in the m_state == 1 arm and
-// DECOMP: `hot = 0` before `a++`: head registers now match (first ebp, a in ebx over the !0x10 region),
-// DECOMP: 0.817 -> 0.844; plus one dead edge 0.864. Left: a/hot slots swapped, m_frame stores cross-jumped.
-// FUNCTION: PINBALL 0x00440c70
 void TBIPushButton::UpdateFrame(bool over)
 {
     unsigned int hi;
@@ -219,7 +206,7 @@ void TBIPushButton::UpdateFrame(bool over)
     bool isPush = (style & 7) == 0;
     if ((isPush || (style & 2)) && radio) {
         c++;
-    deadEdge:   // DECOMP: target of the dead edge below
+    deadEdge:
         if (m_state == 1) {
             hot = 0;
             a++;
@@ -250,7 +237,6 @@ void TBIPushButton::UpdateFrame(bool over)
         hi = c + span;
         unsigned int lo;
         if (isPush) {
-            // DECOMP: dead edge (no code, never taken), found by edgegrid on the wave-40 rewrite: 0.844 -> 0.864
             if (0) goto deadEdge;
             lo = b;
             if (radio) {
@@ -288,7 +274,6 @@ void TBIPushButton::UpdateFrame(bool over)
 
 // Sets on/off and returns the old state. Turning on a style-2 (radio) button turns off the
 // adjacent radio buttons of the same group in the hotspot list, in both directions.
-// FUNCTION: PINBALL 0x00440ef0
 int TBIPushButton::SetState(int state)
 {
     int old = m_state;
@@ -314,7 +299,6 @@ int TBIPushButton::SetState(int state)
     return old;
 }
 
-// FUNCTION: PINBALL 0x00441010
 unsigned int TBIPushButton::SetStyle(unsigned int style)
 {
     unsigned int old = m_push.style;
@@ -327,7 +311,6 @@ unsigned int TBIPushButton::SetStyle(unsigned int style)
 }
 
 // how: 1 set bits, 0 clear bits, -1 toggle bits. Returns the old style.
-// FUNCTION: PINBALL 0x00441040
 unsigned int TBIPushButton::ModifyStyle(unsigned int bits, int how)
 {
     unsigned int old = GetStyle();
@@ -341,7 +324,6 @@ unsigned int TBIPushButton::ModifyStyle(unsigned int bits, int how)
 }
 
 // Returns the old state, or -1 if id is not a push button.
-// FUNCTION: PINBALL 0x004410b0
 int __fastcall TBButtonSetState(unsigned int id, int state)
 {
     TBIPushButton* b = dynamic_cast<TBIPushButton*>(TBButtonFind(id));
@@ -350,19 +332,16 @@ int __fastcall TBButtonSetState(unsigned int id, int state)
     return -1;
 }
 
-// FUNCTION: PINBALL 0x004410f0
 int TBIPushButton::GetState()
 {
     return m_state;
 }
 
-// FUNCTION: PINBALL 0x00441100
 unsigned int TBIPushButton::GetStyle()
 {
     return m_push.style;
 }
 
-// FUNCTION: PINBALL 0x00441110
 void __fastcall TBButtonSetOn(unsigned int id, int on)
 {
     TBHotspot* h = TBHotspotFind(id, 0);
@@ -371,7 +350,6 @@ void __fastcall TBButtonSetOn(unsigned int id, int on)
 }
 
 // Shows the last animation frame when on, the first when off.
-// FUNCTION: PINBALL 0x00441130
 void TBIButton::SetOn(int on)
 {
     m_state = on != 0;

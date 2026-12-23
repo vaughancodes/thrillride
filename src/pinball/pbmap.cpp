@@ -6,11 +6,11 @@
 #include <string.h>
 #include "pinball/pbmap.h"
 
-extern TBBuffer* g_frontBuf;        // 0x00489424
-extern TBBuffer* g_backBuf;         // 0x00489428
+extern TBBuffer* g_frontBuf;
+extern TBBuffer* g_backBuf;
 
 
-static const float kMoveStep = 100.0f;    // 0x004676f0  world units per key repeat (x4 with Shift)
+static const float kMoveStep = 100.0f;    // world units per key repeat (x4 with Shift)
 
 static inline Vec3 CrossR(Vec3 a, Vec3 b)
 {
@@ -18,8 +18,6 @@ static inline Vec3 CrossR(Vec3 a, Vec3 b)
 }
 
 // Every projection goes through the table's camera.
-// DECOMP: a helper taking the table, not m_table->m_camera->WorldToScreen() inline: the original
-// loads m_table into eax and the camera into ecx at every call (DrawWire/DrawFlippers/DrawLine).
 static inline int ToScreen(PBTable* t, Vec3& v)
 {
     return t->m_camera->WorldToScreen(v);
@@ -30,7 +28,6 @@ static inline bool KeyDown(int vk)
     return (GetAsyncKeyState(vk) & 0x8000) || (GetKeyState(vk) & 0x8000);
 }
 
-// FUNCTION: PINBALL 0x0042ebf0
 PBMap::PBMap()
 {
     memset(this, 0, sizeof(*this));
@@ -38,7 +35,6 @@ PBMap::PBMap()
 
 // Full redraw: every wire, a line from the ball start along the table's +0x1c direction, and a
 // circle at the camera target.
-// FUNCTION: PINBALL 0x0042ec10
 void PBMap::Redraw()
 {
     if (!m_buf)
@@ -57,7 +53,6 @@ void PBMap::Redraw()
 
 // Draws wire `index`: its polyline through m_verts, then its polygons. onlyPoly != -1 draws just
 // that polygon. Colour by wire type (+0x20); the selected wire is highlighted.
-// FUNCTION: PINBALL 0x0042ed50
 void PBMap::DrawWire(int index, int onlyPoly)
 {
     int i;
@@ -140,11 +135,6 @@ void PBMap::DrawWire(int index, int onlyPoly)
     }
 }
 
-// DECOMP: DrawCircle's rect: a ctor that converts the floats itself and NO dtor (the original has
-// no EH frame, so not TBRect). Built as a temporary and copied (`r = MapRect(...)`): the copy keeps
-// the three _ftol results in edi/ebx/eax until after the push, as in the original; direct init or
-// plain stores write each result at once. The member copy ctor's h-before-w order is the original's
-// store order.
 struct MapRect {
     int x, y, w, h;
     MapRect(float ax, float ay, float r) { x = (int)ax; y = (int)ay; w = h = (int)r; }
@@ -154,17 +144,12 @@ struct MapRect {
 // Projects a world-space circle. *radius is the world radius on entry and the screen radius on
 // return; the radius is measured along a vector perpendicular to the view direction and camera up.
 // Optional *screen receives the projected centre. Nothing drawn if either point is off-camera.
-// FUNCTION: PINBALL 0x0042f1e0
-// EQUIV-CHECKED: same instructions; independent reorders (A1) with consistent esp offsets. Revisit at the end.
 void PBMap::DrawCircle(Vec3 c, float* radius, unsigned int color, Vec3* screen)
 {
     m_buf->SetColor(color);
     Vec3 s = c;
     if (!ToScreen(m_table, s))
         return;
-    // DECOMP: the original copies s.x as an int dword (kept in a register for the final
-    // *screen copy) after y/z; this bit copy is the closest spelling found. Remaining residue
-    // (0.958): three fsubp one slot late in the cross product and the s.z store of `c + ...`
     // (pb3d's one-slot fsubp scheduling shape).
     Vec3 s0;
     s0.y = s.y;
@@ -184,7 +169,6 @@ void PBMap::DrawCircle(Vec3 c, float* radius, unsigned int color, Vec3* screen)
         *screen = s0;
 }
 
-// FUNCTION: PINBALL 0x0042f3d0
 void PBMap::DrawLine(Vec3 a, Vec3 b, unsigned int color)
 {
     m_buf->SetColor(color);
@@ -200,7 +184,6 @@ void PBMap::DrawLine(Vec3 a, Vec3 b, unsigned int color)
 // Per-frame entry. Ctrl+arrows zoom, Alt+arrows pan, T+arrows move the camera target (Shift = faster).
 // When dirty: full redraw into the front buffer; otherwise only flippers and balls are drawn over
 // the back buffer, with their previous rects invalidated.
-// FUNCTION: PINBALL 0x0042f4c0
 void PBMap::Update()
 {
     if (!m_enabled) {
@@ -244,7 +227,6 @@ void PBMap::Update()
 
 // Balls use a fixed 380-unit radius; the ball's +0xac..+0xb8 rect remembers the last screen bounds
 // so it can be invalidated next frame. Colour differs by ball state.
-// FUNCTION: PINBALL 0x0042f870
 void PBMap::DrawBalls()
 {
     for (int i = 0; i < PB_MAX_BALLS; i++) {
@@ -267,7 +249,6 @@ void PBMap::DrawBalls()
 
 // Draws each flipper's current pivot and tip circles and its two edge segments, at the pivot's z,
 // and accumulates the screen bounds into the flipper's m_rect for next frame's invalidate.
-// FUNCTION: PINBALL 0x0042f980
 void PBMap::DrawFlippers()
 {
     if (!m_enabled)
@@ -385,7 +366,6 @@ void PBMap::DrawFlippers()
     }
 }
 
-// FUNCTION: PINBALL 0x00430060
 void PBMap::Pan(int up, int down, int left, int right)
 {
     Vec3 pos = m_table->m_camera->m_pos;
@@ -413,7 +393,6 @@ void PBMap::Pan(int up, int down, int left, int right)
 }
 
 // Scales the camera zoom by 1.05 (up) or 0.95 (down) per call, 1.2/0.8 with Shift; left/right unused.
-// FUNCTION: PINBALL 0x00430170
 void PBMap::Zoom(int up, int down, int left, int right)
 {
     float k = 0.05f;
@@ -429,7 +408,6 @@ void PBMap::Zoom(int up, int down, int left, int right)
     g_map->Redraw();
 }
 
-// FUNCTION: PINBALL 0x004301f0
 void PBMap::MoveTarget(int up, int down, int left, int right)
 {
     Vec3 t = m_table->m_camera->m_target;

@@ -1,4 +1,4 @@
-// Playfield lights (0x00417680-0x00417e90). Source file name unknown (no assert strings);
+// Playfield lights. Source file name unknown (no assert strings)
 // split out of the pbdraw.cpp range as src/pinball/pblight.cpp.
 #ifndef PBDRAW_LIGHT_H
 #define PBDRAW_LIGHT_H
@@ -23,22 +23,22 @@ struct PBLight              // 0x20 bytes
     PBLightCallback cb;     // 0x1c
 };
 
-struct PBLightState         // 0x00479ba0, cleared as a whole (0x327 dwords)
+struct PBLightState         // cleared as a whole (0x327 dwords)
 {
-    PBLight lights[80];     // 0x479ba0
-    int count;              // 0x47a5a0
-    int tick;               // 0x47a5a4
-    int suspended;          // 0x47a5a8
-    int attract;            // 0x47a5ac
-    int* attractDelay;      // 0x47a5b0
-    int xs[80];             // 0x47a5b4
-    int ys[80];             // 0x47a6f4
-    int handle;             // 0x47a834
-    int attractTime;        // 0x47a838
+    PBLight lights[80];
+    int count;
+    int tick;
+    int suspended;
+    int attract;
+    int* attractDelay;
+    int xs[80];
+    int ys[80];
+    int handle;
+    int attractTime;
 };
 
-extern PBLightState g_lt;    // 0x00479ba0
-extern PBLight g_nullLight;  // 0x00479b80
+extern PBLightState g_lt;
+extern PBLight g_nullLight;
 
 void __fastcall PBLight_Init();
 PBLight* __fastcall PBLight_Get(int i);
@@ -68,8 +68,8 @@ void __fastcall PBLight_StartAttract(int mode);
 void __fastcall PBLight_DrawAll();
 
 typedef void (__fastcall *PBTimerFunc)();
-int __fastcall PBTimerAdd(float secs, PBTimerFunc f); // 0x00428b20
-void __fastcall PBFreeHandle(int h);   // 0x00428c90 (pbtimer?)
-extern char g_lightsDisabled;          // 0x0046f69c
+int __fastcall PBTimerAdd(float secs, PBTimerFunc f);
+void __fastcall PBFreeHandle(int h);   // pbtimer?
+extern char g_lightsDisabled;
 
 #endif

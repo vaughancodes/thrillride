@@ -8,7 +8,6 @@
 int g_tbBitmapError;
 static int s_bitmapOption;   // set/read through TBSetBitmapOption / TBGetBitmapOption
 
-// FUNCTION: PINBALL 0x00433600
 TBBitmapTable::TBBitmapTable()
 {
     memset(&m_file, 0, 10 * sizeof(int));
@@ -17,7 +16,6 @@ TBBitmapTable::TBBitmapTable()
 // Find an already loaded table by name (AddRef) or create one. flags: 2 = load every bitmap now,
 // 0x80 = read the header now and fail if it has no bitmaps, 0x100 = keep a TBBFile open on it
 // (only honoured together with 1).
-// FUNCTION: PINBALL 0x00433630
 TBBitmapTable* __fastcall TBBitmapTable::Load(const char* name, unsigned int flags)
 {
     TBBitmapTable* t = dynamic_cast<TBBitmapTable*>(TBResource::Find(name));
@@ -51,7 +49,6 @@ TBBitmapTable* __fastcall TBBitmapTable::Load(const char* name, unsigned int fla
     return t;
 }
 
-// FUNCTION: PINBALL 0x00433710
 bool TBBitmapTable::Remove()
 {
     if (!TBResource::Remove())
@@ -72,7 +69,6 @@ bool TBBitmapTable::Remove()
 // Bitmap `index` with its pixels loaded, or 0. index -1 loads every bitmap. If the header has not
 // been read yet, tries format 0, 1, then 2 until one yields bitmaps; g_tbBitmapError 1 (no file)
 // or 8 stops the search.
-// FUNCTION: PINBALL 0x00433790
 TBBitmap* TBBitmapTable::GetBitmap(unsigned int index)
 {
     if (index < (unsigned int)m_count && m_bitmaps && m_bitmaps[index].bits)
@@ -124,7 +120,6 @@ TBBitmap* TBBitmapTable::GetBitmap(unsigned int index)
     return &m_bitmaps[index];
 }
 
-// FUNCTION: PINBALL 0x004338b0
 void TBBitmapTable::FreeBits(unsigned int index)
 {
     if (index == (unsigned int)-1) {
@@ -139,7 +134,6 @@ void TBBitmapTable::FreeBits(unsigned int index)
 }
 
 // Run every pixel of an 8-bit bitmap through a 256-entry index table, in place.
-// FUNCTION: PINBALL 0x00433920
 void TBBitmapTable::Remap(TBBitmap* bmp, const unsigned char* table)
 {
     if (bmp && table) {
@@ -154,7 +148,6 @@ void TBBitmapTable::Remap(TBBitmap* bmp, const unsigned char* table)
     }
 }
 
-// FUNCTION: PINBALL 0x00433970
 int __fastcall TBSetBitmapOption(int value)
 {
     int old = s_bitmapOption;
@@ -162,14 +155,12 @@ int __fastcall TBSetBitmapOption(int value)
     return old;
 }
 
-// FUNCTION: PINBALL 0x00433980
 int TBGetBitmapOption()
 {
     return s_bitmapOption;
 }
 
 // Number of bitmaps; reads the header if needed.
-// FUNCTION: PINBALL 0x00433990
 int TBBitmapTable::GetCount()
 {
     if (!m_count)

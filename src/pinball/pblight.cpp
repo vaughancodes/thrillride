@@ -1,4 +1,4 @@
-// pblight.cpp (name unknown): playfield light table, 0x00417680-0x00417e90.
+// pblight.cpp (name unknown): playfield light table.
 // Split out of the pbdraw.cpp address range; see docs/agents/pbdraw.md.
 //
 // Up to 80 lamps, each drawn from the shared light anim (g_lightAnim). A lamp owns `frames`
@@ -11,17 +11,15 @@
 #include "pinball/pbdraw.h"
 #include "pinball/pbdraw_light.h"
 
-PBLight g_nullLight;    // 0x00479b80  zeroed dummy for out-of-range indices
-PBLightState g_lt;      // 0x00479ba0  whole light table, cleared with one memset by Reset
+PBLight g_nullLight;    // zeroed dummy for out-of-range indices
+PBLightState g_lt;      // whole light table, cleared with one memset by Reset
 
-// FUNCTION: PINBALL 0x00417680
 void __fastcall PBLight_Init()
 {
     PBLight_Reset(80);
 }
 
 // Never returns NULL: a bad index gets a freshly zeroed dummy lamp.
-// FUNCTION: PINBALL 0x00417690
 PBLight* __fastcall PBLight_Get(int i)
 {
     if (i >= 0 && i < 80 && i < g_lt.count)
@@ -30,7 +28,6 @@ PBLight* __fastcall PBLight_Get(int i)
     return &g_nullLight;
 }
 
-// FUNCTION: PINBALL 0x004176d0
 void __fastcall PBLight_Draw(PBLight* l)
 {
     if (!g_lightsDisabled)
@@ -38,7 +35,6 @@ void __fastcall PBLight_Draw(PBLight* l)
 }
 
 // Draws the lamp in an explicit state (0 = off frame, 1 = on frame) without changing l->on.
-// FUNCTION: PINBALL 0x00417710
 void __fastcall PBLight_DrawState(PBLight* l, unsigned char state)
 {
     if (!g_lightsDisabled)
@@ -46,7 +42,6 @@ void __fastcall PBLight_DrawState(PBLight* l, unsigned char state)
 }
 
 // Pushes every running blink time forward by dt ms (used when the game resumes from a pause).
-// FUNCTION: PINBALL 0x00417750
 void __fastcall PBLight_Shift(int dt)
 {
     for (int i = 0; i < g_lt.count; i++) {
@@ -61,7 +56,6 @@ void __fastcall PBLight_Shift(int dt)
 
 // Per-frame lamp update: toggles blinking lamps when due, or during the attract sweep redraws
 // one lamp in eight per frame (staggered by index) from its position-based delay.
-// FUNCTION: PINBALL 0x00417790
 void __fastcall PBLight_Update()
 {
     int now = g_curTime;
@@ -101,14 +95,12 @@ void __fastcall PBLight_Update()
 }
 
 // Table API +0x158: is lamp i lit.
-// FUNCTION: PINBALL 0x00417900
 char __fastcall PBLight_IsOn(int i)
 {
     return PBLight_Get(i)->on;
 }
 
 // from..to inclusive (to < 0 means just `from`), clipped to the lamp count. Same for Off/Show/DrawRange.
-// FUNCTION: PINBALL 0x00417910
 void __fastcall PBLight_On(int from, int to)
 {
     if (from < 0)
@@ -127,7 +119,6 @@ void __fastcall PBLight_On(int from, int to)
     }
 }
 
-// FUNCTION: PINBALL 0x00417960
 void __fastcall PBLight_Off(int from, int to)
 {
     if (from < 0)
@@ -149,7 +140,6 @@ void __fastcall PBLight_Off(int from, int to)
 
 // Starts blinking with `period` ms per toggle; after `duration` ms (0 = forever) it stops in
 // endState. cb, if set, returns the next period on every toggle.
-// FUNCTION: PINBALL 0x004179b0
 void __fastcall PBLight_Blink(int i, int period, int duration, char endState, PBLightCallback cb)
 {
     PBLight* l = PBLight_Get(i);
@@ -167,13 +157,11 @@ void __fastcall PBLight_Blink(int i, int period, int duration, char endState, PB
         PBLight_Draw(l);
 }
 
-// FUNCTION: PINBALL 0x00417a10
 char __fastcall PBLight_IsBlinking(int i)
 {
     return PBLight_Get(i)->blinking;
 }
 
-// FUNCTION: PINBALL 0x00417a20
 void __fastcall PBLight_Stop(int i)
 {
     PBLight* l = PBLight_Get(i);
@@ -188,7 +176,6 @@ void __fastcall PBLight_Stop(int i)
         PBLight_Draw(l);
 }
 
-// FUNCTION: PINBALL 0x00417a50
 void __fastcall PBLight_Show(int from, int to)
 {
     if (from < 0)
@@ -205,7 +192,6 @@ void __fastcall PBLight_Show(int from, int to)
 }
 
 // Recomputes each lamp's first frame in the light anim from the per-lamp bank counts.
-// FUNCTION: PINBALL 0x00417a90
 void __fastcall PBLight_Layout()
 {
     int frame = 0;
@@ -216,7 +202,6 @@ void __fastcall PBLight_Layout()
     }
 }
 
-// FUNCTION: PINBALL 0x00417ac0
 void __fastcall PBLight_SetVisible(int i, bool show)
 {
     PBLight* l = PBLight_Get(i);
@@ -229,14 +214,12 @@ void __fastcall PBLight_SetVisible(int i, bool show)
     }
 }
 
-// FUNCTION: PINBALL 0x00417af0
 void __fastcall PBLight_SetFrames(int i, int n)
 {
     PBLight_Get(i)->frames = n;
     PBLight_Layout();
 }
 
-// FUNCTION: PINBALL 0x00417b10
 void __fastcall PBLight_SetBank(int i, int bank)
 {
     PBLight* l = PBLight_Get(i);
@@ -244,13 +227,11 @@ void __fastcall PBLight_SetBank(int i, int bank)
     PBLight_Draw(l);
 }
 
-// FUNCTION: PINBALL 0x00417b30
 int __fastcall PBLight_GetBank(int i)
 {
     return PBLight_Get(i)->bank;
 }
 
-// FUNCTION: PINBALL 0x00417b40
 void __fastcall PBLight_DrawRange(int from, int to, char state)
 {
     if (from < 0)
@@ -268,7 +249,6 @@ void __fastcall PBLight_DrawRange(int from, int to, char state)
 
 // Draws every lamp off and hides it (lamp state is kept); also cancels a running attract sweep.
 // suspended: 1 = by this call, 2 = by an attract sweep.
-// FUNCTION: PINBALL 0x00417b90
 void __fastcall PBLight_Suspend()
 {
     if (g_lt.suspended == 1)
@@ -287,7 +267,6 @@ void __fastcall PBLight_Suspend()
     }
 }
 
-// FUNCTION: PINBALL 0x00417c10
 void __fastcall PBLight_Resume()
 {
     if (g_lt.attract)
@@ -302,7 +281,6 @@ void __fastcall PBLight_Resume()
     g_lt.suspended = 0;
 }
 
-// FUNCTION: PINBALL 0x00417c60
 void __fastcall PBLight_Reset(int n)
 {
     if (g_lt.handle)
@@ -319,7 +297,6 @@ void __fastcall PBLight_Reset(int n)
 
 // Caches each lamp's on-screen centre as the attract sweep delays. Note xs[] receives the
 // centre y and ys[] the centre x.
-// FUNCTION: PINBALL 0x00417cb0
 void __fastcall PBLight_CalcPositions()
 {
     TBRect r;
@@ -332,7 +309,6 @@ void __fastcall PBLight_CalcPositions()
 }
 
 // Timer callback at the end of the attract sweep: puts the lamps back.
-// FUNCTION: PINBALL 0x00417d50
 void __fastcall PBLight_AttractDone()
 {
     g_lt.attract = 0;
@@ -344,7 +320,6 @@ void __fastcall PBLight_AttractDone()
 }
 
 // mode 1/3 sweep by xs[], 2 by ys[], 0 cancels. The sweep runs 2.5 s (1 s for mode 3).
-// FUNCTION: PINBALL 0x00417d80
 void __fastcall PBLight_StartAttract(int mode)
 {
     if (g_lt.suspended)
@@ -372,7 +347,6 @@ void __fastcall PBLight_StartAttract(int mode)
         PBLight_Get(i)->attract = 0;
 }
 
-// FUNCTION: PINBALL 0x00417e60
 void __fastcall PBLight_DrawAll()
 {
     for (int i = 0; i < g_lt.count; i++)

@@ -11,8 +11,8 @@
 #include "pinball/tbddbuffer.h"     // TBDDBuffer g_ddBuffer, ShutdownDirectDraw
 #include "pinball/pbmap.h"           // PBMap g_map; pbcore.h: PBBall g_balls, PBFlipper g_flippers, PBTable g_table
 
-extern TBBuffer* g_frontBuf;         // 0x00489424
-extern TBBuffer* g_backBuf;          // 0x00489428
+extern TBBuffer* g_frontBuf;
+extern TBBuffer* g_backBuf;
 
 #define PBTIMER_FILE "D:\\PB\\GAME\\Source\\pbtimer.cpp"
 #define MAX_TIMERS 100
@@ -30,13 +30,12 @@ struct PBTimer {
     int cbArg2;        // +0x14
 };
 
-static int s_timerSerial[MAX_TIMERS];   // 0x0047b450  1..0x7fff per slot, bumped on each alloc
-static PBTimer* s_timers;               // 0x0047b5e0
-static bool s_badTimerIndex;            // 0x0047b5e4
-static bool s_staleTimerId;             // 0x0047b5e5
+static int s_timerSerial[MAX_TIMERS];   // 1..0x7fff per slot, bumped on each alloc
+static PBTimer* s_timers;
+static bool s_badTimerIndex;
+static bool s_staleTimerId;
 
 // id -> slot, or 0 (and a debug flag set) if the id is bad or stale.
-// FUNCTION: PINBALL 0x00428960
 PBTimer* __fastcall PBTimer_Lookup(int id)
 {
     int idx = id & 0xffff;
@@ -51,7 +50,6 @@ PBTimer* __fastcall PBTimer_Lookup(int id)
     return 0;
 }
 
-// FUNCTION: PINBALL 0x004289b0
 PBTimer* __fastcall PBTimer_AllocSlot(int* id)
 {
     for (int i = 1; i < MAX_TIMERS; i++) {   // slot 0 unused so a valid id is never 0
@@ -67,7 +65,6 @@ PBTimer* __fastcall PBTimer_AllocSlot(int* id)
     return 0;
 }
 
-// FUNCTION: PINBALL 0x00428a20
 void __fastcall PBTimer_Init()
 {
     if (!s_timers) {
@@ -76,7 +73,6 @@ void __fastcall PBTimer_Init()
     }
 }
 
-// FUNCTION: PINBALL 0x00428a60
 void __fastcall PBTimer_Shutdown()
 {
     if (s_timers) {
@@ -86,7 +82,6 @@ void __fastcall PBTimer_Shutdown()
 }
 
 // Push every pending timer back by delta ms (used after a pause).
-// FUNCTION: PINBALL 0x00428a80
 void __fastcall PBTimer_Adjust(int delta)
 {
     for (int i = 0; i < MAX_TIMERS; i++) {
@@ -95,7 +90,6 @@ void __fastcall PBTimer_Adjust(int delta)
     }
 }
 
-// FUNCTION: PINBALL 0x00428ab0
 void __fastcall PBTimer_Update()
 {
     int now = g_curTime;
@@ -116,7 +110,6 @@ void __fastcall PBTimer_Update()
 }
 
 // PBTimer_Set*: fire fn once, secs from now. Return the timer id (0 if all slots are busy).
-// FUNCTION: PINBALL 0x00428b20
 int __fastcall PBTimer_Set(TimerFn0 fn, float secs)
 {
     int id;
@@ -129,7 +122,6 @@ int __fastcall PBTimer_Set(TimerFn0 fn, float secs)
     return id;
 }
 
-// FUNCTION: PINBALL 0x00428b70
 int __fastcall PBTimer_Set1(TimerFn1 fn, int arg, float secs)
 {
     int id;
@@ -143,7 +135,6 @@ int __fastcall PBTimer_Set1(TimerFn1 fn, int arg, float secs)
     return id;
 }
 
-// FUNCTION: PINBALL 0x00428bd0
 int __fastcall PBTimer_Set2(float secs, TimerFn2 fn, int cbArg1, int cbArg2)
 {
     int id;
@@ -158,7 +149,6 @@ int __fastcall PBTimer_Set2(float secs, TimerFn2 fn, int cbArg1, int cbArg2)
     return id;
 }
 
-// FUNCTION: PINBALL 0x00428c30
 int __fastcall PBTimer_SecondsLeft(int id)
 {
     if (!id)
@@ -171,14 +161,12 @@ int __fastcall PBTimer_SecondsLeft(int id)
     return (t->expire - g_curTime) / 1000;
 }
 
-// FUNCTION: PINBALL 0x00428c70
 void __fastcall PBTimer_ClearAll()
 {
     if (s_timers)
         memset(s_timers, 0, MAX_TIMERS * sizeof(PBTimer));
 }
 
-// FUNCTION: PINBALL 0x00428c90
 void __fastcall PBTimer_Kill(int id)
 {
     PBTimer* t = PBTimer_Lookup(id);
@@ -192,7 +180,6 @@ void __fastcall PBUpdateMenu();
 // Front end: init, CD check, then loop on the main menu until it returns 0 (quit).
 // Main menu results: 2 = preferences (1 from there = advanced prefs), 3 = high scores,
 // 4 = vault (-2 = show the TBL6MAIN hints), anything else = play the selected table.
-// FUNCTION: PINBALL 0x00428cb0
 void __fastcall PBMainLoop()
 {
     if (!PBInit())
@@ -262,7 +249,6 @@ void __fastcall PBMainLoop()
 }
 
 // Deferred redraw request (g_needRedraw): repaint and resume the clocks unless still paused.
-// FUNCTION: PINBALL 0x00428df0
 void __fastcall PBCheckPendingRedraw()
 {
     if (g_needRedraw) {
@@ -274,12 +260,11 @@ void __fastcall PBCheckPendingRedraw()
     }
 }
 
-static bool s_perfInit;             // 0x0047b5ec
-static DWORD s_perfFreq;            // 0x0047b5f0
+static bool s_perfInit;
+static DWORD s_perfFreq;
 
 // Returns timeGetTime() ms; secs (optional) gets a high-resolution time in seconds from the
 // performance counter, if it exists and its frequency fits in 32 bits.
-// FUNCTION: PINBALL 0x00428e20
 DWORD __fastcall PBGetTime(double* secs)
 {
     LARGE_INTEGER li;
@@ -299,7 +284,6 @@ DWORD __fastcall PBGetTime(double* secs)
     return ms;
 }
 
-// FUNCTION: PINBALL 0x00428ed0
 double __fastcall PBGetSeconds()
 {
     double secs = 0;
@@ -307,34 +291,33 @@ double __fastcall PBGetSeconds()
     return secs;
 }
 
-void __fastcall PBPause(int msgId);             // 0x00429320
-void __fastcall TBHotspotDispatch(int a);               // 0x004383c0
-void __fastcall TBHotspotRedraw(int a, int b);        // 0x00438730
-void __fastcall PBReadControls(bool a);         // 0x004296c0
-void __fastcall PBCheatKey(int a, int b, int c, int d);   // 0x0042d400
-void __fastcall PBPlunger_Update(bool a);     // 0x0042b300
-void __fastcall PhysicsSteps(unsigned int ticks);   // 0x00406ff0
+void __fastcall PBPause(int msgId);
+void __fastcall TBHotspotDispatch(int a);
+void __fastcall TBHotspotRedraw(int a, int b);
+void __fastcall PBReadControls(bool a);
+void __fastcall PBCheatKey(int a, int b, int c, int d);
+void __fastcall PBPlunger_Update(bool a);
+void __fastcall PhysicsSteps(unsigned int ticks);
 void __fastcall PBAutoPlay();
-void __fastcall PlayAmbient();   // 0x00415100
-void __fastcall PBLight_Update();   // 0x00417790
-void __fastcall PBObj_UpdateAnims();   // 0x00417e90
-void __fastcall DrawBalls();   // 0x00402e40
-void __fastcall DrawFlippers();   // 0x004045f0
+void __fastcall PlayAmbient();
+void __fastcall PBLight_Update();
+void __fastcall PBObj_UpdateAnims();
+void __fastcall DrawBalls();
+void __fastcall DrawFlippers();
 void __fastcall PBUpdateCursor();
-void __fastcall PBAnim_UpdateAll();   // 0x00415220
-void __fastcall PBSparkle_UpdateAll();   // 0x004158f0
-void __fastcall PBInit_EndBall();   // 0x00426cf0
-bool __fastcall PBApi_ReloadTable();   // 0x00425a20
-void __fastcall PBNudgeUpdate();   // 0x0042ac90
-void __fastcall PBDraw_Flush();   // 0x00415dc0
+void __fastcall PBAnim_UpdateAll();
+void __fastcall PBSparkle_UpdateAll();
+void __fastcall PBInit_EndBall();
+bool __fastcall PBApi_ReloadTable();
+void __fastcall PBNudgeUpdate();
+void __fastcall PBDraw_Flush();
 void __fastcall PBInit_UpdateSound();
-void __fastcall RestoreSavedBall();   // 0x00402410
+void __fastcall RestoreSavedBall();
 
 // In-game loop, until a non-zero g_exitCode (exit code) or WM_QUIT. Game logic runs in whole
 // ticks of g_logicDivisor ms; PhysicsSteps (physics) gets the elapsed ticks, at most 5 per frame
 // so a long stall doesn't explode the simulation. While paused (g_paused) only the screen
 // is kept up.
-// FUNCTION: PINBALL 0x00428f00
 int __fastcall PBPlayGame()
 {
     unsigned int lastTick = 0;
@@ -411,38 +394,37 @@ int __fastcall PBPlayGame()
 
 class PBText {
 public:
-    ~PBText();                  // DECOMP: out of line (folds to the empty 0x00402040)
+    ~PBText();
 };
-extern PBText* g_text;              // 0x00489440
-extern TBReleasable* g_wallpaper;    // 0x00489444
-extern void* g_shellPal;             // 0x00489448
+extern PBText* g_text;
+extern TBReleasable* g_wallpaper;
+extern void* g_shellPal;
 struct TBColorMapEntry;
-class TBColorMap { public: static TBColorMapEntry* s_map; };   // 0x0048a5bc (toolbox/tbfont.cpp)
-extern void* g_poolBuffer; // 0x0047b100
-extern HGDIOBJ g_tbHPalette;        // 0x00489b0c
-static bool s_quitting;              // 0x0047b5f4
+class TBColorMap { public: static TBColorMapEntry* s_map; };   // toolbox/tbfont.cpp
+extern void* g_poolBuffer;
+extern HGDIOBJ g_tbHPalette;
+static bool s_quitting;
 
-void __fastcall ShutdownInput();   // 0x00408350
-void __fastcall TBSound_Stop(int id);        // 0x00441210 (-1: all)
+void __fastcall ShutdownInput();
+void __fastcall TBSound_Stop(int id);        // -1: all
 void __fastcall PB_424ef0(int a, int b);
-void __fastcall SetFadeImage(int which, TBBuffer* img);   // 0x0042ca50 (pbsupt.cpp)
-void __fastcall TBSoundCloseAll();           // 0x00441170
-void __fastcall TBWindowDestroy(HWND wnd);   // 0x004340d0
-void __fastcall SaveSettings(bool a);   // 0x00412ed0
-void __fastcall TBStrings_Remove(int id);    // 0x004373c0 TBStrings::Remove
-void __fastcall PBDraw_Free();   // 0x00415c50
-void __fastcall ShutdownFlippers();   // 0x00404c60
+void __fastcall SetFadeImage(int which, TBBuffer* img);   // pbsupt.cpp
+void __fastcall TBSoundCloseAll();
+void __fastcall TBWindowDestroy(HWND wnd);
+void __fastcall SaveSettings(bool a);
+void __fastcall TBStrings_Remove(int id);    // TBStrings::Remove
+void __fastcall PBDraw_Free();
+void __fastcall ShutdownFlippers();
 void __fastcall PB_424ef0b();
-void __fastcall PBLight_Init();   // 0x00417680
-void __fastcall PBAnim_Free();   // 0x004151d0
-void __fastcall PBSparkle_Free();   // 0x00415b80
+void __fastcall PBLight_Init();
+void __fastcall PBAnim_Free();
+void __fastcall PBSparkle_Free();
 void __fastcall PBInit_FreeCommon();
 void __fastcall PBGame_FreeBuffers();
-void __fastcall TBAtomFreeAll();             // 0x0044d060
-void __fastcall TBDirty_Reset();             // 0x00441e20 TBDirty::Reset
+void __fastcall TBAtomFreeAll();
+void __fastcall TBDirty_Reset();             // TBDirty::Reset
 
 // Tear everything down in roughly reverse init order, then exit(0). Safe to call twice.
-// FUNCTION: PINBALL 0x00429130
 void __fastcall PBQuit()
 {
     if (s_quitting)
@@ -507,7 +489,6 @@ void __fastcall PBQuit()
     exit(0);
 }
 
-// FUNCTION: PINBALL 0x00429300
 void __fastcall PBFatalExit()
 {
     TBSoundCloseAll();
@@ -515,24 +496,23 @@ void __fastcall PBFatalExit()
     abort();
 }
 
-extern bool g_musicOn; // 0x0047b610 ambient sound on
-extern bool g_soundOn; // 0x0047b611 sound effects on
-extern bool g_voiceOn; // 0x0047b612 music on
-extern bool g_gameOver; // 0x0047bb93
-extern int g_ambientSound; // 0x0047c058 current ambient sound
-extern int g_overlayBuf;             // 0x00489430 (TBBuffer*; only tested here)
-bool __fastcall ConfirmAbortGame();   // 0x00413d00
-bool __fastcall ConfirmExit();   // 0x00413d30
+extern bool g_musicOn; // ambient sound on
+extern bool g_soundOn; // sound effects on
+extern bool g_voiceOn; // music on
+extern bool g_gameOver;
+extern int g_ambientSound; // current ambient sound
+extern int g_overlayBuf;             // TBBuffer*; only tested here
+bool __fastcall ConfirmAbortGame();
+bool __fastcall ConfirmExit();
 void __fastcall PBInit_FlushMusic();
 void __fastcall PBInit_ClearQueuedSounds();
 void __fastcall PBInit_DefaultAmbient(bool a);
-void __fastcall PBSaveGame();   // 0x00425df0
-bool __fastcall PBLoadGame();   // 0x00425fc0
-void __fastcall Credits();   // 0x00408d50
+void __fastcall PBSaveGame();
+bool __fastcall PBLoadGame();
+void __fastcall Credits();
 
 // Window menu command (WM_COMMAND ids 0x9cba..0x9cc9); most set g_exitCode to leave the game
 // loop. ConfirmAbortGame/ConfirmExit are the "are you sure" confirm dialogs.
-// FUNCTION: PINBALL 0x00429320
 void __fastcall PBPause(int cmd)
 {
     switch (cmd) {
@@ -617,20 +597,19 @@ void __fastcall PBPause(int cmd)
     }
 }
 
-int s_cursorIdle;                    // 0x0047b5e8
-extern bool g_fullScreen; // 0x0047b741
+int s_cursorIdle;
+extern bool g_fullScreen;
 #include "pinball/pbplayer.h"        // PBPlayer, g_curPlayerRec
-extern bool g_restoredGame; // 0x0047c051
-extern bool g_endOfBall; // 0x0047bb90
-extern bool g_inMainMenu;            // 0x00477fd0
-extern bool g_ngActive;              // 0x00477ff4
-void __fastcall TBInput_SetCursor(int id, int prio); // 0x00437980 TBInput::SetCursor
-void __fastcall UpdateMenuBar();   // 0x00414fe0
-int __fastcall CountBalls();   // 0x00402820
+extern bool g_restoredGame;
+extern bool g_endOfBall;
+extern bool g_inMainMenu;
+extern bool g_ngActive;
+void __fastcall TBInput_SetCursor(int id, int prio); // TBInput::SetCursor
+void __fastcall UpdateMenuBar();
+int __fastcall CountBalls();
 void __fastcall PBStub_424ef0(int a);
 
 // Per-frame cursor upkeep: the mouse cursor is hidden after 40 idle frames while playing.
-// FUNCTION: PINBALL 0x00429520
 void __fastcall PBUpdateCursor()
 {
     TBInput_SetCursor(-1, -1);
@@ -646,7 +625,6 @@ void __fastcall PBUpdateCursor()
 }
 
 // Sync the window menu's check marks and enabled items with the current state.
-// FUNCTION: PINBALL 0x00429570
 void __fastcall PBUpdateMenu()
 {
     HMENU menu = GetMenu(g_tbHwnd);
@@ -668,32 +646,32 @@ void __fastcall PBUpdateMenu()
     PBStub_424ef0(-1);
 }
 
-// Key / joystick configuration (0x0047b6c4..)
-extern int g_keyCenterNudge;              // 0x0047b6c4
-extern int g_keyLeftNudge;                // 0x0047b6c8
-extern int g_keyRightNudge;               // 0x0047b6cc
-extern int g_keyLeft;                // 0x0047b6d0
-extern int g_keyRight;               // 0x0047b6d4
-extern int g_keyPlunger;                // 0x0047b6d8
-extern int g_useJoystick;            // 0x0047b6dc
-extern int g_joyButtons[2][6];       // 0x0047b6e0
-extern bool g_useShiftKeys;              // 0x0047b740
-extern int g_joyCount;               // 0x00476c1c
+// Key / joystick configuration
+extern int g_keyCenterNudge;
+extern int g_keyLeftNudge;
+extern int g_keyRightNudge;
+extern int g_keyLeft;
+extern int g_keyRight;
+extern int g_keyPlunger;
+extern int g_useJoystick;
+extern int g_joyButtons[2][6];
+extern bool g_useShiftKeys;
+extern int g_joyCount;
 
-extern int g_curPlayer; // 0x0047bdc8 current player index
-extern int g_btnPlunger;                // 0x0047bba8
-extern int g_btnLeft;                // 0x0047bbac
-extern int g_btnRight;               // 0x0047bbb0
-extern int g_btnLeftNudge;                // 0x0047bbb4
-extern int g_btnRightNudge;               // 0x0047bbb8
-extern int g_btnCenterNudge;              // 0x0047bbbc
-extern int g_tbMouseMiddle;          // 0x0048aa08 (third of the Toolbox mouse-button states)
-extern char g_cheatBuf[];            // 0x0046f6a2 cheat code being typed (pbsupt.cpp s_cheatBuf)
-void __fastcall PollJoysticks();   // 0x00408480
-void __fastcall PollKeyboard();   // 0x004083c0
-bool __fastcall LeftShiftDown();   // 0x00408440
-bool __fastcall RightShiftDown();   // 0x00408450
-bool __fastcall PBJoyButton(int joy, int button);   // 0x004085c0
+extern int g_curPlayer; // current player index
+extern int g_btnPlunger;
+extern int g_btnLeft;
+extern int g_btnRight;
+extern int g_btnLeftNudge;
+extern int g_btnRightNudge;
+extern int g_btnCenterNudge;
+extern int g_tbMouseMiddle;          // third of the Toolbox mouse-button states
+extern char g_cheatBuf[];            // cheat code being typed (pbsupt.cpp s_cheatBuf)
+void __fastcall PollJoysticks();
+void __fastcall PollKeyboard();
+bool __fastcall LeftShiftDown();
+bool __fastcall RightShiftDown();
+bool __fastcall PBJoyButton(int joy, int button);
 
 static inline bool IsKeyDown(int vk)
 {
@@ -705,7 +683,6 @@ static inline bool IsKeyDown(int vk)
 // their own (alternating if the player count differs). demo = also accept the window-message
 // flipper flags (g_tbMouseLeft/04). Nothing is read in auto-play; launch/tilt/nudge are blocked
 // while a cheat code is being typed.
-// FUNCTION: PINBALL 0x004296c0
 void __fastcall PBReadControls(bool demo)
 {
     if (g_demoMode)
@@ -780,16 +757,15 @@ void __fastcall PBReadControls(bool demo)
     }
 }
 
-extern bool g_tilted; // 0x0047bb95
-static int s_rightFlipTime;          // 0x0047b5f8
-static int s_leftFlipTime;           // 0x0047b5fc
-static int s_launchTime;             // 0x0047b600
+extern bool g_tilted;
+static int s_rightFlipTime;
+static int s_leftFlipTime;
+static int s_launchTime;
 
 // Auto-play ("GO" cheat): fake the inputs. Flip a flipper when a ball's screen rect
 // overlaps its zone (50% chance per frame), release after 200 ms; rare random
 // launch/tilt/nudge; while CountBalls() is below the table DLL's +0x58 limit, pulse the
 // both-flippers button every 500 ms.
-// FUNCTION: PINBALL 0x00429a10
 void __fastcall PBAutoPlay()
 {
     if (!g_demoMode)

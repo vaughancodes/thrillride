@@ -1,4 +1,4 @@
-// tbddbuffer.cpp: TBDDBuffer, the DirectDraw display buffer (0x0041bc10-0x0041c4a0).
+// tbddbuffer.cpp: TBDDBuffer, the DirectDraw display buffer.
 // DirectDraw (v1 interfaces) is loaded at run time from DDRAW.DLL by the first TBDDBuffer.  The
 // first buffer to allocate becomes the full-screen primary surface (sets the display mode, one
 // back buffer in a flip chain); later ones are offscreen plain surfaces.  Pixels are only valid
@@ -6,24 +6,23 @@
 // straight after Lock (the pointer is used unlocked).
 #include "pinball/tbddbuffer.h"
 
-void __cdecl TBError(const char* fmt, ...);   // 0x00402040 (debug printf, empty in release)
-extern HWND g_tbHwnd;                         // 0x00489b28
-extern HGDIOBJ g_tbPalette;                   // 0x00489b0c
+void __cdecl TBError(const char* fmt, ...);   // debug printf, empty in release
+extern HWND g_tbHwnd;
+extern HGDIOBJ g_tbPalette;
 
 typedef HRESULT (WINAPI* DDCreateFunc)(GUID* guid, LPDIRECTDRAW* dd, IUnknown* outer);
 
-int g_ddBpp;                    // 0x0047b14c
-LPDIRECTDRAWPALETTE g_ddPalette; // 0x0047b150
-int g_ddDebugger;               // 0x0047b154
-HMODULE g_ddLibrary;            // 0x0047b158
-LPDIRECTDRAW g_dd;              // 0x0047b15c
-int g_ddPrimaryExists;          // 0x0047b160
-FARPROC g_ddCreate;             // 0x0047b164
-int g_ddReleaseAll;             // 0x0047b168
-DWORD g_ddCoopLevel = DDSCL_EXCLUSIVE | DDSCL_FULLSCREEN;  // 0x0046e61c
+int g_ddBpp;
+LPDIRECTDRAWPALETTE g_ddPalette;
+int g_ddDebugger;
+HMODULE g_ddLibrary;
+LPDIRECTDRAW g_dd;
+int g_ddPrimaryExists;
+FARPROC g_ddCreate;
+int g_ddReleaseAll;
+DWORD g_ddCoopLevel = DDSCL_EXCLUSIVE | DDSCL_FULLSCREEN;
 
 // First instance creates the DirectDraw object; pixels are not allocated by the base (alloc 0).
-// FUNCTION: PINBALL 0x0041bc10
 TBDDBuffer::TBDDBuffer(int w, int h, int depth, int alloc)
     : TBBuffer(w, h, depth, 0)
 {
@@ -46,12 +45,8 @@ TBDDBuffer::TBDDBuffer(int w, int h, int depth, int alloc)
         AllocateImage();
 }
 
-// FUNCTION: PINBALL 0x0041bd60
-// SYMBOL: ??_GTBDDBuffer@@UAEPAXI@Z
-
 // Destroying the primary (or any buffer when g_ddReleaseAll is set) releases the palette and
 // the DirectDraw object as well.
-// FUNCTION: PINBALL 0x0041bd80
 TBDDBuffer::~TBDDBuffer()
 {
     if (g_dd) {
@@ -73,7 +68,6 @@ TBDDBuffer::~TBDDBuffer()
     }
 }
 
-// FUNCTION: PINBALL 0x0041be30
 void TBDDBuffer::ShutdownDirectDraw()
 {
     if (g_ddLibrary) {
@@ -82,7 +76,6 @@ void TBDDBuffer::ShutdownDirectDraw()
     }
 }
 
-// FUNCTION: PINBALL 0x0041be50
 void TBDDBuffer::AllocateImage()
 {
     DDSURFACEDESC desc;
@@ -122,7 +115,6 @@ void TBDDBuffer::AllocateImage()
         surface->Restore();
 }
 
-// FUNCTION: PINBALL 0x0041c020
 int TBDDBuffer::SetDisplayMode(int w, int h, int bpp)
 {
     if (!g_dd) {
@@ -136,7 +128,6 @@ int TBDDBuffer::SetDisplayMode(int w, int h, int bpp)
 
 // Nested: only the outermost Lock locks the surface (retrying once after restoring a lost
 // surface) and picks up its pixel pointer and pitch.
-// FUNCTION: PINBALL 0x0041c070
 void TBDDBuffer::Lock(int a)
 {
     if (lockCount++ == 0 && surface) {
@@ -158,7 +149,6 @@ void TBDDBuffer::Lock(int a)
     }
 }
 
-// FUNCTION: PINBALL 0x0041c110
 void TBDDBuffer::Unlock(int a)
 {
     if (--lockCount == 0 && pixels && surface && !g_ddDebugger) {
@@ -167,7 +157,6 @@ void TBDDBuffer::Unlock(int a)
     }
 }
 
-// FUNCTION: PINBALL 0x0041c150
 void TBDDBuffer::RealizePalette(int a)
 {
     TBDDRealizePalette(palette, a);
@@ -180,7 +169,6 @@ static inline void CopyBytes(void* d, const void* s, unsigned int n) { memcpy(d,
 // 8-bit display only.  Entries 0-9 and 246-255 are the Windows static colours; the rest are marked
 // PC_NOCOLLAPSE and nudged by one step if they equal one of the high static colours, so GDI does
 // not map them onto the system entries.
-// FUNCTION: PINBALL 0x0041c160
 void __fastcall TBDDRealizePalette(TBPalette* pal, int a)
 {
     if (pal && g_dd && g_ddBpp == 1) {
@@ -224,7 +212,6 @@ void __fastcall TBDDRealizePalette(TBPalette* pal, int a)
 
 // Copy rect r (clipped to this buffer) of this buffer into `source`, scaled when flag 0x40 is
 // set (Copy goes this -> argument, so `source` is really the destination).
-// FUNCTION: PINBALL 0x0041c2e0
 void TBDDBuffer::Invalidate(TBRect* r)
 {
     TBRect dst = *r;
@@ -265,7 +252,6 @@ void TBDDBuffer::Invalidate(TBRect* r)
 }
 
 // GDI DC for the surface; 0 on failure.  Release with ReleaseDC.
-// FUNCTION: PINBALL 0x0041c440
 int TBDDBuffer::GetDC()
 {
     HDC dc;
@@ -277,7 +263,6 @@ int TBDDBuffer::GetDC()
     return 0;
 }
 
-// FUNCTION: PINBALL 0x0041c480
 void TBDDBuffer::ReleaseDC(int dc)
 {
     if (surface && dc)

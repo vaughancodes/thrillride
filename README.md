@@ -16,8 +16,8 @@ Covered binaries: `Pinball.exe` (game + the TOOLBOX engine), `Tbl6Main.dll` (the
 `Tbl6A.dll` / `Tbl6B.dll` (the Rapids and Virtual sub-tables). `WONDLL.dll` (the defunct WON online service) is
 out of scope.
 
-Ten functions are equivalent but not yet byte-identical; nine of those are tagged `// EQUIV-CHECKED:` (same
-instructions, independently reordered by a compiler build difference). The remaining ones are documented in
+Ten functions are equivalent but not yet byte-identical; nine of those are flagged `equiv-checked` in
+`config/symbols.csv` (same instructions, independently reordered by a compiler build difference). The remaining ones are documented in
 `docs/agents/compiler_rules.md`.
 
 ## Layout
@@ -25,19 +25,22 @@ instructions, independently reordered by a compiler build difference). The remai
 | path | what |
 |---|---|
 | `src/<unit>/*.cpp`, `include/` | the decompiled source, one unit per original module |
-| `config/` | binary identification, function lists, address → unit segments |
+| `config/` | binary identification, function lists, address → unit segments, `symbols.csv` (every name → address) |
+| `config/notes/` | decompilation notes per source file (why a function has the shape it has) |
 | `tools/` | `verify.py` (build + compare per function), `progress.py`, `edgegrid.py`, permuter, Ghidra helpers, dashboard |
 | `docs/agents/` | notes on MSVC 6 code generation learned while matching (`compiler_rules.md`, `BRIEF.md`) |
 
-Each function carries reccmp-style annotations:
+The source carries no addresses or tooling comments: `config/symbols.csv` maps each function (by its MSVC
+decorated symbol in the compiled `.obj`), global, class static, function declaration and vtable to its module
+and address, with the function's status (`match`/`equiv`/`wip`). For example:
 
-```cpp
-// FUNCTION: PINBALL 0x00401000
-// STATUS: WIP
-void PB3D::Load(...) { ... }
+```
+module,address,kind,name,file,symbol,status,size,flags,note
+PINBALL,0x00401000,function,PBTable::Load,src/pinball/pb3d.cpp,?Load@PBTable@@QAE_NPBD_N@Z,match,1341,,
 ```
 
-Module names: `PINBALL`, `TBL6MAIN`, `TBL6A`, `TBL6B`. Functions in one `.cpp` stay in original address order.
+Module names: `PINBALL`, `TBL6MAIN`, `TBL6A`, `TBL6B`. Functions in one `.cpp` stay in original address order
+(`tools/sym.py check`). `tools/sym.py add <file> <Name> <0xADDR>` registers a new function.
 
 ## Building and verifying
 

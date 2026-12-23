@@ -16,25 +16,15 @@
 
 TBVolume* TBVolume::s_head;
 TBFileOpenHook g_tbFileOpenHook;
-static CRITICAL_SECTION s_volumeLock;  // 0x489798
+static CRITICAL_SECTION s_volumeLock;
 
-// Static guard object (0x4897b0): creates the volume lock, unmounts all volumes at exit.
-// DECOMP: $E? calls the construct and atexit stubs; the atexit stub jumps to the out-of-line dtor.
+// Static guard object: creates the volume lock, unmounts all volumes at exit.
 struct TBVolumeInit {
     TBVolumeInit() { InitializeCriticalSection(&s_volumeLock); }
     ~TBVolumeInit();
 };
-// FUNCTION: PINBALL 0x00432040
-// SYMBOL: _$E5
-// FUNCTION: PINBALL 0x00432050
-// SYMBOL: _$E2
-// FUNCTION: PINBALL 0x00432060
-// SYMBOL: _$E4
-// FUNCTION: PINBALL 0x00432070
-// SYMBOL: _$E3
 static TBVolumeInit s_volumeInit;
 
-// FUNCTION: PINBALL 0x00432080
 TBVolumeInit::~TBVolumeInit()
 {
     while (TBVolume::s_head)
@@ -43,9 +33,8 @@ TBVolumeInit::~TBVolumeInit()
 }
 static char s_volumePath[300];
 static char s_exeDir[300];
-extern HINSTANCE g_tbInstance;  // 0x489da0
+extern HINSTANCE g_tbInstance;
 
-// FUNCTION: PINBALL 0x004320b0
 TBVolume::TBVolume(int priority)
 {
     memset(&m_priority, 0, 0x5e * sizeof(int));
@@ -53,7 +42,6 @@ TBVolume::TBVolume(int priority)
     Link();
 }
 
-// FUNCTION: PINBALL 0x004320e0
 TBVolume::~TBVolume()
 {
     TBMemFree(m_entries);
@@ -62,7 +50,6 @@ TBVolume::~TBVolume()
         fclose(m_fp);
 }
 
-// FUNCTION: PINBALL 0x00432110
 void TBVolume::Link()
 {
     TBVolume* prev = 0;
@@ -80,7 +67,6 @@ void TBVolume::Link()
     s_head = this;
 }
 
-// FUNCTION: PINBALL 0x00432150
 void TBVolume::Unlink()
 {
     if (this == s_head) {
@@ -98,7 +84,6 @@ void TBVolume::Unlink()
 
 // Mount an archive (or a directory: a path without an extension) at `priority`. Remounting the
 // same path only changes its priority.
-// FUNCTION: PINBALL 0x00432180
 bool __fastcall TBVolume::Mount(const char* name, int priority)
 {
     if (!name || !*name)
@@ -162,7 +147,6 @@ bool __fastcall TBVolume::Mount(const char* name, int priority)
 }
 
 // Unmount every volume with this priority; returns how many.
-// FUNCTION: PINBALL 0x004323f0
 int __fastcall TBVolume::Unmount(int priority)
 {
     int n = 0;
@@ -183,9 +167,6 @@ int __fastcall TBVolume::Unmount(int priority)
 // Hash of the file-name part of `name` (after the last \\, : or |), up to 23 characters,
 // upper-cased: (xor of the bytes * weighted sum) + 4 bytes picked by m_perm. Leaves the
 // upper-cased name in m_name.
-// DECOMP: the separator test is a `?:` whose false arm is the `:`/`|` `||` (wave 34); the plain
-// DECOMP: three-way `||` swaps the hash loop's registers, three separate ifs make p + 1 the IV.
-// FUNCTION: PINBALL 0x00432450
 int TBVolume::Hash(const char* name)
 {
     if (!name)
@@ -229,7 +210,6 @@ int TBVolume::Hash(const char* name)
 }
 
 // First volume at/after `after` (next: strictly after) that has `name`; sets m_foundOffset.
-// FUNCTION: PINBALL 0x00432540
 TBVolume* __fastcall TBVolume::Find(const char* name, TBVolume* after, bool next)
 {
     TBVolume* v;
@@ -257,7 +237,6 @@ TBVolume* __fastcall TBVolume::Find(const char* name, TBVolume* after, bool next
 }
 
 // Directory volume: "dir\\file" (static buffer). Archive: the archive path.
-// FUNCTION: PINBALL 0x004325e0
 const char* TBVolume::GetPath(const char* name)
 {
     if (!m_entries && name) {
@@ -267,43 +246,36 @@ const char* TBVolume::GetPath(const char* name)
     return m_path;
 }
 
-// FUNCTION: PINBALL 0x00432630
 TBFile::TBFile()
 {
     memset(&m_base, 0, 6 * sizeof(int));
 }
 
-// FUNCTION: PINBALL 0x00432650
 bool TBFile::FindChunk(const char* id, int n)
 {
     return false;
 }
 
-// FUNCTION: PINBALL 0x00432660
 bool TBFile::StartChunk(const char* id)
 {
     return false;
 }
 
-// FUNCTION: PINBALL 0x00432670
 bool TBFile::EndChunk()
 {
     return false;
 }
 
-// FUNCTION: PINBALL 0x00432680
 TBFile::~TBFile()
 {
     Close();
 }
 
-// FUNCTION: PINBALL 0x00432690
 bool __fastcall TBFile::AddVolume(const char* name, int priority)
 {
     return TBVolume::Mount(FindFile(name), priority);
 }
 
-// FUNCTION: PINBALL 0x004326b0
 int __fastcall TBFile::RemoveVolumes(int priority)
 {
     return TBVolume::Unmount(priority);
@@ -311,7 +283,6 @@ int __fastcall TBFile::RemoveVolumes(int priority)
 
 // Finds `name` on disk or in a mounted volume; returns the containing path, the offset of the
 // data inside it and its size.
-// FUNCTION: PINBALL 0x004326c0
 bool __fastcall TBFile::Locate(const char* name, char* path, long* offset, long* size)
 {
     if (g_tbFileOpenHook)
@@ -370,7 +341,6 @@ bool __fastcall TBFile::Locate(const char* name, char* path, long* offset, long*
 }
 
 // Plain fopen first; for reading, fall back to the mounted volumes in priority order.
-// FUNCTION: PINBALL 0x004328c0
 bool TBFile::Open(const char* name, const char* mode)
 {
     if (m_fp || !name || !*name)
@@ -416,7 +386,6 @@ bool TBFile::Open(const char* name, const char* mode)
 }
 
 // "archive|file": opens the file from that archive, mounting it temporarily if needed.
-// FUNCTION: PINBALL 0x00432a90
 bool TBFile::OpenInVolume(const char* name, const char* mode)
 {
     if (m_fp || !name)
@@ -469,7 +438,6 @@ bool TBFile::OpenInVolume(const char* name, const char* mode)
     return m_fp != 0;
 }
 
-// FUNCTION: PINBALL 0x00432cc0
 int TBFile::Close()
 {
     int r = -1;
@@ -482,7 +450,6 @@ int TBFile::Close()
 }
 
 // Reads are clamped to the end of the packed file when inside a volume.
-// FUNCTION: PINBALL 0x00432d00
 unsigned int TBFile::Read(void* buf, unsigned int n)
 {
     unsigned int r = 0;
@@ -498,7 +465,6 @@ unsigned int TBFile::Read(void* buf, unsigned int n)
     return r;
 }
 
-// FUNCTION: PINBALL 0x00432d50
 unsigned int TBFile::Write(const void* buf, unsigned int n)
 {
     unsigned int r = 0;
@@ -507,7 +473,6 @@ unsigned int TBFile::Write(const void* buf, unsigned int n)
     return r;
 }
 
-// FUNCTION: PINBALL 0x00432d80
 long TBFile::Tell()
 {
     if (!m_fp)
@@ -517,7 +482,6 @@ long TBFile::Tell()
     return ftell(m_fp);
 }
 
-// FUNCTION: PINBALL 0x00432da0
 long TBFile::Seek(long off, int whence)
 {
     FILE* fp = m_fp;
@@ -544,7 +508,6 @@ long TBFile::Seek(long off, int whence)
     return r;
 }
 
-// FUNCTION: PINBALL 0x00432e30
 long TBFile::GetSize()
 {
     if (!m_fp)
@@ -560,7 +523,6 @@ long TBFile::GetSize()
 
 // Read a 0-terminated string (at most max bytes, 0 = no limit; buf may be 0 to skip it).
 // Returns bytes consumed including the terminator.
-// FUNCTION: PINBALL 0x00432e80
 int TBFile::ReadString(char* buf, int max)
 {
     int n = 0;
@@ -579,7 +541,6 @@ int TBFile::ReadString(char* buf, int max)
 }
 
 // Write s with its terminator (truncated to max if max != 0); s = 0 writes an empty string.
-// FUNCTION: PINBALL 0x00432ed0
 unsigned int TBFile::WriteString(const char* s, unsigned int max)
 {
     if (s) {
@@ -592,7 +553,6 @@ unsigned int TBFile::WriteString(const char* s, unsigned int max)
     return Write(&zero, 1);
 }
 
-// FUNCTION: PINBALL 0x00432f20
 bool __fastcall TBFile::Exists(const char* path, bool noVolumes)
 {
     if (!noVolumes) {
@@ -621,7 +581,6 @@ bool __fastcall TBFile::Exists(const char* path, bool noVolumes)
 
 // Full path of `name` found in ".", then each mounted directory, then the exe's directory;
 // 0 if none has it.
-// FUNCTION: PINBALL 0x00433010
 char* __fastcall TBFile::FindFile(const char* name)
 {
     char* path;

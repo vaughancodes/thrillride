@@ -3,10 +3,10 @@
 
 #include "toolbox/tbrandom.h"
 
-extern "C" int TBMulDiv(int a, int b, int c);                            // 0x00457f00 (asm)
-extern "C" unsigned int TBMulDivU(unsigned int a, unsigned int b, unsigned int c);  // 0x00457f0e (asm)
+extern "C" int TBMulDiv(int a, int b, int c);                            // asm
+extern "C" unsigned int TBMulDivU(unsigned int a, unsigned int b, unsigned int c);  // asm
 
-// Park-Miller "minimal standard" multiplicative generator (vtable 0x0046764c).
+// Park-Miller "minimal standard" multiplicative generator.
 class TBRandomMultiplitive : public TBRandom {
 public:
     virtual void Seed();

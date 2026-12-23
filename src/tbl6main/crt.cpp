@@ -3,7 +3,7 @@
 #include <windows.h>
 #include <locale.h>
 
-#pragma optimize("s", on)   // DECOMP: size-optimised codegen reproduces these CRT objects
+#pragma optimize("s", on)
 
 extern "C" {
 typedef void (__cdecl *PFV)(void);
@@ -31,8 +31,6 @@ void __cdecl _cfltcvt_init(void);
 
 // FP startup: install the float-format hooks, check for the Pentium FDIV bug,
 // set the default x87 precision and clear pending exceptions.
-// FUNCTION: TBL6MAIN 0x1000da70
-// SYMBOL: __fpmath
 void __cdecl _fpmath(void)
 {
     _cfltcvt_init();
@@ -42,8 +40,6 @@ void __cdecl _fpmath(void)
 }
 
 // Fill the printf/scanf float conversion table.
-// FUNCTION: TBL6MAIN 0x1000da88
-// SYMBOL: __cfltcvt_init
 void __cdecl _cfltcvt_init(void)
 {
     _cfltcvt_tab[0] = (PFV)_cfltcvt;
@@ -55,7 +51,6 @@ void __cdecl _cfltcvt_init(void)
 }
 
 // "C" locale: plain ASCII. Otherwise take the locale lock only while setlocale is running.
-// FUNCTION: TBL6MAIN 0x1000dac0
 int __cdecl toupper(int c)
 {
     int local_lock_flag;
@@ -85,8 +80,6 @@ int __cdecl toupper(int c)
 }
 
 // toupper with the locale already locked; handles DBCS lead bytes via LCMapString.
-// FUNCTION: TBL6MAIN 0x1000db2f
-// SYMBOL: __toupper_lk
 int __cdecl _toupper_lk(int c)
 {
     int size;

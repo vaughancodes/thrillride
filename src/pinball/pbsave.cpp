@@ -1,5 +1,5 @@
 // pbsave.cpp (name unknown): table selection, saved games and the Win32 file dialogs,
-// 0x00425bb0-0x00426420. Followed by pbgame.cpp (0x00426420).
+// Followed by pbgame.cpp (PBGame_StoreBuffer).
 //
 // Save file layout (all little-endian ints, written through TBFile's stream vtable):
 //   PBSAVE_MAGIC, PBSAVE_VERSION (6000), numPlayers, curPlayer, loaded-from-save flag,
@@ -15,7 +15,6 @@
 // Runs after the table/player selection screens. Exit code 6 restarts the current table;
 // otherwise picks the table (command line, "$USE_DIALOG$" -> file dialog, default TBL6MAIN),
 // starts a new game and loads it. Returns false if no table is to be loaded.
-// FUNCTION: PINBALL 0x00425bb0
 bool __fastcall PBTableSelected()
 {
     g_gameSettings = g_settings;    // the running game uses a copy of the options
@@ -91,7 +90,6 @@ restart:
 
 // Asks for a file name and writes the save file (layout above). The table DLL gets OnSave first
 // so it can stash its state in the pbgame.cpp buffers.
-// FUNCTION: PINBALL 0x00425df0
 bool __fastcall PBSaveGame()
 {
     PBPauseClocks(true);
@@ -100,7 +98,7 @@ bool __fastcall PBSaveGame()
         return false;
     }
     PBPauseClocks(false);
-    int magic;                      // DECOMP: function scope: its store lands before the vtable load
+    int magic;
     PBSaveFile* f = new PBSaveFile;
     if (!f->Open(g_savePath, "wb")) {
         PBError("Unable to create game file.", false);
@@ -132,7 +130,6 @@ bool __fastcall PBSaveGame()
 
 // Reads a save file back into the settings/player globals and switches to the saved player's
 // table (load mode 1). A bad buffer block or end marker is a fatal error.
-// FUNCTION: PINBALL 0x00425fc0
 bool __fastcall PBLoadGame()
 {
     PBPauseClocks(true);
@@ -154,7 +151,6 @@ bool __fastcall PBLoadGame()
         delete f;
         return false;
     }
-    // DECOMP: one block-scoped `v` per read, and the scoped `end`, give the original stack slots
     {
         int v;
         f->Read(&v, 4);
@@ -209,7 +205,6 @@ bool __fastcall PBLoadGame()
 }
 
 // Common file dialog for "*.sav" files; fills g_savePath. Returns false if cancelled.
-// FUNCTION: PINBALL 0x00426260
 bool __fastcall PBGameFileDialog(bool save)
 {
     if (save)
@@ -249,7 +244,6 @@ bool __fastcall PBGameFileDialog(bool save)
 }
 
 // Lets the user pick a table DLL; fills g_savePath. Returns false if cancelled.
-// FUNCTION: PINBALL 0x00426360
 bool __fastcall PBTableFileDialog()
 {
     TBStrCpy(g_savePath, "*.DLL");

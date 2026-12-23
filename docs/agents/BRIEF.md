@@ -15,26 +15,27 @@ Tools
   Function list with sizes/strings: config/functions/<Binary>.csv.
 - Original disassembly: .venv/bin/python tools/diff.py --orig <MODULE> 0xADDR [nbytes]
 - Compile + side-by-side diff: .venv/bin/python tools/diff.py src/<yourfile>.cpp 0xADDR
-- Score every annotated function in a file: .venv/bin/python tools/verify.py src/<yourfile>.cpp
+- Score every registered function in a file: .venv/bin/python tools/verify.py src/<yourfile>.cpp
   Statuses: match (byte-identical, relocations masked) / equiv (same instruction sequence) / wip.
 - Compiler: MSVC 6.0 SP6 (cl 12.00.8804) under wibo; default flags /nologo /c /O2 /GX /W3 /MT.
   The original used 12.00.8447 (an earlier SP); almost all codegen should be identical. Flags per file
   can only be changed in config/flags.json (not yours) — if you find a file needs different flags (e.g.
   /O1, /Ox, no /GX), write it in your notes and try them by running CL directly in a scratch copy.
 
-Annotation format, directly above each function (MODULE is PINBALL, TBL6MAIN, TBL6A or TBL6B; Toolbox
-functions live in Pinball.exe and use PINBALL):
-    // FUNCTION: PINBALL 0x00401000
-    void PB3D::LoadTable(const char* name)
-    {
-Put the function name on the first non-comment line after the annotation (verify.py pairs by name).
-For template members, compiler-generated functions (scalar deleting destructors ??_G, static
-initializers) or any ambiguous name, add an exact decorated symbol line under the annotation:
-    // FUNCTION: PINBALL 0x0043a770
-    // SYMBOL: ?SetSize@?$TBArray@D@@QAEXH@Z
+Addresses live in config/symbols.csv, never in the source (no `// FUNCTION:`, `// 0xADDR`, `// DECOMP:`
+comments: since Dec 2026 the source must read like the developers' own). Register a function you wrote
+(MODULE PINBALL, TBL6MAIN, TBL6A or TBL6B, defaulting from the folder; Toolbox lives in Pinball.exe):
+    .venv/bin/python tools/sym.py add src/pinball/pb3d.cpp PBTable::Load 0x00401000
+It compiles the file and stores the decorated symbol (verify.py scores exactly that symbol). Template
+members, compiler-generated functions (??_G deleting dtors, $E initializers) or overloads: pass
+`--symbol <decorated>` (+ `--generated` when there is no definition of its own). After renaming or
+changing a signature: `tools/sym.py rename <file> 0xADDR NewName` or `tools/sym.py resync <file> --write`.
+Globals: `tools/sym.py add <file> g_name 0xADDR --kind global`. Notes on why code has a shape
+(stand-ins, dead edges, matching tricks) go in config/notes/<file>.md (symbols.add_note), not comments.
 Per-folder compiler flags live in config/flags.json (Toolbox: no /GX).
-Keep functions in each .cpp in original address order. Annotate even non-matching attempts (they count
-as in progress); leave a function out entirely only if you have not attempted it.
+Keep functions in each .cpp in original address order (tools/sym.py check). Register even non-matching
+attempts (they count as in progress); leave a function out entirely only if you have not attempted it.
+Older notes below mention `// DECOMP:` / `// SYMBOL:` lines: those now live in config/notes and symbols.csv.
 
 Known idioms (from the first match)
 - Pointer-to-member calls through a global table: declare the class `class __single_inheritance X;`

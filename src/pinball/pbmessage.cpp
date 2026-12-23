@@ -1,4 +1,4 @@
-// pbmessage.cpp (name unknown): scoreboard message classes, 0x0041f000-0x00422440.
+// pbmessage.cpp (name unknown): scoreboard message classes.
 // ScoreBoardMessage, NormalMessage, BigMessage, DefaultMessage, SnackMessage, ModeMessage,
 // BumpModeMessage, PinWheelMessage (names from RTTI).
 // BumpModeMessage, PinWheelMessage (names from RTTI).
@@ -15,10 +15,9 @@
 #include "pinball/pbdrawB.h"
 #include "pinball/pbdraw.h"
 
-extern TBRect g_sbRect0;                  // 0x0047b180  third-line / extra text rect
+extern TBRect g_sbRect0;                  // third-line / extra text rect
 
 // Base version: this message has no first line, so just throw e away.
-// FUNCTION: PINBALL 0x0041f000
 void ScoreBoardMessage::SetString1Effect(TextEffect* e)
 {
     if (e)
@@ -27,7 +26,6 @@ void ScoreBoardMessage::SetString1Effect(TextEffect* e)
 }
 
 // Two lines in the middle third of the board: yellow over white.
-// FUNCTION: PINBALL 0x0041f020
 NormalMessage::NormalMessage()
 {
     type = 4;
@@ -55,22 +53,6 @@ NormalMessage::NormalMessage()
     m_line2->SetEffect(new ShadowEffect(0));
 }
 
-// FUNCTION: PINBALL 0x0041f210
-// SYMBOL: ??1ScoreBoardMessage@@UAE@XZ
-
-// FUNCTION: PINBALL 0x0041f220
-// SYMBOL: ?Start@ScoreBoardMessage@@UAEXPBD0H@Z
-
-// FUNCTION: PINBALL 0x0041f230
-// SYMBOL: ?GetTimer@ScoreBoardMessage@@UAEHXZ
-
-// FUNCTION: PINBALL 0x0041f240
-// SYMBOL: ??_GScoreBoardMessage@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x0041f260
-// SYMBOL: ??_GNormalMessage@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x0041f280
 NormalMessage::~NormalMessage()
 {
     if (m_line1)
@@ -89,7 +71,6 @@ NormalMessage::~NormalMessage()
     m_timer = 0;
 }
 
-// FUNCTION: PINBALL 0x0041f320
 void NormalMessage::Update()
 {
     if (m_line1)
@@ -104,7 +85,6 @@ void NormalMessage::Update()
         m_timer->Update();
 }
 
-// FUNCTION: PINBALL 0x0041f370
 void NormalMessage::Draw()
 {
     if (m_line1)
@@ -120,7 +100,6 @@ void NormalMessage::Draw()
 }
 
 // Called when the message is (re)shown: back to mode 1 with the timer hidden.
-// FUNCTION: PINBALL 0x0041f3c0
 void NormalMessage::Layout()
 {
     SetMode(1);
@@ -129,7 +108,6 @@ void NormalMessage::Layout()
         m_timer->SetVisible(false);
 }
 
-// FUNCTION: PINBALL 0x0041f3e0
 void NormalMessage::Start(const char* a, const char* b, int c)
 {
     if (a)
@@ -139,7 +117,6 @@ void NormalMessage::Start(const char* a, const char* b, int c)
 }
 
 // id: string id of the .tba name (-1 = none); flags: AnimationBoard flags.
-// FUNCTION: PINBALL 0x0041f410
 void NormalMessage::SetAnim(int id, unsigned int flags)
 {
     if (m_anim)
@@ -154,7 +131,6 @@ void NormalMessage::SetAnim(int id, unsigned int flags)
 }
 
 // Optional third text line; e defaults to a drop shadow. Takes ownership of e.
-// FUNCTION: PINBALL 0x0041f4b0
 void NormalMessage::SetText(const char* s, TextEffect* e)
 {
     if (m_line3)
@@ -172,7 +148,6 @@ void NormalMessage::SetText(const char* s, TextEffect* e)
     }
 }
 
-// FUNCTION: PINBALL 0x0041f5b0
 int NormalMessage::GetDirtyRects(int a, int b)
 {
     int n = (m_line2 != 0) + (m_line1 != 0) + (m_line3 != 0) + (m_anim != 0);
@@ -194,7 +169,6 @@ int NormalMessage::GetDirtyRects(int a, int b)
     return i;
 }
 
-// FUNCTION: PINBALL 0x0041f660
 void NormalMessage::SetString1Effect(TextEffect* e)
 {
     if (m_line1) {
@@ -206,21 +180,18 @@ void NormalMessage::SetString1Effect(TextEffect* e)
         delete e;
 }
 
-// FUNCTION: PINBALL 0x0041f6a0
 void NormalMessage::SetTimer(int id)
 {
     if (m_timer)
         m_timer->SetTimer(id);
 }
 
-// FUNCTION: PINBALL 0x0041f6c0
 void NormalMessage::SetValue(int v)
 {
     if (m_timer)
         m_timer->SetValue(v);
 }
 
-// FUNCTION: PINBALL 0x0041f6e0
 void NormalMessage::SetTimerVisible(bool v)
 {
     if (m_timer)
@@ -228,7 +199,6 @@ void NormalMessage::SetTimerVisible(bool v)
 }
 
 // One yellow line across the whole board, 24 pt.
-// FUNCTION: PINBALL 0x0041f700
 BigMessage::BigMessage()
 {
     type = 5;
@@ -250,10 +220,6 @@ BigMessage::BigMessage()
     m_line1->SetEffect(e);
 }
 
-// FUNCTION: PINBALL 0x0041f850
-// SYMBOL: ??_GBigMessage@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x0041f870
 BigMessage::~BigMessage()
 {
     if (m_line1)
@@ -270,7 +236,6 @@ BigMessage::~BigMessage()
     m_timer = 0;
 }
 
-// FUNCTION: PINBALL 0x0041f900
 void BigMessage::Update()
 {
     if (m_line1)
@@ -283,7 +248,6 @@ void BigMessage::Update()
         m_timer->Update();
 }
 
-// FUNCTION: PINBALL 0x0041f940
 void BigMessage::Draw()
 {
     if (m_line1)
@@ -296,7 +260,6 @@ void BigMessage::Draw()
         m_timer->Draw();
 }
 
-// FUNCTION: PINBALL 0x0041f980
 void BigMessage::Layout()
 {
     SetMode(1);
@@ -304,7 +267,6 @@ void BigMessage::Layout()
         m_timer->SetVisible(false);
 }
 
-// FUNCTION: PINBALL 0x0041f9a0
 void BigMessage::SetAnim(int id, unsigned int flags)
 {
     if (m_anim)
@@ -318,7 +280,6 @@ void BigMessage::SetAnim(int id, unsigned int flags)
     }
 }
 
-// FUNCTION: PINBALL 0x0041fa40
 void BigMessage::SetText(const char* s, TextEffect* e)
 {
     if (m_line3)
@@ -336,7 +297,6 @@ void BigMessage::SetText(const char* s, TextEffect* e)
     }
 }
 
-// FUNCTION: PINBALL 0x0041fb40
 int BigMessage::GetDirtyRects(int a, int b)
 {
     int n = (m_line1 != 0) + (m_line3 != 0) + (m_anim != 0);
@@ -356,7 +316,6 @@ int BigMessage::GetDirtyRects(int a, int b)
     return i;
 }
 
-// FUNCTION: PINBALL 0x0041fbd0
 void BigMessage::SetString1Effect(TextEffect* e)
 {
     if (m_line1) {
@@ -368,28 +327,24 @@ void BigMessage::SetString1Effect(TextEffect* e)
         delete e;
 }
 
-// FUNCTION: PINBALL 0x0041fc10
 void BigMessage::SetTimer(int id)
 {
     if (m_timer)
         m_timer->SetTimer(id);
 }
 
-// FUNCTION: PINBALL 0x0041fc30
 void BigMessage::SetValue(int v)
 {
     if (m_timer)
         m_timer->SetValue(v);
 }
 
-// FUNCTION: PINBALL 0x0041fc50
 void BigMessage::SetTimerVisible(bool v)
 {
     if (m_timer)
         m_timer->SetVisible(v);
 }
 
-// FUNCTION: PINBALL 0x0041fc70
 bool BigMessage::IsTimerVisible()
 {
     if (!m_timer)
@@ -397,7 +352,6 @@ bool BigMessage::IsTimerVisible()
     return m_timer->IsVisible();
 }
 
-// FUNCTION: PINBALL 0x0041fc80
 int BigMessage::GetValue()
 {
     if (!m_timer)
@@ -405,7 +359,6 @@ int BigMessage::GetValue()
     return m_timer->GetValue();
 }
 
-// FUNCTION: PINBALL 0x0041fc90
 int BigMessage::GetTimer()
 {
     if (m_timer)
@@ -413,19 +366,18 @@ int BigMessage::GetTimer()
     return -1;
 }
 
-extern TBRect g_sbRect1;                  // 0x0047b190  default-message area (names/scores)
-extern int g_numPlayers;                 // 0x0047bdc4
-extern int g_curPlayer;                  // 0x0047bdc8
-extern int g_gameNumBalls; // 0x0047c06c balls per game
-extern bool g_gameOver; // 0x0047bb93
+extern TBRect g_sbRect1;                  // default-message area (names/scores)
+extern int g_numPlayers;
+extern int g_curPlayer;
+extern int g_gameNumBalls; // balls per game
+extern bool g_gameOver;
 #include "pinball/pbplayer.h"        // PBPlayer, g_players, g_curPlayerRec
-void __fastcall PBIntToStr(int n, char* out);                 // 0x0042d310
-int __fastcall PBAddCommas(const char* digits, char* out);    // 0x0042e4e0
-char* __fastcall TBStrCpy(char* dst, const char* src);        // 0x00433110
-int CountBalls();                                             // 0x00402820
-extern "C" int __cdecl sprintf(char* buf, const char* fmt, ...); // 0x0045a06e
+void __fastcall PBIntToStr(int n, char* out);
+int __fastcall PBAddCommas(const char* digits, char* out);
+char* __fastcall TBStrCpy(char* dst, const char* src);
+int CountBalls();
+extern "C" int __cdecl sprintf(char* buf, const char* fmt, ...);
 
-// FUNCTION: PINBALL 0x0041fca0
 DefaultMessage::DefaultMessage()
 {
     m_names = 0;
@@ -437,10 +389,6 @@ DefaultMessage::DefaultMessage()
     SetRect(&g_sbRect1);
 }
 
-// FUNCTION: PINBALL 0x0041fd10
-// SYMBOL: ??_GDefaultMessage@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x0041fd30
 DefaultMessage::~DefaultMessage()
 {
     if (m_names)
@@ -456,7 +404,6 @@ DefaultMessage::~DefaultMessage()
 
 // On a player change, move the highlight (glow, 20 pt) from the old player's name and score
 // to the new one's; the old one goes back to a plain shadow at 18 pt. Score glow is grey <-> white.
-// FUNCTION: PINBALL 0x0041fdb0
 void DefaultMessage::Update()
 {
     if (m_cur != g_curPlayer) {
@@ -491,7 +438,6 @@ void DefaultMessage::Update()
 // Scores are re-read and comma-formatted every frame. The bottom status line comes from
 // string 0x4e26 (formatted with balls left), 0x4e29 or 0x4e2b, depending on whether a ball
 // is in play (CountBalls) and on how many balls have been played.
-// FUNCTION: PINBALL 0x00420060
 void DefaultMessage::Draw()
 {
     TBRect unused;
@@ -525,7 +471,6 @@ void DefaultMessage::Draw()
 
 // Rebuild the boards only when the player count changed. One player: name over score,
 // full width. Otherwise a 4-column grid, two players per row: name, score, name, score.
-// FUNCTION: PINBALL 0x004201f0
 void DefaultMessage::Layout()
 {
     SetMode(1);
@@ -608,13 +553,6 @@ void DefaultMessage::Layout()
     }
 }
 
-// FUNCTION: PINBALL 0x00420810
-// SYMBOL: ??_ETextBoard@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x00420870
-// SYMBOL: ??_FTextBoard@@QAEXXZ
-
-// FUNCTION: PINBALL 0x00420880
 int DefaultMessage::GetDirtyRects(int a, int b)
 {
     int n = m_count * 2 + 1;
@@ -632,7 +570,6 @@ int DefaultMessage::GetDirtyRects(int a, int b)
     return n;
 }
 
-// FUNCTION: PINBALL 0x00420910
 void DefaultMessage::SetCurrent(int i)
 {
     if (i >= 0 && i < g_numPlayers)
@@ -640,7 +577,6 @@ void DefaultMessage::SetCurrent(int i)
 }
 
 // Snack animation (SnackAnimation) plus two text lines in the middle third.
-// FUNCTION: PINBALL 0x00420930
 SnackMessage::SnackMessage()
 {
     SetRect(((ScoreBoard*)g_scoreBoard)->GetRect());
@@ -665,10 +601,6 @@ SnackMessage::SnackMessage()
     m_line2->SetEffect(new ShadowEffect(0));
 }
 
-// FUNCTION: PINBALL 0x00420b60
-// SYMBOL: ??_GSnackMessage@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x00420b80
 SnackMessage::~SnackMessage()
 {
     if (m_line2)
@@ -679,7 +611,6 @@ SnackMessage::~SnackMessage()
         delete m_anim;
 }
 
-// FUNCTION: PINBALL 0x00420c00
 void SnackMessage::Update()
 {
     if (m_anim)
@@ -688,7 +619,6 @@ void SnackMessage::Update()
     m_line2->Update();
 }
 
-// FUNCTION: PINBALL 0x00420c30
 void SnackMessage::Draw()
 {
     if (m_anim)
@@ -697,7 +627,6 @@ void SnackMessage::Draw()
     m_line2->Draw();
 }
 
-// FUNCTION: PINBALL 0x00420c60
 void SnackMessage::Layout()
 {
     SetMode(1);
@@ -705,7 +634,6 @@ void SnackMessage::Layout()
         m_anim->Layout();
 }
 
-// FUNCTION: PINBALL 0x00420c80
 void SnackMessage::Start(const char* a, const char* b, int c)
 {
     if (a)
@@ -714,7 +642,6 @@ void SnackMessage::Start(const char* a, const char* b, int c)
         m_line2->SetText(b);
 }
 
-// FUNCTION: PINBALL 0x00420cb0
 int SnackMessage::GetDirtyRects(int a, int b)
 {
     if (a) {
@@ -736,20 +663,16 @@ int SnackMessage::GetDirtyRects(int a, int b)
 }
 
 // id: which snack to show.
-// FUNCTION: PINBALL 0x00420d10
 void SnackMessage::SetSnack(int id)
 {
     if (m_anim)
         m_anim->Select(id, -1);
 }
 
-extern TBRect g_sbRect3;                  // 0x0047b170  mode-message text area
+extern TBRect g_sbRect3;                  // mode-message text area
 
 // Layout inside g_sbRect3: title (top left), current score (top right), glowing
 // sub-line across the bottom half.
-// DECOMP: the x of the score and the y of the sub-line are written as r.x + r.w / 2 and
-// r.y + r.h / 2 (CSE'd with w/h); `w + r.x` / `h + r.y` give other registers.
-// FUNCTION: PINBALL 0x00420d30
 ModeMessage::ModeMessage()
 {
     SetRect(((ScoreBoard*)g_scoreBoard)->GetRect());
@@ -783,10 +706,6 @@ ModeMessage::ModeMessage()
     m_sub->SetEffect(new GlowEffect(0));
 }
 
-// FUNCTION: PINBALL 0x00420fb0
-// SYMBOL: ??_GModeMessage@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x00420fd0
 ModeMessage::~ModeMessage()
 {
     if (m_title)
@@ -811,7 +730,6 @@ ModeMessage::~ModeMessage()
 
 // While the title is still sliding in (effect type 6) nothing else updates; once it
 // finishes it is given a plain shadow.
-// FUNCTION: PINBALL 0x00421080
 void ModeMessage::Update()
 {
     if (m_anim)
@@ -834,7 +752,6 @@ void ModeMessage::Update()
         m_timer->Update();
 }
 
-// FUNCTION: PINBALL 0x00421150
 void ModeMessage::Draw()
 {
     char digits[256];
@@ -861,7 +778,6 @@ void ModeMessage::Draw()
 }
 
 // On show, the title slides up into place from below, letters released from the middle out.
-// FUNCTION: PINBALL 0x004211f0
 void ModeMessage::Layout()
 {
     int m = mode;
@@ -887,7 +803,6 @@ void ModeMessage::Layout()
         m_text->Layout();
 }
 
-// FUNCTION: PINBALL 0x00421300
 void ModeMessage::Start(const char* a, const char* b, int c)
 {
     if (m_title)
@@ -896,7 +811,6 @@ void ModeMessage::Start(const char* a, const char* b, int c)
         m_sub->SetText(b);
 }
 
-// FUNCTION: PINBALL 0x00421330
 int ModeMessage::GetDirtyRects(int a, int b)
 {
     int n = (m_text != 0) + (m_title != 0) + (m_score != 0) + (m_timer != 0) + (m_sub != 0) +
@@ -923,7 +837,6 @@ int ModeMessage::GetDirtyRects(int a, int b)
     return i;
 }
 
-// FUNCTION: PINBALL 0x00421430
 void ModeMessage::SetAnim(int id, unsigned int flags)
 {
     if (m_anim)
@@ -937,7 +850,6 @@ void ModeMessage::SetAnim(int id, unsigned int flags)
     }
 }
 
-// FUNCTION: PINBALL 0x004214d0
 void ModeMessage::SetText(const char* s, TextEffect* e)
 {
     if (m_text)
@@ -956,7 +868,6 @@ void ModeMessage::SetText(const char* s, TextEffect* e)
 }
 
 // Mode 8 is treated as 4. Modes 4 and 0x10 cut a title slide short.
-// FUNCTION: PINBALL 0x004215d0
 void ModeMessage::SetMode(int m)
 {
     if (m == 8)
@@ -968,28 +879,24 @@ void ModeMessage::SetMode(int m)
     }
 }
 
-// FUNCTION: PINBALL 0x00421660
 void ModeMessage::SetTimer(int id)
 {
     if (m_timer)
         m_timer->SetTimer(id);
 }
 
-// FUNCTION: PINBALL 0x00421680
 void ModeMessage::SetValue(int v)
 {
     if (m_timer)
         m_timer->SetValue(v);
 }
 
-// FUNCTION: PINBALL 0x004216a0
 void ModeMessage::SetTimerVisible(bool v)
 {
     if (m_timer)
         m_timer->SetVisible(v);
 }
 
-// FUNCTION: PINBALL 0x004216c0
 bool ModeMessage::IsTimerVisible()
 {
     if (!m_timer)
@@ -997,7 +904,6 @@ bool ModeMessage::IsTimerVisible()
     return m_timer->IsVisible();
 }
 
-// FUNCTION: PINBALL 0x004216d0
 int ModeMessage::GetValue()
 {
     if (!m_timer)
@@ -1005,7 +911,6 @@ int ModeMessage::GetValue()
     return m_timer->GetValue();
 }
 
-// FUNCTION: PINBALL 0x004216e0
 int ModeMessage::GetTimer()
 {
     if (m_timer)
@@ -1013,10 +918,9 @@ int ModeMessage::GetTimer()
     return -1;
 }
 
-void __fastcall FXAnim_Release(TBAnim* a, int count);      // 0x004158b0
+void __fastcall FXAnim_Release(TBAnim* a, int count);
 
 // Title over current score, plus the four bump indicators from LogoBumps.tba.
-// FUNCTION: PINBALL 0x004216f0
 BumpModeMessage::BumpModeMessage()
 {
     type = 3;
@@ -1045,10 +949,6 @@ BumpModeMessage::BumpModeMessage()
     ClearBumps();
 }
 
-// FUNCTION: PINBALL 0x004218e0
-// SYMBOL: ??_GBumpModeMessage@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x00421900
 BumpModeMessage::~BumpModeMessage()
 {
     if (m_title)
@@ -1071,7 +971,6 @@ BumpModeMessage::~BumpModeMessage()
     m_bumpAnim = 0;
 }
 
-// DECOMP: folded with NormalMessage::Update (0x0041f320).
 void BumpModeMessage::Update()
 {
     if (m_anim)
@@ -1086,7 +985,6 @@ void BumpModeMessage::Update()
         m_timer->Update();
 }
 
-// FUNCTION: PINBALL 0x004219c0
 void BumpModeMessage::Draw()
 {
     char digits[256];
@@ -1108,7 +1006,6 @@ void BumpModeMessage::Draw()
         m_timer->Draw();
 }
 
-// FUNCTION: PINBALL 0x00421a50
 void BumpModeMessage::Layout()
 {
     if (mode == 0x10) {
@@ -1122,7 +1019,6 @@ void BumpModeMessage::Layout()
         m_text->Layout();
 }
 
-// FUNCTION: PINBALL 0x00421a90
 void BumpModeMessage::Start(const char* a, const char* b, int c)
 {
     if (m_title)
@@ -1131,7 +1027,6 @@ void BumpModeMessage::Start(const char* a, const char* b, int c)
         m_score->SetText(b);
 }
 
-// FUNCTION: PINBALL 0x00421ac0
 int BumpModeMessage::GetDirtyRects(int a, int b)
 {
     int n = (m_anim != 0) + 1;
@@ -1146,7 +1041,6 @@ int BumpModeMessage::GetDirtyRects(int a, int b)
     return i;
 }
 
-// FUNCTION: PINBALL 0x00421b20
 void BumpModeMessage::SetAnim(int id, unsigned int flags)
 {
     if (m_anim)
@@ -1160,7 +1054,6 @@ void BumpModeMessage::SetAnim(int id, unsigned int flags)
     }
 }
 
-// FUNCTION: PINBALL 0x00421bc0
 void BumpModeMessage::SetText(const char* s, TextEffect* e)
 {
     if (m_text)
@@ -1178,7 +1071,6 @@ void BumpModeMessage::SetText(const char* s, TextEffect* e)
     }
 }
 
-// FUNCTION: PINBALL 0x00421cc0
 void BumpModeMessage::SetMode(int m)
 {
     if (m == 8)
@@ -1186,28 +1078,24 @@ void BumpModeMessage::SetMode(int m)
     mode = m;
 }
 
-// DECOMP: folded with NormalMessage::SetTimer (0x0041f6a0).
 void BumpModeMessage::SetTimer(int id)
 {
     if (m_timer)
         m_timer->SetTimer(id);
 }
 
-// DECOMP: folded with NormalMessage::SetValue (0x0041f6c0).
 void BumpModeMessage::SetValue(int v)
 {
     if (m_timer)
         m_timer->SetValue(v);
 }
 
-// DECOMP: folded with NormalMessage::SetTimerVisible (0x0041f6e0).
 void BumpModeMessage::SetTimerVisible(bool v)
 {
     if (m_timer)
         m_timer->SetVisible(v);
 }
 
-// FUNCTION: PINBALL 0x00421ce0
 bool BumpModeMessage::IsTimerVisible()
 {
     if (!m_timer)
@@ -1215,7 +1103,6 @@ bool BumpModeMessage::IsTimerVisible()
     return m_timer->IsVisible();
 }
 
-// FUNCTION: PINBALL 0x00421cf0
 int BumpModeMessage::GetValue()
 {
     if (!m_timer)
@@ -1223,7 +1110,6 @@ int BumpModeMessage::GetValue()
     return m_timer->GetValue();
 }
 
-// FUNCTION: PINBALL 0x00421d00
 int BumpModeMessage::GetTimer()
 {
     if (m_timer)
@@ -1232,7 +1118,6 @@ int BumpModeMessage::GetTimer()
 }
 
 // Bump levels 0-5 per indicator; out-of-range values leave that indicator unchanged.
-// FUNCTION: PINBALL 0x00421d10
 void BumpModeMessage::SetBumps(int a, int b, int c, int d)
 {
     if (a <= -1 || a > 5)
@@ -1249,7 +1134,6 @@ void BumpModeMessage::SetBumps(int a, int b, int c, int d)
     m_bump[3] = d;
 }
 
-// FUNCTION: PINBALL 0x00421d70
 void BumpModeMessage::ClearBumps()
 {
     m_bump[0] = 0;
@@ -1260,7 +1144,6 @@ void BumpModeMessage::ClearBumps()
 
 // LogoBumps.tba: 6 frames per indicator (frame = indicator * 6 + level), drawn at 0,0
 // (the frame offsets place them).
-// FUNCTION: PINBALL 0x00421d80
 void BumpModeMessage::DrawBumps()
 {
     if (m_bumpAnim) {
@@ -1277,7 +1160,6 @@ void BumpModeMessage::DrawBumps()
 extern "C" __declspec(dllimport) unsigned long __stdcall timeGetTime(void);
 
 // LogoPin.tba: frame 0 is the wheel, frames 1..n-1 its lit segments.
-// FUNCTION: PINBALL 0x00421e30
 PinWheelMessage::PinWheelMessage()
 {
     type = 6;
@@ -1303,10 +1185,6 @@ PinWheelMessage::PinWheelMessage()
     m_wheel = TBLoadAnim("LogoPin.tba", 0);
 }
 
-// FUNCTION: PINBALL 0x00421f90
-// SYMBOL: ??_GPinWheelMessage@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x00421fb0
 PinWheelMessage::~PinWheelMessage()
 {
     if (m_title)
@@ -1324,7 +1202,6 @@ PinWheelMessage::~PinWheelMessage()
 }
 
 // Flashing segments blink on a 200 ms cycle.
-// FUNCTION: PINBALL 0x00422050
 void PinWheelMessage::Update()
 {
     if (m_title)
@@ -1339,7 +1216,6 @@ void PinWheelMessage::Update()
         m_blinkOn = false;
 }
 
-// FUNCTION: PINBALL 0x004220a0
 void PinWheelMessage::Draw()
 {
     if (m_title)
@@ -1361,7 +1237,6 @@ void PinWheelMessage::Draw()
     }
 }
 
-// FUNCTION: PINBALL 0x00422180
 void PinWheelMessage::Layout()
 {
     SetMode(1);
@@ -1369,14 +1244,12 @@ void PinWheelMessage::Layout()
         m_timer->SetVisible(false);
 }
 
-// FUNCTION: PINBALL 0x004221a0
 void PinWheelMessage::Start(const char* a, const char* b, int c)
 {
     if (a)
         m_title->SetText(a);
 }
 
-// DECOMP: folded with PinWheelMessage::Start (0x004221a0).
 void BigMessage::Start(const char* a, const char* b, int c)
 {
     if (a)
@@ -1384,14 +1257,12 @@ void BigMessage::Start(const char* a, const char* b, int c)
 }
 
 // id is a packed segment mask, not an anim: bits 0-5 lit, bits 8-13 which of those flash.
-// FUNCTION: PINBALL 0x004221c0
 void PinWheelMessage::SetAnim(int id, unsigned int flags)
 {
     m_on = id & 0x3f;
     m_flash = (id >> 8) & 0x3f;
 }
 
-// FUNCTION: PINBALL 0x004221e0
 void PinWheelMessage::SetText(const char* s, TextEffect* e)
 {
     if (m_text)
@@ -1409,7 +1280,6 @@ void PinWheelMessage::SetText(const char* s, TextEffect* e)
     }
 }
 
-// FUNCTION: PINBALL 0x004222e0
 int PinWheelMessage::GetDirtyRects(int a, int b)
 {
     int n = (m_title != 0) + (m_wheel != 0) + (m_text != 0);
@@ -1429,7 +1299,6 @@ int PinWheelMessage::GetDirtyRects(int a, int b)
     return i;
 }
 
-// FUNCTION: PINBALL 0x00422370
 void PinWheelMessage::SetString1Effect(TextEffect* e)
 {
     if (m_title) {
@@ -1441,28 +1310,24 @@ void PinWheelMessage::SetString1Effect(TextEffect* e)
         delete e;
 }
 
-// FUNCTION: PINBALL 0x004223b0
 void PinWheelMessage::SetTimer(int id)
 {
     if (m_timer)
         m_timer->SetTimer(id);
 }
 
-// FUNCTION: PINBALL 0x004223d0
 void PinWheelMessage::SetValue(int v)
 {
     if (m_timer)
         m_timer->SetValue(v);
 }
 
-// FUNCTION: PINBALL 0x004223f0
 void PinWheelMessage::SetTimerVisible(bool v)
 {
     if (m_timer)
         m_timer->SetVisible(v);
 }
 
-// FUNCTION: PINBALL 0x00422410
 bool PinWheelMessage::IsTimerVisible()
 {
     if (!m_timer)
@@ -1470,7 +1335,6 @@ bool PinWheelMessage::IsTimerVisible()
     return m_timer->IsVisible();
 }
 
-// FUNCTION: PINBALL 0x00422420
 int PinWheelMessage::GetValue()
 {
     if (!m_timer)
@@ -1478,7 +1342,6 @@ int PinWheelMessage::GetValue()
     return m_timer->GetValue();
 }
 
-// FUNCTION: PINBALL 0x00422430
 int PinWheelMessage::GetTimer()
 {
     if (m_timer)

@@ -23,28 +23,27 @@ struct TBAnimSeq {
 
 #define TBANIM_ALL 0x1e61   // "all frames" pseudo index
 
-// Command lengths in shorts, indexed by opcode (0x47334c).
+// Command lengths in shorts, indexed by opcode.
 extern const int g_tbAnimCmdLen[];
 
-// vtable 0x467700
 class TBAnim : public TBResource {
 public:
-    TBAnim();                                                             // 0x4310d0
-    virtual bool Remove();                                                // 0 0x431620
-    virtual void DrawBitmap(TBBitmap* bmp, int x, int y, int flags);      // 1 0x431f60
-    virtual void DrawBitmapScaled(TBBitmap* bmp, int x, int y, int w, int h, int flags); // 2 0x431f90
-    virtual void FillRect(int* rect);                                     // 3 0x431fc0
-    virtual void DrawLine(int* pts);                                      // 4 0x431fe0
-    virtual void PlaySound(int id, int prio, int flags, int pan, int vol, int freq); // 5 0x432010
-    virtual void StopSound(int id);                                       // 6 0x432000
+    TBAnim();
+    virtual bool Remove();                                                // 0
+    virtual void DrawBitmap(TBBitmap* bmp, int x, int y, int flags);      // 1
+    virtual void DrawBitmapScaled(TBBitmap* bmp, int x, int y, int w, int h, int flags); // 2
+    virtual void FillRect(int* rect);                                     // 3
+    virtual void DrawLine(int* pts);                                      // 4
+    virtual void PlaySound(int id, int prio, int flags, int pan, int vol, int freq); // 5
+    virtual void StopSound(int id);                                       // 6
 
-    bool Draw(unsigned int frame, int x, int y, unsigned int flags);      // 0x431680
-    unsigned int FindSequence(unsigned int id);                           // 0x431760
-    int SequenceLength(unsigned int id);                                  // 0x4317b0
-    bool GetFrameRect(unsigned int frame, TBRect* r);                     // 0x431830
-    void Load(unsigned int frame);                                        // 0x431970
-    void Unload(unsigned int frame);                                      // 0x431a30
-    void DrawFrame(TBAnimFrame* f, int x, int y, unsigned int flags);     // 0x431af0
+    bool Draw(unsigned int frame, int x, int y, unsigned int flags);
+    unsigned int FindSequence(unsigned int id);
+    int SequenceLength(unsigned int id);
+    bool GetFrameRect(unsigned int frame, TBRect* r);
+    void Load(unsigned int frame);
+    void Unload(unsigned int frame);
+    void DrawFrame(TBAnimFrame* f, int x, int y, unsigned int flags);
 
     void* m_data;             // +0x18 file blob
     unsigned short* m_remap;  // +0x1c optional frame remap
@@ -62,7 +61,7 @@ public:
     int m_dstH;               // +0x4c
 };
 
-// 0x431100: load (or AddRef an already loaded) .tba; `into` lets a caller supply a subclass object.
+// TBLoadAnim: load (or AddRef an already loaded) .tba; `into` lets a caller supply a subclass object.
 TBAnim* __fastcall TBLoadAnim(const char* name, TBAnim* into);
 
 #endif

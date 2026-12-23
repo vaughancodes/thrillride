@@ -1,21 +1,17 @@
 // TBIListBox, the generic list box part (see tblistbox.cpp for TBIStringListBox): selection,
 // focus and hover ("hot") item, marks for range selection, top item and scrolling (it is also a
 // scroll-bar buddy); most item calls are stubs here.
-// DECOMP: a separate translation unit in the original (its TBArray<TBListColumn> instantiations
-// DECOMP: follow it at 0x455b10/0x455d40). TBArray::Increment/Decrement are called, not inlined,
-// DECOMP: in this unit: TBARRAY_OUTLINE_INCDEC leaves only their declarations visible.
 #define TBARRAY_OUTLINE_INCDEC
 #include "toolbox2/tblistbox.h"
 
-unsigned int __fastcall TBStrLen(const char* s);                          // 0x004330f0
-int __fastcall TBStrCmp(const char* a, const char* b);           // 0x00433210
-int __fastcall TBStrNICmp(const char* a, const char* b, int n);  // 0x004331a0
+unsigned int __fastcall TBStrLen(const char* s);
+int __fastcall TBStrCmp(const char* a, const char* b);
+int __fastcall TBStrNICmp(const char* a, const char* b, int n);
 
-extern int g_tbError;   // 0x0048da98 (4: write failed)
+extern int g_tbError;   // 4: write failed
 
 // File data after the TBIButton part: u32 version, u32 style, u32 item height, u32 sort order,
 // u16 column count, then per column u32 width and u32 flags.
-// FUNCTION: PINBALL 0x00453f90
 TBIListBox::TBIListBox(int itf, int type, TBFile* file)
     : TBIButton(itf, type, file), m_columns(5)
 {
@@ -42,7 +38,6 @@ TBIListBox::TBIListBox(int itf, int type, TBFile* file)
     Nop();
 }
 
-// FUNCTION: PINBALL 0x00454150
 void TBIListBox::ResetAll()
 {
     memset(&m_style, 0, 0x12 * 4);
@@ -50,7 +45,6 @@ void TBIListBox::ResetAll()
     m_flags |= 1;
 }
 
-// FUNCTION: PINBALL 0x00454180
 void TBIListBox::Reset()
 {
     m_prevCurrent = -1;
@@ -63,38 +57,29 @@ void TBIListBox::Reset()
     { { m_markEnd = -1;
     m_mark = -1; }
     m_prevTop = -1;
-    m_top = -1; }   // DECOMP: nested blocks for the original's store order
+    m_top = -1; }
     m_dirty = 1;
     m_redraw = true;
 }
 
 struct TBIListPoint { int x, y; };
-bool __fastcall TBSetMouse(int x, int y);  // 0x00437900 (TBInput::SetMouse)
-extern TBIListPoint g_tbListMouse;          // 0x0048a9d0
-extern TBIListPoint g_tbListLiveMouse;      // 0x0048a9f0
-extern unsigned int g_tbMouseLeft;       // 0x0048aa00 (1 left down, 6 pressed this frame)
-extern unsigned int g_tbKeyMods;            // 0x0048aa2c (1 shift, 4 control)
-extern TBIButton* g_tbCaptureItem;          // 0x0048aa70
-void __fastcall TBSound_Play(int id, int prio, int flags, int pan, int vol, int freq);  // 0x004411d0
-void __fastcall TBSendItemFlags(int id, int flags);                          // 0x00438620
-int g_tbListDragColumn = -1;    // 0x00474a88 column being resized
-static int s_dragMouse;         // 0x00490e0c mouse x at the last drag step (0: moved left)
-static int s_dragOffset;        // 0x00490e10 mouse x minus the column edge at the start
+bool __fastcall TBSetMouse(int x, int y);  // TBInput::SetMouse
+extern TBIListPoint g_tbListMouse;
+extern TBIListPoint g_tbListLiveMouse;
+extern unsigned int g_tbMouseLeft;       // 1 left down, 6 pressed this frame
+extern unsigned int g_tbKeyMods;            // 1 shift, 4 control
+extern TBIButton* g_tbCaptureItem;
+void __fastcall TBSound_Play(int id, int prio, int flags, int pan, int vol, int freq);
+void __fastcall TBSendItemFlags(int id, int flags);
+int g_tbListDragColumn = -1;    // column being resized
+static int s_dragMouse;         // mouse x at the last drag step (0: moved left)
+static int s_dragOffset;        // mouse x minus the column edge at the start
 
 // Slot 1, mouse handling. Style 0x20: dragging a column edge (within 2 pixels, or the bar's
 // edges for columns past them) resizes the column, taking the width from the next one. Then the
 // item under the mouse becomes the focus; a press selects it (multi-select: shift toggles,
 // control extends from the mark). Plays the hover/press sounds and returns flags | 0x100 (keep
 // the mouse) | 0x200 (acted).
-// DECOMP: wave 28: the release code is written twice (flags & 2 arm as the outer else, button-up
-// DECOMP: arm inside), with both tests negated. The copies are cross-jumped after layout into the
-// DECOMP: one block the original has, between the button test and the drag arm, and with them the
-// DECOMP: col-first cursor test keeps source-order layout (one `||` release arm deferred the whole
-// DECOMP: capture subtree, waves 24-26). Left: the original keeps 0 in ebx from entry
-// DECOMP: (cmp eax,ebx / push ebx) and its TBArray index copies test the loaded value, not the copy.
-// DECOMP: Wave 32: the two sounds take a named `snd` temp (GetColor is called before the pushes, BRIEF
-// DECOMP: toolbox_b idiom; 0.851 -> 0.865).
-// FUNCTION: PINBALL 0x004541f0
 unsigned int TBIListBox::Update(unsigned int flags)
 {
     if (m_count)
@@ -158,8 +143,6 @@ unsigned int TBIListBox::Update(unsigned int flags)
                         w = 0;
                     if (w != m_columns[g_tbListDragColumn].width) {
                         if (g_tbListDragColumn != m_columns.m_count - 1) {
-                            // DECOMP: dead edge (no code), found by tools/edgegrid.py: a back edge into the drag-start
-                            // DECOMP: arm moves the drag arm's register allocation closer to the original (0.891 -> 0.908).
                             if (0) goto dragStart;
                             TBListColumn& next = m_columns[g_tbListDragColumn + 1];
                             int nw = next.width + m_columns[g_tbListDragColumn].width - w;
@@ -176,8 +159,6 @@ unsigned int TBIListBox::Update(unsigned int flags)
                 }
             } else {
                 g_tbCaptureItem = 0;
-                // DECOMP: dead re-test of the just-stored global (wave 39, never taken, emits no code):
-                // its edge into the drag arm gives the original's head zero register (0.865 -> 0.891).
                 if (g_tbCaptureItem)
                     goto dragged;
                 g_tbListDragColumn = col = -1;
@@ -256,12 +237,6 @@ unsigned int TBIListBox::Update(unsigned int flags)
 // style 0x40, skipping hidden columns). Then the visible items are drawn inside the clip: all of
 // them on a full redraw, else only those with state bits 0x70 (0x30 = selected/focused both set).
 // Mode bits passed to DrawItem: 0x40 normal, 0x50 full redraw, 0x10 full redraw with flag 0x40.
-// DECOMP: the empty-clip early return (instead of falling through to the final store) makes the
-// DECOMP: original push ebx/ebp/edi at entry. Aggregate `= {0, 0, 0, 0}` inits give the right
-// DECOMP: registers (wave 18, 0.943 -> 0.989); left: the original stores clip's zeros before r's
-// DECOMP: (clip declared first gives that order but the wrong registers), and m_drawn++'s scratch
-// DECOMP: register (edx, orig ecx). Wave 22: the named `h` (style 0x10 test) fixes the add order.
-// FUNCTION: PINBALL 0x004548b0
 void TBIListBox::vDraw()
 {
     if (m_flags & 4)
@@ -347,7 +322,6 @@ void TBIListBox::vDraw()
 }
 
 // The size is saved without the space a scroll-bar buddy offset took (m_dx/m_dy, see Scroll).
-// FUNCTION: PINBALL 0x00454c10
 int TBIListBox::Save(TBFile* file)
 {
     m_w += m_dx;
@@ -374,17 +348,15 @@ int TBIListBox::Save(TBFile* file)
     return g_tbError != 4;
 }
 
-void __fastcall TBButtonMoveMouse(unsigned int id, int x, int y);  // 0x0043f280 (0x309 = centre)
+void __fastcall TBButtonMoveMouse(unsigned int id, int x, int y);  // 0x309 = centre
 int __fastcall TBListBoxKey(int id, int key);
-extern TBIButton* g_tbCaptureItem;  // 0x0048aa70
-extern int g_tbKeyCode;             // 0x0048aa14
+extern TBIButton* g_tbCaptureItem;
+extern int g_tbKeyCode;
 
 // Slot 3. Flag 4 (keyboard focus arrives): put the mouse at the right edge of the focus item, or
 // the selection, or the top item if neither is visible. Otherwise the current key goes to
 // TBListBoxKey unless another item holds the capture (Tab, Enter and Left/Right are left alone);
 // a used key also moves the focus to the selection in single-select lists.
-// DECOMP: separate RECT zero stores and `return 0` (n is 0 there) give the edi zero register.
-// FUNCTION: PINBALL 0x00454d80
 int TBIListBox::OnFocus(int flags)
 {
     if (flags & 4) {
@@ -428,14 +400,12 @@ int TBIListBox::OnFocus(int flags)
     return 0;
 }
 
-// FUNCTION: PINBALL 0x00454ee0
 int TBIListBox::InsertString(int i, int text, int data)
 {
     return -1;
 }
 
 // Item under a point in buffer coordinates, or -1.
-// FUNCTION: PINBALL 0x00454ef0
 int TBIListBox::HitTest(int x, int y)
 {
     x -= m_x;
@@ -452,7 +422,6 @@ int TBIListBox::HitTest(int x, int y)
 
 // Case-insensitive prefix search starting after start, wrapping around once. Returns the index
 // or -1.
-// FUNCTION: PINBALL 0x00454f60
 int TBIListBox::FindPrefix(const char* s, int start)
 {
     if (m_count) {
@@ -474,7 +443,6 @@ int TBIListBox::FindPrefix(const char* s, int start)
     return -1;
 }
 
-// FUNCTION: PINBALL 0x00454fe0
 int TBIListBox::FindExact(const char* s, int start)
 {
     if (m_count) {
@@ -495,19 +463,16 @@ int TBIListBox::FindExact(const char* s, int start)
     return -1;
 }
 
-// FUNCTION: PINBALL 0x00455050
 int TBIListBox::AddString(int text, int data)
 {
     return -1;
 }
 
-// FUNCTION: PINBALL 0x00455060
 int TBIListBox::GetItemData(int i)
 {
     return -1;
 }
 
-// FUNCTION: PINBALL 0x00455070
 int TBIListBox::SetItemHeight(int i, int h)
 {
     int old = m_itemHeight;
@@ -519,14 +484,12 @@ int TBIListBox::SetItemHeight(int i, int h)
     return old;
 }
 
-// FUNCTION: PINBALL 0x004550a0
 int TBIListBox::GetItemHeight(int i)
 {
     return m_itemHeight;
 }
 
 // Note: fills left/top with the item position but right/bottom with the width and height.
-// FUNCTION: PINBALL 0x004550b0
 bool TBIListBox::GetItemRect(int i, RECT* r)
 {
     if (r && i >= 0 && i < m_count) {
@@ -557,7 +520,6 @@ bool TBIListBox::GetItemRect(int i, RECT* r)
 }
 
 // Sets hot (2), focus (1) and selection (4) from the state bits. Returns the old state.
-// FUNCTION: PINBALL 0x00455150
 unsigned int TBIListBox::SetItemState(int i, unsigned int s)
 {
     unsigned int old = GetItemState(i);
@@ -570,7 +532,6 @@ unsigned int TBIListBox::SetItemState(int i, unsigned int s)
     return old;
 }
 
-// FUNCTION: PINBALL 0x004551a0
 unsigned int TBIListBox::GetItemState(int i)
 {
     unsigned int s = 0;
@@ -586,7 +547,6 @@ unsigned int TBIListBox::GetItemState(int i)
 }
 
 // mode: 1 set bits, 0 clear bits, -1 toggle bits. Returns the old state.
-// FUNCTION: PINBALL 0x004551f0
 unsigned int TBIListBox::ModifyItemState(int i, unsigned int s, int mode)
 {
     unsigned int old = GetItemState(i);
@@ -599,19 +559,16 @@ unsigned int TBIListBox::ModifyItemState(int i, unsigned int s, int mode)
     return old;
 }
 
-// FUNCTION: PINBALL 0x00455260
 bool TBIListBox::SetItemText(int i, int text)
 {
     return false;
 }
 
-// FUNCTION: PINBALL 0x00455270
 const char* TBIListBox::GetItemText(int i)
 {
     return 0;
 }
 
-// FUNCTION: PINBALL 0x00455280
 void TBIListBox::InvalidateItem(int i)
 {
     ModifyItemState(i, 0x10, 1);
@@ -619,7 +576,6 @@ void TBIListBox::InvalidateItem(int i)
         m_dirty = 0x309;
 }
 
-// FUNCTION: PINBALL 0x004552c0
 bool TBIListBox::Select(int i, int sel)
 {
     bool was = (GetItemState(i) >> 2) & 1;
@@ -634,14 +590,12 @@ bool TBIListBox::Select(int i, int sel)
     return was;
 }
 
-// FUNCTION: PINBALL 0x00455320
 bool TBIListBox::IsSelected(int i)
 {
     return m_current == i;
 }
 
 // Turning sorting on sorts the items; leaving multi-select keeps only the current item selected.
-// FUNCTION: PINBALL 0x00455340
 unsigned int TBIListBox::SetStyle(unsigned int s)
 {
     unsigned int old = GetStyle();
@@ -656,13 +610,11 @@ unsigned int TBIListBox::SetStyle(unsigned int s)
     return old;
 }
 
-// FUNCTION: PINBALL 0x004553b0
 unsigned int TBIListBox::GetStyle()
 {
     return m_style;
 }
 
-// FUNCTION: PINBALL 0x004553c0
 unsigned int TBIListBox::ModifyStyle(unsigned int s, int mode)
 {
     unsigned int old = GetStyle();
@@ -675,25 +627,21 @@ unsigned int TBIListBox::ModifyStyle(unsigned int s, int mode)
     return old;
 }
 
-// FUNCTION: PINBALL 0x00455430
 void TBIListBox::SetCursor()
 {
     TBSetCursor2((int)LoadCursorA(0, MAKEINTRESOURCE(32644)), m_group);   // IDC_SIZEWE
 }
 
-// FUNCTION: PINBALL 0x00455450
 int TBIListBox::GetCount()
 {
     return m_count;
 }
 
-// FUNCTION: PINBALL 0x00455460
 int TBIListBox::GetVisible()
 {
     return m_visible;
 }
 
-// FUNCTION: PINBALL 0x00455470
 int TBIListBox::GetCurrent()
 {
     return m_current;
@@ -701,7 +649,6 @@ int TBIListBox::GetCurrent()
 
 // Selects/deselects from..to inclusive (clamped, either order). Stops at the first item that
 // was not selected before; returns the last Select result.
-// FUNCTION: PINBALL 0x00455480
 bool TBIListBox::SelectRange(int from, int to, int sel)
 {
     bool r = false;
@@ -729,7 +676,6 @@ bool TBIListBox::SelectRange(int from, int to, int sel)
     return r;
 }
 
-// FUNCTION: PINBALL 0x00455500
 bool TBIListBox::SelectMarked(int sel)
 {
     int a = m_mark;
@@ -741,7 +687,6 @@ bool TBIListBox::SelectMarked(int sel)
     return false;
 }
 
-// FUNCTION: PINBALL 0x00455550
 int TBIListBox::SetMark(int i)
 {
     int old = m_mark;
@@ -749,13 +694,11 @@ int TBIListBox::SetMark(int i)
     return old;
 }
 
-// FUNCTION: PINBALL 0x00455570
 int TBIListBox::GetMark()
 {
     return m_mark;
 }
 
-// FUNCTION: PINBALL 0x00455580
 int TBIListBox::SetMarkEnd(int i)
 {
     int old = m_markEnd;
@@ -763,7 +706,6 @@ int TBIListBox::SetMarkEnd(int i)
     return old;
 }
 
-// FUNCTION: PINBALL 0x004555a0
 int TBIListBox::SetTop(int i)
 {
     int top = m_top;
@@ -779,7 +721,6 @@ int TBIListBox::SetTop(int i)
     return top;
 }
 
-// FUNCTION: PINBALL 0x004555e0
 int TBIListBox::GetTop()
 {
     return m_top;
@@ -788,7 +729,6 @@ int TBIListBox::GetTop()
 
 // Moves the focus to item i (-1 = none). warp also moves the mouse onto the item (horizontal
 // centre; the half-height is added to bottom, so the cursor lands on the item's top edge).
-// FUNCTION: PINBALL 0x004555f0
 int TBIListBox::SetFocus(int i, bool warp)
 {
     int old = m_focus;
@@ -813,13 +753,11 @@ int TBIListBox::SetFocus(int i, bool warp)
     return old;
 }
 
-// FUNCTION: PINBALL 0x004556f0
 int TBIListBox::GetFocus()
 {
     return m_focus;
 }
 
-// FUNCTION: PINBALL 0x00455700
 int TBIListBox::SetHot(int i)
 {
     int old = m_hot;
@@ -831,23 +769,20 @@ int TBIListBox::SetHot(int i)
     return old;
 }
 
-// FUNCTION: PINBALL 0x00455750
 bool TBIListBox::DeleteString(int i)
 {
     return false;
 }
 
-// FUNCTION: PINBALL 0x00455760
 bool TBIListBox::DrawItem(int i, int x, int y, unsigned int state)
 {
     return false;
 }
 
-TBIButton* __fastcall TBGetButton(int id);  // 0x0043fe00
+TBIButton* __fastcall TBGetButton(int id);
 
 // Keyboard navigation: Up/Down (also 10/9), PgUp/PgDn, Home/End move the focus (multi-select)
 // or the selection, scrolling it into view. Returns 1 if used, 0 if not, -1 if not a list box.
-// FUNCTION: PINBALL 0x00455770
 int __fastcall TBListBoxKey(int id, int key)
 {
     TBIListBox* lb = dynamic_cast<TBIListBox*>(TBGetButton(id));
@@ -915,26 +850,22 @@ int __fastcall TBListBoxKey(int id, int key)
 }
 
 // Buddy slot 0 (SetPos): the scroll bar moved, scroll the list there. The GetTop result is unused.
-// FUNCTION: PINBALL 0x00455950
 void TBIListBox::SetPos(int pos)
 {
     SetTop(pos);
     GetTop();
 }
 
-// FUNCTION: PINBALL 0x00455970
 int TBIListBox::GetPos()
 {
     return GetTop();
 }
 
-// FUNCTION: PINBALL 0x00455980
 int TBIListBox::GetRange()
 {
     return GetCount() - GetVisible();
 }
 
-// FUNCTION: PINBALL 0x004559a0
 int TBIListBox::GetPage()
 {
     return GetVisible();
@@ -942,7 +873,6 @@ int TBIListBox::GetPage()
 
 // Buddy callback when the scroll bar appears/disappears: grows or shrinks the list by dx/dy and
 // remembers the total in m_dx/m_dy; a positive dx gives back everything taken so far.
-// FUNCTION: PINBALL 0x004559b0
 void TBIListBox::Scroll(int dx, int dy)
 {
     if (dx > 0) {
@@ -956,6 +886,3 @@ void TBIListBox::Scroll(int dx, int dy)
     m_dx -= dx;
     m_dy -= dy;
 }
-
-// FUNCTION: PINBALL 0x00455a00
-// SYMBOL: ??_GTBIListBox@@UAEPAXI@Z

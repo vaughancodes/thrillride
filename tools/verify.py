@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Compile src/ files with MSVC 6 (under wibo) and score every annotated function against
-the original binary. Writes build/verify/<src path>.json, which tools/progress.py reads.
+"""Compile src/ files with MSVC 6 (under wibo) and score every function config/symbols.csv lists
+for them (module, address, decorated symbol; tools/symbols.py) against the original binary.
+Writes build/verify/<src path>.json (read by tools/progress.py) and refreshes the status/size
+columns of those rows.
 
   .venv/bin/python tools/verify.py [src/file.cpp ...] [--show 0xADDR]
 
-Matching rule: compiled function bytes == original bytes at the annotated address, where
+Matching rule: compiled function bytes == original bytes at the function's address, where
 bytes covered by a relocation in the .obj (call/jmp targets, global addresses) are masked
 on both sides. "equiv" = same length and instruction sequence (mnemonics) but differing
 register allocation / operands; "wip" otherwise, with a similarity score.
@@ -32,11 +34,12 @@ import pefile
 from capstone import CS_ARCH_X86, CS_MODE_32, Cs
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import symbols  # noqa: E402  config/symbols.csv
 OUTTAG = os.environ.get("THRILLRIDE_OUT", "")  # e.g. "_8447" -> build/obj_8447, build/verify_8447
 BUILD = ROOT / "build" / ("obj" + OUTTAG)
 DEFAULT_FLAGS = "/nologo /c /O2 /GX /W3 /MT /DWIN32 /D_WINDOWS"
 WIBO = Path(os.environ.get("THRILLRIDE_WIBO", ROOT.parent / "thug2" / "tools" / "wibo"))
-ANNOT = re.compile(r"//\s*FUNCTION:\s*(\w+)\s+(0x[0-9a-fA-F]+)")
 MODFILES = {"PINBALL": "Pinball.exe", "TBL6MAIN": "Tbl6Main.dll", "TBL6A": "Tbl6A.dll",
             "TBL6B": "Tbl6B.dll", "WONDLL": "WONDLL.dll"}
 md = Cs(CS_ARCH_X86, CS_MODE_32)
@@ -283,52 +286,28 @@ def score(mod, addr, body, relocs):
 NAME = re.compile(r"([A-Za-z_~][\w~]*(?:::[A-Za-z_~][\w~]*)*)\s*\(")
 
 
+def symbol_file_of(src):
+    """The repo-relative file whose config/symbols.csv rows describe src (scratch copies: their
+    origin file, see origin_for)."""
+    org = origin_for(src, strict=False) if not in_src(src) else Path(src).resolve()
+    return symbols.rel(org) if org is not None else None
+
+
 def annotated(src):
-    """[(module, addr, name)] where name is the C++ name of the function defined below the
-    annotation (e.g. 'Collide_Balltrap', 'PBBall::Update', 'PBBall::~PBBall')."""
-    lines = src.read_text(errors="replace").splitlines()
-    res = []
-    for i, line in enumerate(lines):
-        m = ANNOT.search(line)
-        if not m:
-            continue
-        name = None
-        for nxt in lines[i + 1:i + 10]:
-            t = nxt.strip()
-            sm = re.match(r"//\s*SYMBOL:\s*(\S+)", t)
-            if sm:  # exact decorated name: templates, ??_G deleting dtors, $E initializers
-                name = "=" + sm.group(1)
-                break
-            if not t or t.startswith("//"):
-                continue
-            n = NAME.search(t)
-            name = n.group(1) if n else None
-            break
-        res.append((m.group(1).upper(), int(m.group(2), 16), name))
-    return res
-
-
-CHECKED = re.compile(r"//\s*EQUIV-CHECKED:")
+    """[(module, addr, '=<decorated symbol>')] for the functions config/symbols.csv puts in src
+    (scratch copies: in their origin file), address order."""
+    f = symbol_file_of(src)
+    return [(r["module"], r["address"], "=" + r["symbol"] if r["symbol"] else None)
+            for r in symbols.functions_in(f)] if f else []
 
 
 def checked_equiv(src):
-    """Addresses whose annotation block carries `// EQUIV-CHECKED: <reason>`: a human-verified
-    functional equivalence (same instructions, only independent reorders / a consistent register
-    swap) that the mnemonic test cannot see. Such a wip result is reported as equiv; the score is kept.
-    `grep -rn EQUIV-CHECKED src` lists them for the final revisit."""
-    lines = src.read_text(errors="replace").splitlines()
-    out, cur = set(), None
-    for line in lines:
-        m = ANNOT.search(line)
-        if m:
-            cur = int(m.group(2), 16)
-            continue
-        t = line.strip()
-        if cur is not None and CHECKED.search(t):
-            out.add(cur)
-        elif t and not t.startswith("//"):
-            cur = None
-    return out
+    """Addresses flagged equiv-checked in config/symbols.csv (reason in the note column): a
+    human-verified functional equivalence (same instructions, only independent reorders / a
+    consistent register swap) that the mnemonic test cannot see. Such a wip result is reported as
+    equiv; the score is kept. `grep equiv-checked config/symbols.csv` lists them for the final revisit."""
+    f = symbol_file_of(src)
+    return {r["address"] for r in symbols.functions_in(f) if "equiv-checked" in r["flags"]} if f else set()
 
 
 def sym_matches(sym, name):
@@ -354,6 +333,33 @@ def sym_matches(sym, name):
     return segs[0] == last and segs[1:] == parts[-2::-1]
 
 
+def record_status(src, results):
+    """Refresh status/size of this file's function rows in config/symbols.csv (locked: verify runs
+    in parallel). Rows are found by (module, address); nothing is added or removed here."""
+    if os.environ.get("THRILLRIDE_NO_SYMBOL_UPDATE") or OUTTAG or not symbols.CSV.exists():
+        return
+    f = symbols.rel(src)
+    want = {}
+    for key, v in results.items():
+        mod, a = key.split(":")
+        want[(mod, int(a, 16))] = v
+    if not any(r["file"] == f and (r["module"], r["address"]) in want and
+               (r["status"] != want[(r["module"], r["address"])]["status"] or
+                (want[(r["module"], r["address"])].get("size") and r["size"] != want[(r["module"], r["address"])]["size"]))
+               for r in symbols.functions_in(f)):
+        return
+    with symbols.locked() as rows:
+        for r in rows:
+            if r["kind"] != "function" or r["file"] != f:
+                continue
+            v = want.get((r["module"], r["address"]))
+            if not v or "error" in v:
+                continue
+            r["status"] = v["status"]
+            if v.get("size"):
+                r["size"] = v["size"]
+
+
 def main():
     argv = sys.argv[1:]
     take_flags_from(argv)
@@ -363,6 +369,10 @@ def main():
     for src in files:
         results = {}
         ann = annotated(src)
+        shown = {}  # print the source name, not the decorated symbol
+        if symbol_file_of(src):
+            shown = {(r["module"], r["address"], "=" + r["symbol"]): r["name"]
+                     for r in symbols.functions_in(symbol_file_of(src))}
         if not ann:
             continue
         checked = checked_equiv(src)
@@ -378,7 +388,8 @@ def main():
                 if len(hit) != 1:
                     results[key] = {"status": "wip", "score": 0.0,
                                     "error": f"symbol for {name!r}: {hit or 'none'}"}
-                    print(f"nosym  0.000  {mod} {addr:#010x}  {name}  candidates={hit}")
+                    print(f"nosym  0.000  {mod} {addr:#010x}  {shown.get((mod, addr, name), name)}  candidates={hit}"
+                          + ("  (renamed? tools/sym.py resync " + symbols.rel(src) + ")" if shown else ""))
                     continue
                 body, rel = funcs[hit[0]]
                 st, sc = score(mod, addr, body, rel)
@@ -389,9 +400,10 @@ def main():
                                 "size": len(body.rstrip(b"\x90\xcc")) or len(body)}
                 if note:
                     results[key]["checked"] = True
-                print(f"{st:6s} {sc:5.3f}  {mod} {addr:#010x}  {name}{note}")
+                print(f"{st:6s} {sc:5.3f}  {mod} {addr:#010x}  {shown.get((mod, addr, name), name)}{note}")
         if not in_src(src):
             continue  # scratch copy: print only, never feed progress.py / the dashboard
+        record_status(src, results)
         # One result file per source file, so parallel runs never clobber each other.
         out = ROOT / "build" / ("verify" + OUTTAG) / (os.path.relpath(src, ROOT / "src") + ".json")
         out.parent.mkdir(parents=True, exist_ok=True)

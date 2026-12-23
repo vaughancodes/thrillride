@@ -35,7 +35,7 @@ By default the OTHER annotated functions of the file are stripped from the scrat
 compiles); the baseline is compiled both ways and stripping is only used if the target's bytes agree.
 Top results are re-scored on the full (unstripped) file before reporting. Output: --out dir (default
 scratchpad/edgegrid/<addr>/): cache.jsonl, results.json, report.txt, best_<n>.cpp (full files).
-Never writes into src/ except with --apply (and refuses functions tagged EQUIV-CHECKED).
+Never writes into src/ except with --apply (and refuses functions flagged equiv-checked in config/symbols.csv).
 """
 import argparse
 import concurrent.futures as cf
@@ -52,7 +52,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import verify  # noqa: E402
 
 ROOT = verify.ROOT
-DECOMP_NOTE = "// DECOMP: dead edge (no code), found by tools/edgegrid.py"
 
 
 # ---------------------------------------------------------------- source scanning
@@ -116,32 +115,16 @@ def find_body(text, mask, start):
     return None
 
 
+SRC_FILE = [None]   # repo-relative file whose config/symbols.csv rows describe the texts scanned
+
+
 def functions(text, mask):
-    """[(addr, annot_line_start_offset, sig_start, open, close, is_checked)] for annotated functions."""
-    res = []
-    for m in verify.ANNOT.finditer(text):
-        if mask[m.start()] != " ":
-            continue
-        addr = int(m.group(2), 16)
-        # signature = first line after the annotation block that is not a comment / blank
-        p = text.find("\n", m.end()) + 1
-        checked = False
-        while p < len(text):
-            e = text.find("\n", p)
-            e = len(text) if e < 0 else e
-            line = text[p:e].strip()
-            if line.startswith("//"):
-                if verify.CHECKED.search(line):
-                    checked = True
-                p = e + 1
-                continue
-            if not line:
-                p = e + 1
-                continue
-            break
-        body = find_body(text, mask, p)
-        res.append((addr, m.start(), p, body, checked))
-    return res
+    """[(addr, sig_line_start, sig_start, (open, close), is_checked)] for the functions
+    config/symbols.csv puts in SRC_FILE, located in text."""
+    if not SRC_FILE[0]:
+        return []
+    return [(s.addr, s.start, s.sig, (s.open, s.close), s.checked)
+            for s in verify.symbols.sites(text, SRC_FILE[0]) if s.open is not None]
 
 
 LABEL_LINE = re.compile(r"^\s*(case\b.*|default\s*|[A-Za-z_]\w*\s*):\s*$")
@@ -156,7 +139,7 @@ class Func:
         self.mask = mask
         fl = [f for f in functions(text, mask) if f[0] == addr]
         if not fl:
-            sys.exit(f"no // FUNCTION annotation for {addr:#x}")
+            sys.exit(f"{addr:#x} is not a function of {SRC_FILE[0] or 'this file'} (config/symbols.csv)")
         _, self.ann, self.sig, body, self.checked = fl[0]
         if not body:
             sys.exit(f"no body found for {addr:#x}")
@@ -564,6 +547,7 @@ class Runner:
     def __init__(self, args):
         self.args = args
         self.src = Path(args.src).resolve()
+        SRC_FILE[0] = verify.symbol_file_of(self.src)
         self.addr = int(args.addr, 16)
         self.text = self.src.read_text(errors="replace")
         self.F = Func(self.text, self.addr)
@@ -814,6 +798,7 @@ def main():
     args = ap.parse_args()
     if args.list or args.show or args.apply:
         src = Path(args.src).resolve()
+        SRC_FILE[0] = verify.symbol_file_of(src)
         F = Func(src.read_text(errors="replace"), int(args.addr, 16))
         if args.list:
             for ln in range(F.first, F.last + 1):
@@ -832,25 +817,29 @@ def main():
             if not verify.in_src(src):
                 sys.exit("--apply only writes src/ files")
             if F.checked:
-                sys.exit("function is EQUIV-CHECKED: refusing")
+                sys.exit("function is flagged equiv-checked: refusing")
             if args.with_splits:
                 rj = Path(args.out or ROOT / "scratchpad" / "edgegrid" / f"{int(args.addr, 16):#x}") / "results.json"
                 ls = list(F.lines)
-                for ln, t in json.loads(rj.read_text()).get("splits", []):
-                    ls[ln] = t + "  // DECOMP: declaration split so the dead edge's goto may cross it"
+                splits = json.loads(rj.read_text()).get("splits", [])
+                for ln, t in splits:
+                    ls[ln] = t
                 F = Func("\n".join(ls), int(args.addr, 16))
             full = F.build(args.apply)
             ls = full.split("\n")
-            for i, (a, b) in enumerate(zip(F.lines, ls)):
-                if a != b and "goto EG_" in b:
-                    ls[i] = b + "  " + DECOMP_NOTE
+            edges = [b.strip() for a, b in zip(F.lines, ls) if a != b and "goto EG_" in b]
             src.write_text("\n".join(ls))
+            # why the code has these gotos goes to config/notes/<file>.md, not into the source
+            row = next((r for r in verify.symbols.functions_in(SRC_FILE[0]) if r["address"] == int(args.addr, 16)), None)
+            verify.symbols.add_note(SRC_FILE[0], f"dead edge(s) (no code) found by tools/edgegrid.py ({args.apply}): "
+                                    + "; ".join(f"`{e}`" for e in edges)
+                                    + ("; declarations split so the gotos may cross them" if args.with_splits else ""), row)
             print(f"applied {args.apply} to {src}: {F.describe(args.apply)}")
             return
     R = Runner(args)
     F = R.F
     if F.checked:
-        sys.exit("function is EQUIV-CHECKED: not touching it")
+        sys.exit("function is flagged equiv-checked: not touching it")
     print(f"{R.name} {R.addr:#x}: {len(F.positions)} boundaries, {len(F.stores)} global stores", flush=True)
     R.baseline()
     F = R.F

@@ -1,5 +1,9 @@
 # Naming pass: every variable gets a real name
 
+> Dec 2026: addresses moved out of the source into config/symbols.csv (CLAUDE.md "Symbols"). Rules below
+> about `// 0xADDR` comments and `// FUNCTION:` lines are historical: renaming a global or function now means
+> updating its rows (`tools/sym.py rename` / `resync`, or the name column for globals).
+
 User requirement: "non-iterator/counter variables are actually named and don't rely on random comments to
 distinguish them." Placeholder identifiers must go: locals/params like `v48`, `a0`, `t2`, `tmp3`, `local_10`,
 `iVar3`; struct members like `f20`, `f04`, `unk_1c`, `field_30`; globals like `g_47bb91`, `G_0048940c`, `DAT_...`.

@@ -1,4 +1,4 @@
-// Text controls (base TBTextControl lives in toolbox1, vtable 0x00467948).
+// Text controls (base TBTextControl lives in toolbox1).
 #ifndef TBTEXTCTL_H
 #define TBTEXTCTL_H
 
@@ -18,16 +18,16 @@ struct TBBitmap {
 class TBBitmapTable {
 public:
     virtual void Release();                    // 0 (resource release)
-    const char* GetPath();                     // 0x0043ef10 (TBResource::GetPath)
-    static TBBitmapTable* __fastcall Load(const char* name, void* pal);  // 0x00433630
-    TBBitmap* GetBitmap(unsigned int index);   // 0x00433790
+    const char* GetPath();                     // TBResource::GetPath
+    static TBBitmapTable* __fastcall Load(const char* name, void* pal);
+    TBBitmap* GetBitmap(unsigned int index);
     char pad04[0x18];
     int m_count;          // +0x1c
 };
 
 class TBTextControl {
 public:
-    TBTextControl(const char* text, unsigned int flags);   // 0x0043e620
+    TBTextControl(const char* text, unsigned int flags);
     virtual int MeasureWord(const char* s, int* w, int* h, int raw); // 0 (no virtual dtor in this class)
     virtual int GetTextWidth(const char* s, unsigned int len, int unused);
     virtual int GetTextHeight(const char* s, unsigned int len);
@@ -42,7 +42,6 @@ public:
     int m_skipLines;        // +0x1c layout lines skipped (scrolled off the top)
 };
 
-// vtable 0x00466ab4
 class TBWinTextControl : public TBTextControl {
 public:
     virtual int GetTextWidth(const char* s, unsigned int len, int unused);
@@ -51,7 +50,6 @@ public:
     HFONT m_hFont;  // +0x20
 };
 
-// vtable 0x004678b4
 class TBBitmapTextControl : public TBTextControl {
 public:
     TBBitmapTextControl(const char* text, unsigned int flags)

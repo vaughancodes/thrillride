@@ -158,32 +158,20 @@ def _closeness(pa, pb):
 # ---------------------------------------------------------------- source handling
 
 
+SRC_FILE = [None]   # repo-relative file whose config/symbols.csv rows describe the texts func_span sees
+
+
 def func_span(text, addr):
-    """(start, body_open, end) char offsets of the function annotated with addr: start = annotation
-    line, body_open = index of the '{' opening the body, end = index after matching '}'."""
-    m = re.search(r"//\s*FUNCTION:\s*\w+\s+0x0*%x\b" % addr, text, re.I)
-    if not m:
+    """(start, body_open, end) char offsets of the function at addr: start = its signature line,
+    body_open = index of the '{' opening the body, end = index after matching '}'. Functions come
+    from config/symbols.csv (rows of SRC_FILE), located in text."""
+    if not SRC_FILE[0]:
         return None
-    i = m.start()
-    # first '{' after the signature (skip comment lines)
-    j = m.end()
-    depth_paren = 0
-    while j < len(text):
-        c = text[j]
-        if text.startswith("//", j):
-            j = text.index("\n", j)
-            continue
-        if c == "(":
-            depth_paren += 1
-        elif c == ")":
-            depth_paren -= 1
-        elif c == "{" and depth_paren == 0:
-            break
-        elif c == ";" and depth_paren == 0:
-            return None  # declaration only
-        j += 1
-    k = match_brace(text, j)
-    return (i, j, k) if k else None
+    for st in V.symbols.sites(text, SRC_FILE[0]):
+        if st.addr == addr and st.open is not None:
+            k = match_brace(text, st.open)
+            return (st.start, st.open, k) if k else None
+    return None
 
 
 def match_brace(text, j):
@@ -699,12 +687,15 @@ def isolate(text, addr, path=None):
         return None
     tbody = text[tsp[0]:tsp[2]]
     cuts = []
-    for m in V.ANNOT.finditer(text):
-        a = int(m.group(2), 16)
+    # same-name siblings of the target stay (rows are matched to definitions by name order)
+    sts = V.symbols.sites(text, SRC_FILE[0]) if SRC_FILE[0] else []
+    tname = next((st.name for st in sts if st.addr == addr), None)
+    others = [(st.addr, st.start) for st in sts if st.start is not None and st.name != tname]
+    for a, astart in others:
         if a == addr:
             continue
         sp = func_span(text, a)
-        if not sp or sp[0] != m.start():
+        if not sp or sp[0] != astart:
             continue
         start, b0, b1 = sp
         if b0 < tsp[2] and b1 > tsp[0]:
@@ -736,10 +727,8 @@ def isolate(text, addr, path=None):
         return None
     out, last = [], 0
     for b0, b1, rep, start in sorted(cuts):
-        if rep is None:  # drop the whole definition (signature included), keep the annotation lines
-            sig0 = text.index("\n", start) + 1
-            while text[sig0:].lstrip(" \t").startswith("//"):
-                sig0 = text.index("\n", sig0) + 1
+        if rep is None:  # drop the whole definition (signature included)
+            sig0 = start
             out.append(text[last:sig0] + _blank(text[sig0:b1]))
         else:
             out.append(text[last:b0] + rep + _blank(text[b0:b1]))
@@ -1040,6 +1029,7 @@ def permute(key, info, pool, seconds, rnd, log):
     mod, a = key.split(":")
     addr = int(a, 16)
     srcpath = ROOT / info["file"]
+    SRC_FILE[0] = info["file"]
     text = srcpath.read_text()
     sp = func_span(text, addr)
     if not sp:
@@ -1221,12 +1211,14 @@ def tidy(keys, jobs):
     for k in keys:
         mod, a = k.split(":")
         addr = int(a, 16)
-        hit = [p for p in (ROOT / "src").rglob("*.cpp") if re.search(r"FUNCTION:\s*%s\s+0x0*%x\b" % (mod, addr), p.read_text(), re.I)]
+        hit = sorted({ROOT / r["file"] for r in V.symbols.load() if r["kind"] == "function"
+                      and r["module"] == mod and r["address"] == addr})
         if len(hit) != 1:
             print(k, "not found")
             continue
         srcpath = hit[0]
         rel = str(srcpath.relative_to(ROOT))
+        SRC_FILE[0] = rel
         text = srcpath.read_text()
         head = subprocess.run(["git", "show", f"HEAD:{rel}"], capture_output=True, text=True, cwd=ROOT).stdout
         sp, hp = func_span(text, addr), func_span(head, addr)

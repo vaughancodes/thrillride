@@ -1,49 +1,23 @@
 // pbinetscore.cpp: WON online high scores, login / new-account screens, hover descriptions.
 // The same range also holds the tilt/nudge logic, ball serving and the plunger.
-// Original: D:\PB\GAME\SOURCE\pbinetscore.cpp, 0x00429c00-0x0042c080.
+// Original: D:\PB\GAME\SOURCE\pbinetscore.cpp.
 #include <string.h>
 #include "pinball/pbsys_inet.h"
 
-// DECOMP: Static initializer for g_gameState (compiler-generated).
-// FUNCTION: PINBALL 0x00429c00
-// SYMBOL: _$E5
-// FUNCTION: PINBALL 0x00429c10
-// SYMBOL: _$E2
-// FUNCTION: PINBALL 0x00429c20
-// SYMBOL: _$E4
-// FUNCTION: PINBALL 0x00429c30
-// SYMBOL: _$E3
-PBGameState g_gameState;                // 0x0047bb68
+PBGameState g_gameState;
 
-// FUNCTION: PINBALL 0x00429c40
-// SYMBOL: ??1PBGameState@@QAE@XZ
-
-// FUNCTION: PINBALL 0x00429c60
-// SYMBOL: ??0PBGameState@@QAE@XZ
-
-extern char* g_strings[];               // 0x0045d1f0
+extern char* g_strings[];
 
 // Built-in string table lookup.
-// FUNCTION: PINBALL 0x00429c80
 char* __fastcall GetString(int id)
 {
     return g_strings[id];
 }
 
-// FUNCTION: PINBALL 0x00429c90
-// SYMBOL: ??0TBRandomMultiplitive@@QAE@XZ
-
-// FUNCTION: PINBALL 0x00429ce0
-// SYMBOL: ??1TBRandomMultiplitive@@UAE@XZ
-
-// FUNCTION: PINBALL 0x00429cf0
-// SYMBOL: ??_GTBRandomMultiplitive@@UAEPAXI@Z
-
 
 // Sends the local table (in) to the WON score server and receives the world table (out).
 // Logs in first, offering to create an account if no login name is stored; login errors
 // -18/-19 offer another try. Returns true if the exchange succeeded.
-// FUNCTION: PINBALL 0x00429d10
 bool __fastcall PBInet_Connect(PBWonTable* in, PBWonTable* out)
 {
     bool ok = false;
@@ -106,7 +80,6 @@ done:
 }
 
 // Login box ("Login.tbi"). Returns 1 OK (name/pass updated), 0 cancel, 2 NEW ACCOUNT.
-// FUNCTION: PINBALL 0x0042a0b0
 int __fastcall PBInet_LoginDialog(char* name, int nameLen, char* pass, int passLen)
 {
     PauseGame(true);
@@ -158,7 +131,6 @@ int __fastcall PBInet_LoginDialog(char* name, int nameLen, char* pass, int passL
     return r;
 }
 
-// FUNCTION: PINBALL 0x0042a400
 LRESULT CALLBACK PBInet_LoginProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {
@@ -204,7 +176,6 @@ LRESULT CALLBACK PBInet_LoginProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 
 // Asks for a new account and creates it on the server; on success copies the new name and
 // password out. Note the password copy is limited by nameLen, not passLen.
-// FUNCTION: PINBALL 0x0042a550
 bool __fastcall PBInet_NewAccount(char* name, int nameLen, char* pass, int passLen, PBWonScores* won)
 {
     char newPass[40];
@@ -232,7 +203,6 @@ bool __fastcall PBInet_NewAccount(char* name, int nameLen, char* pass, int passL
 }
 
 // New account form ("NewAcct.tbi"), preceded by the COPPA age check. Returns 1 on OK.
-// FUNCTION: PINBALL 0x0042a680
 int __fastcall PBInet_NewAccountDialog(char* name, int nameLen, char* pass, int passLen,
                                        char* email, int emailLen)
 {
@@ -279,7 +249,7 @@ int __fastcall PBInet_NewAccountDialog(char* name, int nameLen, char* pass, int 
     PBWaitForSounds();
     r = TBDoDialog(ui, PBInet_NewAccountProc, 0, -7777, -7777);
     if (r == 1) {
-        r = 1;  // DECOMP: redundant store (known value): one more ref gives r ebp over pass
+        r = 1;
         strcpy(name, TBGetEditText(0x59df));
         strcpy(pass, TBGetEditText(0x59e0));
         strcpy(email, TBGetEditText(0x59e1));
@@ -300,7 +270,6 @@ int __fastcall PBInet_NewAccountDialog(char* name, int nameLen, char* pass, int 
     return r;
 }
 
-// FUNCTION: PINBALL 0x0042aa70
 LRESULT CALLBACK PBInet_NewAccountProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {
@@ -341,14 +310,13 @@ LRESULT CALLBACK PBInet_NewAccountProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp
 }
 
 // Idle key handling for the login dialogs; HandleDialogKeys without the TBEndDialog call.
-// FUNCTION: PINBALL 0x0042aba0
 void __fastcall PBInet_HandleDialogKeys()
 {
     if (g_focusItem && (g_focusItem->flags & 0x80))
         TBHiliteItem(g_focusItem->id, false);
     int key = g_tbKeyCode;
     if (key == 13)
-        key = 13;       // no-op kept by the original (empty `jne` after the compare), as in 0x413960
+        key = 13;       // no-op kept by the original (empty `jne` after the compare), as
     UINT id = TBKeyToItem(key, g_tbKeyMods | 0x400);
     TBItem* def = TBFindDefaultItem(g_itemList);
     if (key != 13 || !def || !(def->flags & 0x80))
@@ -360,7 +328,6 @@ void __fastcall PBInet_HandleDialogKeys()
 }
 
 // Tilt: plays the tilt layer animation, sound and music cue and tells the table DLL.
-// FUNCTION: PINBALL 0x0042ac20
 void __fastcall PBTilt()
 {
     g_tilted = 1;
@@ -376,7 +343,6 @@ void __fastcall PBTilt()
 
 // Per-tick nudge handling. A nudge pushes all balls by a random 50..99 units and shakes the view,
 // then 5 ticks later moves them back by the same amount.
-// FUNCTION: PINBALL 0x0042ac90
 void __fastcall PBNudgeUpdate()
 {
     g_canNudge = CountBalls();
@@ -389,7 +355,6 @@ void __fastcall PBNudgeUpdate()
     }
 }
 
-// FUNCTION: PINBALL 0x0042ace0
 void __fastcall PBNudgeUp()
 {
     if (!g_tilted && !g_nudgeUp) {
@@ -409,7 +374,6 @@ void __fastcall PBNudgeUp()
     }
 }
 
-// FUNCTION: PINBALL 0x0042ad60
 void __fastcall PBNudgeLeft()
 {
     if (!g_nudgeLeft) {
@@ -427,7 +391,6 @@ void __fastcall PBNudgeLeft()
     }
 }
 
-// FUNCTION: PINBALL 0x0042ade0
 void __fastcall PBNudgeRight()
 {
     if (!g_nudgeRight) {
@@ -448,7 +411,6 @@ void __fastcall PBNudgeRight()
 // Called on every nudge. The first nudge opens a window of 1500-2000ms (random); each further
 // nudge inside it is a warning, and more than g_maxTiltWarnings tilts the table.
 // Ignored when no ball is in play.
-// FUNCTION: PINBALL 0x0042ae60
 void __fastcall PBCheckTilt()
 {
     if (g_tilted || g_gameOver || !g_canNudge)
@@ -472,7 +434,6 @@ void __fastcall PBCheckTilt()
 }
 
 // Picks and remembers the nudge distance (50..99) so the ball can be moved back later.
-// FUNCTION: PINBALL 0x0042af10
 int __fastcall PBNudgeRandom()
 {
     return g_nudgeAmount = g_random.Rand(50) + 50;
@@ -480,7 +441,6 @@ int __fastcall PBNudgeRandom()
 
 // Offsets the table view by (x,y) pixels to show a nudge; (0,0) restores it. Skipped in
 // full screen while the menu bar is shown (g_menuShown = g_menuShown) and when g_demoMode is set.
-// FUNCTION: PINBALL 0x0042af30
 void __fastcall PBShakeView(int x, int y)
 {
     if ((!g_fullScreen || !g_menuShown) && g_backBuf && !g_demoMode) {
@@ -490,7 +450,6 @@ void __fastcall PBShakeView(int x, int y)
 }
 
 // Shifts every active ball (16 slots) by dx,dy.
-// FUNCTION: PINBALL 0x0042af70
 void __fastcall PBMoveBalls(int dx, int dy)
 {
     for (int i = 0; i < 16; i++) {
@@ -502,7 +461,6 @@ void __fastcall PBMoveBalls(int dx, int dy)
     }
 }
 
-// FUNCTION: PINBALL 0x0042afc0
 bool __cdecl PBServe_AnimDone2(int event, PBIAnimSlot* s, void* data)
 {
     if (event == 0) {
@@ -515,7 +473,6 @@ bool __cdecl PBServe_AnimDone2(int event, PBIAnimSlot* s, void* data)
 // Automatic serve (table DLL serve mode 1). g_serveState: 0 idle, 1 serve anim playing,
 // 2 ready. The serve light blinks every 20 ticks while a ball can be served; pressing launch
 // fires the ball at medium power. Extra balls are used up before regular balls.
-// FUNCTION: PINBALL 0x0042aff0
 void __fastcall PBServe_Update(bool reset)
 {
     if (reset) {
@@ -575,7 +532,6 @@ void __fastcall PBServe_Update(bool reset)
     }
 }
 
-// FUNCTION: PINBALL 0x0042b260
 void __fastcall PBServe_Start()
 {
     g_serveState = 1;
@@ -583,7 +539,6 @@ void __fastcall PBServe_Start()
     PBObj_StartAnim(2, 1, 12, 0, 0, 0x84, 0, PBServe_AnimDone, 0, 0, 0, 0, 1);
 }
 
-// FUNCTION: PINBALL 0x0042b2b0
 bool __cdecl PBServe_AnimDone(int event, PBIAnimSlot* s, void* data)
 {
     if (event == 0) {
@@ -593,7 +548,6 @@ bool __cdecl PBServe_AnimDone(int event, PBIAnimSlot* s, void* data)
     return 1;
 }
 
-// FUNCTION: PINBALL 0x0042b2e0
 void __fastcall PBServe_Stop()
 {
     g_serveState = 0;
@@ -603,7 +557,6 @@ void __fastcall PBServe_Stop()
 // Plunger (any other serve mode): hold launch to pull back, release to fire. Power runs from
 // launchMin to launchMax over 2s of hold. Held longer than 2.5s, the plunger lets go without
 // launching and is locked for 2s.
-// FUNCTION: PINBALL 0x0042b300
 void __fastcall PBPlunger_Update(bool reset)
 {
     if (g_tableDLL->tableNum == 1) {
@@ -628,7 +581,7 @@ void __fastcall PBPlunger_Update(bool reset)
         pressed = true;
         g_forceLaunch = 0;
     } else if (!pressed) {
-        goto np;                        // DECOMP: stand-in; places the !pressed re-test block before the held/release chain
+        goto np;
     }
     if (!g_plungerPulled) {
         if (!CountBalls() && !HasFreeSavedBall()
@@ -665,7 +618,6 @@ np:
 }
 
 // Fires a new ball up the launch lane with the given power (clamped to the DLL's range).
-// FUNCTION: PINBALL 0x0042b500
 void __fastcall PBPlunger_Launch(float power)
 {
     if (power < g_tableDLL->launchMin)
@@ -693,7 +645,6 @@ void __fastcall PBPlunger_Launch(float power)
 // Launches a ball at full power, tagging it with arg (ball +0x7c). In serve mode it starts the
 // serve instead if needed and returns false while that is in progress. Does nothing (returns
 // true) while tilted.
-// FUNCTION: PINBALL 0x0042b630
 bool __fastcall PBLaunchBall(int arg)
 {
     if (g_tilted)
@@ -717,32 +668,21 @@ bool __fastcall PBLaunchBall(int arg)
     return false;
 }
 
-// FUNCTION: PINBALL 0x0042b700
 void __fastcall PBServe_Disable()
 {
     g_serveAllowed = 0;
 }
 
-// FUNCTION: PINBALL 0x0042b710
 void __fastcall PBServe_Enable()
 {
     g_serveAllowed = 1;
 }
 
-// FUNCTION: PINBALL 0x0042b720
-// SYMBOL: _$E11
-// FUNCTION: PINBALL 0x0042b730
-// SYMBOL: _$E7
-// FUNCTION: PINBALL 0x0042b740
-// SYMBOL: _$E10
-// FUNCTION: PINBALL 0x0042b750
-// SYMBOL: _$E8
 PBDescHotspot PBDescript::s_hotspot;
 
 // Hover descriptions ("tooltips"): DESCRIPT.TBT lines are "<item id> <text>". When the mouse
 // rests on an item that has one, a small popup window shows the text after 1s.
 // Reference counted; the first call loads the font/text and registers the popup window class.
-// FUNCTION: PINBALL 0x0042b770
 void __fastcall InitDescript()
 {
     if (g_descRefs++ == 0) {
@@ -772,7 +712,6 @@ void __fastcall InitDescript()
     }
 }
 
-// FUNCTION: PINBALL 0x0042b870
 void FreeDescript()
 {
     if (g_descRefs && --g_descRefs == 0) {
@@ -790,7 +729,6 @@ void FreeDescript()
 // Polled every frame through the hotspot: finds the item under the mouse and its description,
 // starts the 1s delay when it changes, and hides the popup after (len*5 + 250)*20 ms or when
 // the mouse moves to another item.
-// FUNCTION: PINBALL 0x0042b8d0
 UINT __fastcall PBDescript_Idle(TBItem* self, UINT msg)
 {
     PBMouseBuf* buf = 0;
@@ -894,7 +832,6 @@ UINT __fastcall PBDescript_Idle(TBItem* self, UINT msg)
     return 0;
 }
 
-// FUNCTION: PINBALL 0x0042bbf0
 void __fastcall PBDescript_Hide()
 {
     if (g_descWnd)
@@ -908,7 +845,6 @@ void __fastcall PBDescript_Hide()
 
 // Opens the popup: black text on yellow, at most 500 pixels wide, grown a line at a time until
 // the text fits. Placed below-right of the mouse, flipped to the other side at screen edges.
-// FUNCTION: PINBALL 0x0042bc30
 void __fastcall PBDescript_Draw(TBItem* item)
 {
     if (g_descWnd)
@@ -989,7 +925,6 @@ void __fastcall PBDescript_Draw(TBItem* item)
 
 // Popup window proc: activation and mouse button messages go straight to DefWindowProc,
 // everything else to the Toolbox handler.
-// FUNCTION: PINBALL 0x0042bf40
 LRESULT CALLBACK PBDescript_WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {

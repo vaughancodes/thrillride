@@ -1,4 +1,4 @@
-// pbobjanim.cpp (name unknown): per-table-object animations, 0x00417e90-0x004180f0.
+// pbobjanim.cpp (name unknown): per-table-object animations.
 // Split out of the pbdraw.cpp address range; see docs/agents/pbdraw.md.
 // Each table object (PBWire, index >= 1) can run one pbanim.cpp animation from the table's
 // object anim (g_obstructionAnim); the slot id is kept in the object's animId.
@@ -10,7 +10,6 @@ void __fastcall PBObj_StopAnim(int i);
 void __cdecl PBObj_ShowLast(int i);
 
 // Steps every object animation; clears animId once the slot has finished.
-// FUNCTION: PINBALL 0x00417e90
 void __fastcall PBObj_UpdateAnims()
 {
     for (int i = 1; i < g_table->m_numWires; i++) {
@@ -26,7 +25,6 @@ void __fastcall PBObj_UpdateAnims()
 
 // Starts variant `seq` of object i's animation (replacing any running one); the object index is
 // passed as the callback's user data. Args after seq are as for PBAnim_StartEx.
-// FUNCTION: PINBALL 0x00417ef0
 void __fastcall PBObj_StartAnim(int i, int seq, int fps, int loops, unsigned int flags,
                                 unsigned int drawFlags, int z, PBAnimCallback cb, void* user,
                                 int margin, int x, int y, int step)
@@ -44,13 +42,11 @@ void __fastcall PBObj_StartAnim(int i, int seq, int fps, int loops, unsigned int
 }
 
 // Table API +0xf0: StartAnim with the defaults (no flags, no callback, step 1).
-// FUNCTION: PINBALL 0x00417fa0
 void __fastcall PBObj_StartAnimSimple(int i, int seq, int fps, int loops, int z)
 {
     PBObj_StartAnim(i, seq, fps, loops, 0, 0, z, 0, 0, 0, 0, 0, 1);
 }
 
-// FUNCTION: PINBALL 0x00417fd0
 void __fastcall PBObj_StopAnim(int i)
 {
     PBWire* o = &g_table->m_wires[i];
@@ -60,7 +56,6 @@ void __fastcall PBObj_StopAnim(int i)
     }
 }
 
-// FUNCTION: PINBALL 0x00418000
 void __fastcall PBObj_StopAll()
 {
     if (g_table) {
@@ -70,7 +65,6 @@ void __fastcall PBObj_StopAll()
 }
 
 // Points object i at sequence `seq` (a full sequence number here, not a variant) without animating.
-// FUNCTION: PINBALL 0x00418030
 void __fastcall PBObj_SetSequence(int i, int seq, int unused)
 {
     if (!g_obstructionAnim)
@@ -81,7 +75,6 @@ void __fastcall PBObj_SetSequence(int i, int seq, int unused)
 }
 
 // Draws object i's last frame straight into the front buffer.
-// FUNCTION: PINBALL 0x00418070
 void __cdecl PBObj_ShowLast(int i)
 {
     if (!g_obstructionAnim)
@@ -93,7 +86,6 @@ void __cdecl PBObj_ShowLast(int i)
 }
 
 // PBAnimCallback: when an object animation finishes, leave its last frame showing.
-// FUNCTION: PINBALL 0x004180d0
 bool __cdecl PBObj_AnimDone(int event, PBAnimSlot* s, void* data)
 {
     if (event == 0)

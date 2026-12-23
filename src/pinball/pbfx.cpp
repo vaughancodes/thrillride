@@ -1,5 +1,5 @@
 // pbfx.cpp (name unknown): TextBoard, text effects, EffectSequence, TimerBoard.
-// Pinball.exe 0x00422440-0x00424fa0. Class names from RTTI.
+// Pinball.exe. Class names from RTTI.
 //
 // Scoreboard text: a TextBoard is one line of text in a font, laid out inside a rect on the
 // scoreboard back buffer (g_backBuf). It can own one TextEffect that takes over drawing:
@@ -13,7 +13,6 @@
 // Every drawn rect is reported to g_scoreBoard->AddDirty so the board knows what to blit.
 #include "pinball/pbfx.h"
 
-// DECOMP: List<TextEffect*> members this unit sees inline (0x004248e0-0x00424ae0).
 template <class T> inline T LinkedList<T>::Get(int i)
 {
     if (i >= 0 && i < m_count) {
@@ -68,7 +67,6 @@ template <class T> inline ListIter<T>::~ListIter() {}
 template <class T> inline bool ListIter<T>::HasPrev() { return m_index != 0; }
 
 // s: initial text (copied), info: table info whose fontName is loaded, r: layout rect.
-// FUNCTION: PINBALL 0x00422440
 TextBoard::TextBoard(const char* s, FXTableInfo* info, TBRect* r)
 {
     control = new TBFontTextControl;
@@ -82,7 +80,6 @@ TextBoard::TextBoard(const char* s, FXTableInfo* info, TBRect* r)
     Layout();
 }
 
-// FUNCTION: PINBALL 0x00422500
 TextBoard::~TextBoard()
 {
     if (control)
@@ -96,7 +93,6 @@ TextBoard::~TextBoard()
 }
 
 // Draw the text at rect.x/y, or let the attached effect draw it. color -1 = font's own colour.
-// FUNCTION: PINBALL 0x00422590
 void TextBoard::Draw()
 {
     if (text && font) {
@@ -113,7 +109,6 @@ void TextBoard::Draw()
     }
 }
 
-// FUNCTION: PINBALL 0x00422650
 void TextBoard::Update()
 {
     if (effect)
@@ -122,7 +117,6 @@ void TextBoard::Update()
 
 // Fit rect.w to the text width (+10 px slack), keeping it centred if the control's
 // centre flag (2) is set, then copy the rect into the text control and restart the effect.
-// FUNCTION: PINBALL 0x00422660
 void TextBoard::Layout()
 {
     if (!text)
@@ -156,7 +150,6 @@ done:
         effect->Start();
 }
 
-// FUNCTION: PINBALL 0x00422720
 void TextBoard::SetText(const char* s)
 {
     if (text)
@@ -169,8 +162,6 @@ void TextBoard::SetText(const char* s)
     }
 }
 
-// FUNCTION: PINBALL 0x00422780
-// SYMBOL: ?SetFont@TextBoard@@QAEXPAUFXTableInfo@@@Z
 void TextBoard::SetFont(FXTableInfo* info)
 {
     if (info) {
@@ -181,8 +172,6 @@ void TextBoard::SetFont(FXTableInfo* info)
     }
 }
 
-// FUNCTION: PINBALL 0x004227c0
-// SYMBOL: ?SetFont@TextBoard@@QAEXPBD@Z
 void TextBoard::SetFont(const char* name)
 {
     if (name) {
@@ -196,16 +185,12 @@ void TextBoard::SetFont(const char* name)
     }
 }
 
-// FUNCTION: PINBALL 0x00422800
-// SYMBOL: ?SetRect@TextBoard@@UAEXPAVTBRect@@@Z
 void TextBoard::SetRect(TBRect* r)
 {
     if (r)
         SetRect(r->x, r->y, r->w, r->h);
 }
 
-// FUNCTION: PINBALL 0x00422830
-// SYMBOL: ?SetRect@TextBoard@@UAEXHHHH@Z
 void TextBoard::SetRect(int x, int y, int w, int h)
 {
     rect.x = x;
@@ -217,7 +202,6 @@ void TextBoard::SetRect(int x, int y, int w, int h)
 
 // Takes ownership of e (deletes any previous effect). If e is already attached to another
 // board it is not used (and not deleted).
-// FUNCTION: PINBALL 0x00422860
 void TextBoard::SetEffect(TextEffect* e)
 {
     if (effect)
@@ -229,35 +213,28 @@ void TextBoard::SetEffect(TextEffect* e)
     }
 }
 
-// FUNCTION: PINBALL 0x004228a0
 void TextBoard::SetFlags(unsigned int f)
 {
     if (control)
         control->flags |= f;
 }
 
-// FUNCTION: PINBALL 0x004228c0
 void TextBoard::ClearFlags(unsigned int f)
 {
     if (control)
         control->flags &= ~f;
 }
 
-// FUNCTION: PINBALL 0x004228e0
-// SYMBOL: ?GetRect@TextBoard@@UAEPAVTBRect@@XZ
 TBRect* TextBoard::GetRect()
 {
     return &rect;
 }
 
-// FUNCTION: PINBALL 0x004228f0
-// SYMBOL: ?GetRect@TextBoard@@UAEXPAVTBRect@@@Z
 void TextBoard::GetRect(TBRect* r)
 {
     *r = *GetRect();
 }
 
-// FUNCTION: PINBALL 0x00422920
 void TextBoard::SetRectFrom(TBRect* r)
 {
     rect.x = r->x;
@@ -267,7 +244,6 @@ void TextBoard::SetRectFrom(TBRect* r)
 }
 
 // Returns the effect's type id (type), 0 with no effect.
-// FUNCTION: PINBALL 0x00422940
 int TextBoard::GetEffectValue()
 {
     if (effect)
@@ -275,7 +251,6 @@ int TextBoard::GetEffectValue()
     return 0;
 }
 
-// FUNCTION: PINBALL 0x00422950
 bool TextBoard::IsEffectActive()
 {
     if (effect)
@@ -285,7 +260,6 @@ bool TextBoard::IsEffectActive()
 
 // TextEffect base. state: 1 = (re)started, 2 = running, 4 = finished. duration -1 = forever.
 // type is the effect type id: 1 glow, 4 shadow, 5 sweep, 6 slide, 7 sequence.
-// FUNCTION: PINBALL 0x00422960
 TextEffect::TextEffect(int a)
 {
     state = 1;
@@ -295,16 +269,11 @@ TextEffect::TextEffect(int a)
 }
 
 
-// FUNCTION: PINBALL 0x00422990
-// SYMBOL: ??_GTextEffect@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x004229b0
 void TextEffect::SetBoardRect(TextBoard* b, TBRect* r)
 {
     b->SetRectFrom(r);
 }
 
-// FUNCTION: PINBALL 0x004229d0
 bool TextEffect::Attach(TextBoard* b)
 {
     if (!b)
@@ -318,20 +287,17 @@ bool TextEffect::Attach(TextBoard* b)
 }
 
 // Sets how long (ms) the effect runs once started; used by EffectSequence::Add.
-// FUNCTION: PINBALL 0x00422a10
 void TextEffect::SetNext(int a)
 {
     duration = a;
 }
 
-// FUNCTION: PINBALL 0x00422a20
 void TextEffect::Start()
 {
     state = 1;
 }
 
 // Defaults: 500 ms fade, then hold 400 ms at the 'on' end; yellow (0x7fe8) <-> orange (0x7ea8).
-// FUNCTION: PINBALL 0x00422a30
 GlowEffect::GlowEffect(TextBoard* b) : TextEffect(0)
 {
     owner = b;
@@ -352,17 +318,14 @@ GlowEffect::GlowEffect(TextBoard* b) : TextEffect(0)
     SetColors(0x17fe8, 0x17ea8);
 }
 
-// FUNCTION: PINBALL 0x00422ae0
 GlowEffect::~GlowEffect()
 {
 }
 
-// FUNCTION: PINBALL 0x00422af0
 ShadowEffect::~ShadowEffect()
 {
 }
 
-// FUNCTION: PINBALL 0x00422b00
 void GlowEffect::Update()
 {
     if (state == 1) {
@@ -391,14 +354,11 @@ void GlowEffect::Update()
 }
 
 // r,g,b (0-255) to a tagged 15-bit colour (0x10000 | 5:5:5).
-// DECOMP: Written with multiplies: with `<< 5`/`<< 2` MSVC folds the
-// `| 0x200` into the last term, the original keeps `or dh,2` where it is.
 static inline unsigned int FXRGB16(int r, int g, int b)
 {
     return ((((r & ~7) | 0x200) * 32) | (g & ~7)) * 4 | b >> 3;
 }
 
-// FUNCTION: PINBALL 0x00422c20
 void GlowEffect::Draw(int a)
 {
     if (!owner) {
@@ -421,7 +381,6 @@ void GlowEffect::Draw(int a)
 
 // Set channel i (0 r, 1 g, 2 b) to fade between a and b (0-255).
 // Note: b's clamp tests lo rather than b, so b is effectively unclamped (as in the original).
-// FUNCTION: PINBALL 0x00422d40
 void GlowEffect::SetColorRange(int i, int a, int b)
 {
     int lo = a < 0 ? 0 : a;
@@ -441,7 +400,6 @@ void GlowEffect::SetColorRange(int i, int a, int b)
 }
 
 // c1/c2: 5:5:5 colours (high bits ignored); fades from c1 to c2.
-// FUNCTION: PINBALL 0x00422dd0
 void GlowEffect::SetColors(int c1, int c2)
 {
     int a[3];
@@ -459,7 +417,6 @@ void GlowEffect::SetColors(int c1, int c2)
     SetColorRange(2, a[2], b[2]);
 }
 
-// FUNCTION: PINBALL 0x00422e60
 void GlowEffect::SetPeriod(int p)
 {
     if (p <= 1)
@@ -468,7 +425,6 @@ void GlowEffect::SetPeriod(int p)
 }
 
 // Hold times (ms) at the 'on' and 'off' ends of the fade.
-// FUNCTION: PINBALL 0x00422e80
 void GlowEffect::SetTimes(int a, int b)
 {
     onTime = a < 0 ? 0 : a;
@@ -476,7 +432,6 @@ void GlowEffect::SetTimes(int a, int b)
 }
 
 // Black shadow offset 1 px right and down.
-// FUNCTION: PINBALL 0x00422eb0
 ShadowEffect::ShadowEffect(TextBoard* b) : TextEffect(0)
 {
     owner = b;
@@ -486,15 +441,6 @@ ShadowEffect::ShadowEffect(TextBoard* b) : TextEffect(0)
     dx = 1;
 }
 
-// FUNCTION: PINBALL 0x00422f30
-// SYMBOL: ??_GShadowEffect@@UAEPAXI@Z
-
-// Out-of-line copy of the inline TBRect() constructor, emitted for the `new TBRect[n]` arrays
-// (passed to the vector constructor iterator).
-// FUNCTION: PINBALL 0x00422f50
-// SYMBOL: ??0TBRect@@QAE@XZ
-
-// FUNCTION: PINBALL 0x00422f60
 void ShadowEffect::Update()
 {
     if (state == 1) {
@@ -506,7 +452,6 @@ void ShadowEffect::Update()
         state = 4;
 }
 
-// FUNCTION: PINBALL 0x00422fb0
 void ShadowEffect::Draw(int a)
 {
     TBRect r;
@@ -528,7 +473,6 @@ void ShadowEffect::Draw(int a)
     }
 }
 
-// FUNCTION: PINBALL 0x004230a0
 unsigned int ShadowEffect::SetColor(unsigned int c)
 {
     unsigned int old = color;
@@ -537,7 +481,6 @@ unsigned int ShadowEffect::SetColor(unsigned int c)
 }
 
 // Defaults: red highlight, 75 ms per letter, flags 0x1c (bounce + draw lit + draw unlit).
-// FUNCTION: PINBALL 0x004230b0
 SweepEffect::SweepEffect(TextBoard* b) : TextEffect(0)
 {
     owner = b;
@@ -552,10 +495,6 @@ SweepEffect::SweepEffect(TextBoard* b) : TextEffect(0)
     Start();
 }
 
-// FUNCTION: PINBALL 0x00423160
-// SYMBOL: ??_GSweepEffect@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x00423180
 SweepEffect::~SweepEffect()
 {
     if (rects)
@@ -563,7 +502,6 @@ SweepEffect::~SweepEffect()
 }
 
 // Advance the lit letter every 'delay' ms. flags 4: bounce back and forth instead of wrapping.
-// FUNCTION: PINBALL 0x00423200
 void SweepEffect::Update()
 {
     if (state == 1) {
@@ -597,7 +535,6 @@ void SweepEffect::Update()
 
 // Draw letter by letter: flags 8 draws the lit letter in hiColor, flags 0x10 draws the
 // others in the board colour; each with a black shadow.
-// FUNCTION: PINBALL 0x004232e0
 void SweepEffect::Draw(int a)
 {
     char* text = owner->text;
@@ -623,7 +560,6 @@ void SweepEffect::Draw(int a)
 }
 
 // Rebuild the per-letter rects from the current text.
-// FUNCTION: PINBALL 0x00423400
 void SweepEffect::Start()
 {
     if (owner) {
@@ -643,7 +579,6 @@ void SweepEffect::Start()
     }
 }
 
-// FUNCTION: PINBALL 0x00423510
 unsigned int SweepEffect::SetColor(unsigned int c)
 {
     unsigned int old = hiColor;
@@ -651,7 +586,6 @@ unsigned int SweepEffect::SetColor(unsigned int c)
     return old;
 }
 
-// FUNCTION: PINBALL 0x00423520
 void SweepEffect::SetDelay(int d)
 {
     if (d < 0)
@@ -661,7 +595,6 @@ void SweepEffect::SetDelay(int d)
 
 // Letters start at 'from', fly to 'to' (both relative to the board rect if 'relative'),
 // clipped to the union of the two rects. Max 64 letters (one bit each in movX/movY).
-// FUNCTION: PINBALL 0x00423530
 SlideEffect::SlideEffect(TextBoard* b) : TextEffect(0)
 {
     owner = b;
@@ -687,11 +620,7 @@ SlideEffect::SlideEffect(TextBoard* b) : TextEffect(0)
     Start();
 }
 
-// FUNCTION: PINBALL 0x004236a0
-// SYMBOL: ??_GSlideEffect@@UAEPAXI@Z
-
 // Restore the board's original rect if the slide was interrupted.
-// FUNCTION: PINBALL 0x004236c0
 SlideEffect::~SlideEffect()
 {
     if (saved)
@@ -709,7 +638,6 @@ SlideEffect::~SlideEffect()
 }
 
 // Release the next letter, move every moving letter, finish when none are left moving.
-// FUNCTION: PINBALL 0x00423790
 void SlideEffect::Update()
 {
     Step();
@@ -730,7 +658,6 @@ void SlideEffect::Update()
     }
 }
 
-// FUNCTION: PINBALL 0x00423840
 void SlideEffect::Draw(int a)
 {
     TBRect oldClip;
@@ -755,9 +682,6 @@ void SlideEffect::Draw(int a)
 // Compute each letter's start and end rect. mode = release order: 1 left to right,
 // 2 right to left, 4 middle outwards.
 // mode flag 8: letters start one text-width/height back along the path; 0x10: end one beyond it.
-// DECOMP: matched with `+= c ? -w : w` deltas, h/w zeroed before the GetTextWidth call, sw/sh locals
-// for the rect ctors and the rects at function scope (no EH state store after them).
-// FUNCTION: PINBALL 0x00423980
 void SlideEffect::Start()
 {
     if (!owner)
@@ -832,7 +756,6 @@ void SlideEffect::Start()
     state = 1;
 }
 
-// FUNCTION: PINBALL 0x00423d10
 void SlideEffect::SetPath(int x0, int y0, int x1, int y1, bool rel)
 {
     fromX = x0;
@@ -844,7 +767,6 @@ void SlideEffect::SetPath(int x0, int y0, int x1, int y1, bool rel)
 }
 
 // Every 'delay' ms set the moving bit for the next letter (or pair, in mode 4).
-// FUNCTION: PINBALL 0x00423d40
 void SlideEffect::Step()
 {
     if (next >= count || next < 0)
@@ -894,7 +816,6 @@ void SlideEffect::Step()
 }
 
 // Per-step move for letter i, snapping to dest and clearing its moving bit when it arrives.
-// FUNCTION: PINBALL 0x00423ec0
 void SlideEffect::GetDelta(int i, FXPoint* d)
 {
     if (i < 0 || i >= count || !cur || !dest)
@@ -931,7 +852,6 @@ void SlideEffect::GetDelta(int i, FXPoint* d)
     }
 }
 
-// FUNCTION: PINBALL 0x00424050
 int SlideEffect::IsMoving(int i)
 {
     __int64 bit = 1 << i;
@@ -941,7 +861,6 @@ int SlideEffect::IsMoving(int i)
 }
 
 // Speed in pixels per Update; sy < 0 means same as sx; i = -1 sets every letter.
-// FUNCTION: PINBALL 0x00424090
 void SlideEffect::SetSpeed(int sx, int sy, int i)
 {
     if (speed) {
@@ -963,7 +882,6 @@ void SlideEffect::SetSpeed(int sx, int sy, int i)
     }
 }
 
-// FUNCTION: PINBALL 0x004240f0
 void SlideEffect::SetDelay(int d)
 {
     if (d < 0)
@@ -973,7 +891,6 @@ void SlideEffect::SetDelay(int d)
 
 // m: release order 1, 2 or 4 (other values keep the current one); f: 8/0x10 overshoot flags,
 // 0 clears them. Restarts the slide on any change.
-// FUNCTION: PINBALL 0x00424100
 void SlideEffect::SetMode(int m, unsigned int f)
 {
     int changed = 0;
@@ -989,7 +906,6 @@ void SlideEffect::SetMode(int m, unsigned int f)
         Start();
 }
 
-// FUNCTION: PINBALL 0x00424150
 bool SlideEffect::Attach(TextBoard* b)
 {
     if (!b)
@@ -1003,7 +919,6 @@ bool SlideEffect::Attach(TextBoard* b)
     return true;
 }
 
-// FUNCTION: PINBALL 0x00424190
 bool TextEffect::IsActive()
 {
     return state != 4;
@@ -1011,7 +926,6 @@ bool TextEffect::IsActive()
 
 // Runs a list of effects one after another on the same board; each one's duration is
 // set by Add(e, ms).
-// FUNCTION: PINBALL 0x004241a0
 EffectSequence::EffectSequence(TextBoard* b) : TextEffect(0)
 {
     owner = b;
@@ -1019,10 +933,6 @@ EffectSequence::EffectSequence(TextBoard* b) : TextEffect(0)
     type = 7;
 }
 
-// FUNCTION: PINBALL 0x00424240
-// SYMBOL: ??_GEffectSequence@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x00424260
 EffectSequence::~EffectSequence()
 {
     ListIter<TextEffect*>* it = new ListIter<TextEffect*>(&list);
@@ -1036,7 +946,6 @@ EffectSequence::~EffectSequence()
         delete it;
 }
 
-// FUNCTION: PINBALL 0x00424340
 void EffectSequence::Update()
 {
     if (cur) {
@@ -1056,14 +965,12 @@ void EffectSequence::Update()
     }
 }
 
-// FUNCTION: PINBALL 0x004243b0
 void EffectSequence::Draw(int a)
 {
     if (cur)
         cur->Draw(0);
 }
 
-// FUNCTION: PINBALL 0x004243d0
 void EffectSequence::Start()
 {
     if (owner && owner->control && owner->text) {
@@ -1078,7 +985,6 @@ void EffectSequence::Start()
 }
 
 // next: duration in ms for e (0 = leave as is, i.e. forever -- use that for the last one).
-// FUNCTION: PINBALL 0x00424420
 void EffectSequence::Add(TextEffect* e, int next)
 {
     if (e) {
@@ -1094,7 +1000,6 @@ void EffectSequence::Add(TextEffect* e, int next)
 //   0x2000 same with no delay between letters
 //   0x4000 glow 2 s, then shadow
 //   0x8000 white sweep 2 s, then shadow
-// FUNCTION: PINBALL 0x00424450
 EffectSequence* __fastcall EffectSequence::Factory(int type)
 {
     EffectSequence* seq = new EffectSequence(0);
@@ -1148,7 +1053,6 @@ EffectSequence* __fastcall EffectSequence::Factory(int type)
 }
 
 // Clip to the back buffer's clip rect.
-// FUNCTION: PINBALL 0x00424800
 void FXRect::ClipToScreen()
 {
     TBRect c;
@@ -1178,51 +1082,8 @@ void FXRect::ClipToScreen()
         h = c.h - y + c.y;
 }
 
-// FUNCTION: PINBALL 0x004248e0
-// SYMBOL: ??1?$List@PAVTextEffect@@@@UAE@XZ
-
-// FUNCTION: PINBALL 0x004248f0
-// SYMBOL: ??_G?$List@PAVTextEffect@@@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x00424910
-// SYMBOL: ?Get@?$LinkedList@PAVTextEffect@@@@UAEPAVTextEffect@@H@Z
-
-// FUNCTION: PINBALL 0x00424940
-// SYMBOL: ?IndexOf@?$LinkedList@PAVTextEffect@@@@UAEHPAVTextEffect@@@Z
-
-// FUNCTION: PINBALL 0x00424970
-// SYMBOL: ?IsEmpty@?$LinkedList@PAVTextEffect@@@@UAE_NXZ
-
-// FUNCTION: PINBALL 0x00424980
-// SYMBOL: ?Remove@?$LinkedList@PAVTextEffect@@@@UAEPAVTextEffect@@PAV2@@Z
-
-// FUNCTION: PINBALL 0x004249b0
-// SYMBOL: ?RemoveAt@?$LinkedList@PAVTextEffect@@@@UAEPAVTextEffect@@H@Z
-
-// FUNCTION: PINBALL 0x00424a10
-// SYMBOL: ?Count@?$LinkedList@PAVTextEffect@@@@UAEHXZ
-
-// FUNCTION: PINBALL 0x00424a20
-// SYMBOL: ??1?$LinkedList@PAVTextEffect@@@@UAE@XZ
-
-// FUNCTION: PINBALL 0x00424a80
-// SYMBOL: ??_G?$LinkedList@PAVTextEffect@@@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x00424aa0
-// SYMBOL: ?HasPrev@?$ListIter@PAVTextEffect@@@@UAE_NXZ
-
-// FUNCTION: PINBALL 0x00424ab0
-// SYMBOL: ??_G?$ListIter@PAVTextEffect@@@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x00424ad0
-// SYMBOL: ??1?$ListIter@PAVTextEffect@@@@UAE@XZ
-
-// FUNCTION: PINBALL 0x00424ae0
-// SYMBOL: ??_G?$ListIterator@PAVTextEffect@@@@UAEPAXI@Z
-
 // ScoreTime.tba frames: 0-19 digits (digit*2, +1 = blink variant), 20-22 backgrounds.
 // Shows either a fixed value or the time left on a PBTimer.
-// FUNCTION: PINBALL 0x00424b00
 TimerBoard::TimerBoard()
 {
     value = -1;
@@ -1238,10 +1099,6 @@ TimerBoard::TimerBoard()
     ScoreBoard::SetRect(&g_sbTimerRect);
 }
 
-// FUNCTION: PINBALL 0x00424b90
-// SYMBOL: ??_GTimerBoard@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x00424bb0
 TimerBoard::~TimerBoard()
 {
     if (anim)
@@ -1250,7 +1107,6 @@ TimerBoard::~TimerBoard()
 }
 
 // When a digit changes, show its blink frame for the next 10 draws.
-// FUNCTION: PINBALL 0x00424c20
 void TimerBoard::Update()
 {
     if (mode == 1)
@@ -1276,7 +1132,6 @@ void TimerBoard::Update()
 
 // Background frame 20+frame, then the digits centred in it; a leading 0 is dropped
 // unless showZero.
-// FUNCTION: PINBALL 0x00424ce0
 void TimerBoard::Draw()
 {
     if (IsVisible() && anim) {
@@ -1315,51 +1170,43 @@ void TimerBoard::Draw()
     }
 }
 
-// FUNCTION: PINBALL 0x00424ef0
 void TimerBoard::Layout()
 {
 }
 
-// FUNCTION: PINBALL 0x00424f00
 void TimerBoard::SetFrame(int f)
 {
     frame = f;
 }
 
-// FUNCTION: PINBALL 0x00424f10
 void TimerBoard::SetVisible(bool v)
 {
     visible = v;
 }
 
-// FUNCTION: PINBALL 0x00424f20
 bool TimerBoard::IsVisible()
 {
     return visible;
 }
 
-// FUNCTION: PINBALL 0x00424f30
 void TimerBoard::SetTimer(int id)
 {
     value = -1;
     timer = id;
 }
 
-// FUNCTION: PINBALL 0x00424f50
 void TimerBoard::SetValue(int v)
 {
     timer = -1;
     value = v;
 }
 
-// FUNCTION: PINBALL 0x00424f70
 int TimerBoard::GetTimer()
 {
     return timer;
 }
 
 // Time left on the timer, or the fixed value (0 if none).
-// FUNCTION: PINBALL 0x00424f80
 int TimerBoard::GetValue()
 {
     if (timer > -1)

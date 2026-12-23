@@ -11,28 +11,12 @@
 #include <math.h>
 #include "pinball/pbcore.h"
 
-extern float g_sinTab[256];     // 0x004765f0
-extern float g_cosTab[256];     // 0x00476070
+extern float g_sinTab[256];
+extern float g_cosTab[256];
 // Shot deflection (1/256 turn) by hit position along the flipper, 21 steps from the pivot.
-extern const PBFlipper::Timing kFlipperTiming;  // 0x00466440 {50 x4, 15 x4, 12 x2, 7 x6, 6 x4, 4}
+extern const PBFlipper::Timing kFlipperTiming;  // {50 x4, 15 x4, 12 x2, 7 x6, 6 x4, 4}
 
 // Builds a flipper at pos (from the table file) and puts it in the next free left/right slot.
-// DECOMP: Vec3 by-value param (frame size), chained `float ax = f->m_seg1.a.x = ...` locals fixed
-// DECOMP: most of it. Pivot circle as direct field stores (only c.x goes through the CSE'd
-// DECOMP: &m_pivotC, as in the original); the tip circle through a `PBCircle* tc` taken before the
-// DECOMP: x ternary (wave 10: gives the original's early `lea eax,&m_tipC`; Set() did too but was
-// DECOMP: 0.996 wip). Wave 11: the slot choice as one if / else-if / else chain fixed the
-// DECOMP: g_flippers store registers. Wave 12: tip c.y stored direct (`f->m_tipC.c.y`), r still
-// DECOMP: through tc (all direct loses the early lea: 0.976), equiv 0.990 -> wip 0.996. Left: r store
-// DECOMP: and setne order, a.x/b.y fst field / fstp local order (not the declaration form; all 16
-// DECOMP: local/field-read combinations tried), px loaded before the m_baseFrame store. asin chosen by geometry (the
-// DECOMP: _CI helper call is relocated, so asin/acos are indistinguishable).
-// DECOMP: Wave 18 (--regs permuter): the tangent length as one inline expression (no dx/dy locals).
-// DECOMP: Wave 33 (match): r stored through f right after c.y (as in the original) only keeps the early
-// DECOMP: tc lea when the m_baseFrame choice is an if / else-if / else chain (not a ?: in the else arm)
-// DECOMP: and the m_curTipC copy goes through tc; the r, px, py, tx read order gives the original's
-// DECOMP: copy order (r's home before py's).
-// FUNCTION: PINBALL 0x00404830
 void __fastcall NewFlipper(char left, Vec3 pos)
 {
     PBFlipper* f = (PBFlipper*)TBMemAlloc(sizeof(PBFlipper), 1);
@@ -117,7 +101,6 @@ void __fastcall NewFlipper(char left, Vec3 pos)
 }
 
 // Room for 6 flipper pointers, plus the sin/cos tables (256 steps per turn).
-// FUNCTION: PINBALL 0x00404ba0
 void __fastcall InitFlippers()
 {
     if (!g_flippers) {
@@ -130,7 +113,6 @@ void __fastcall InitFlippers()
     }
 }
 
-// FUNCTION: PINBALL 0x00404c20
 void FreeFlippers()
 {
     for (int i = 0; i < g_numFlippers; i++) {
@@ -142,7 +124,6 @@ void FreeFlippers()
     g_numFlippers = 0;
 }
 
-// FUNCTION: PINBALL 0x00404c60
 void ShutdownFlippers()
 {
     if (g_flippers)
@@ -154,7 +135,6 @@ void __fastcall RotatePoint(Vec3* p, Vec3* pivot, float ang, Vec3* out);
 bool __fastcall FlipperNearBall(PBFlipper* f, PBBall* b);
 
 // Rotates the local outline about the pivot into the m_cur* copies used for collision.
-// FUNCTION: PINBALL 0x00404c80
 void PBFlipper::SetAngle(float a)
 {
     RotatePoint(&m_pivotC.c, &m_pivot, a, &m_curPivotC.c);
@@ -166,7 +146,6 @@ void PBFlipper::SetAngle(float a)
 }
 
 // 2D rotation of p about pivot by ang (1/256 turns, truncated to a table step); out->z untouched.
-// FUNCTION: PINBALL 0x00404d00
 void __fastcall RotatePoint(Vec3* p, Vec3* pivot, float ang, Vec3* out)
 {
     float px = pivot->x;
@@ -183,7 +162,6 @@ void __fastcall RotatePoint(Vec3* p, Vec3* pivot, float ang, Vec3* out)
 }
 
 // False if a ball at p would overlap any nearby flipper.
-// FUNCTION: PINBALL 0x00404d90
 bool PBBall::FlipperAreaOk(Vec3 p)
 {
     for (int i = 0; i < g_numFlippers; i++) {
@@ -203,7 +181,6 @@ bool PBBall::FlipperAreaOk(Vec3 p)
 }
 
 // Squared distance from (px, py) to the circle's edge.
-// FUNCTION: PINBALL 0x00404e50
 float PBCircle::DistSq(float px, float py)
 {
     float dx = px - c.x;
@@ -213,7 +190,6 @@ float PBCircle::DistSq(float px, float py)
 }
 
 // Squared distance from (px, py) to the segment (2D).
-// FUNCTION: PINBALL 0x00404e80
 float PBSegment::DistSq(float px, float py)
 {
     float dx = px - a.x;
@@ -238,7 +214,6 @@ float PBSegment::DistSq(float px, float py)
 }
 
 // Cheap reject: ball within a diameter of the flipper's height and within its reach + 1000 in x/y.
-// FUNCTION: PINBALL 0x00404f30
 bool __fastcall FlipperNearBall(PBFlipper* f, PBBall* b)
 {
     if (b->m_pos.z + 380.0f >= f->m_pivot.z - 380.0f && b->m_pos.z - 380.0f <= f->m_pivot.z + 380.0f) {
@@ -251,11 +226,11 @@ bool __fastcall FlipperNearBall(PBFlipper* f, PBBall* b)
     return false;
 }
 
-extern bool g_flippersHidden;   // 0x004769fc
-extern bool g_tilted;             // 0x0047bb95
-extern bool g_gameOver;             // 0x0047bb93
-extern int g_btnLeft;       // 0x0047bbac
-extern int g_btnRight;      // 0x0047bbb0
+extern bool g_flippersHidden;
+extern bool g_tilted;
+extern bool g_gameOver;
+extern int g_btnLeft;
+extern int g_btnRight;
 
 int __fastcall FlipperKey(int side);
 float __fastcall FlipperDistSq(int idx, float px, float py);
@@ -264,22 +239,16 @@ int __fastcall FlipperClosestBall(PBFlipper* f);
 PBCollision* NewCollision();
 
 // Ball distances measured at the start of each UpdateFlippers, before the flippers move.
-float g_flipBallDist[6][PB_MAX_BALLS];  // 0x00476470 squared ball distance per flipper
-int g_prevFlipKeyL;                     // 0x004769f0
-int g_prevFlipKeyR;                     // 0x004769f4
+float g_flipBallDist[6][PB_MAX_BALLS];  // squared ball distance per flipper
+int g_prevFlipKeyL;
+int g_prevFlipKeyR;
 
-// DECOMP: the whole function was built without optimisation (frame pointer, every local in memory).
 #pragma optimize("", off)
 // Per physics step: read the flipper keys (OnFlipperKey on each new press), then move each
 // flipper's m_value toward up (+1.2/step) or rest (-1.5/step). A flipper that is resting at either
 // end only queues contact collisions (bounce 0.35, object id -1 - index). A moving one tries the
 // new angle and bisects back toward the last free angle up to 8 times if it would hit a ball;
 // the ball it stopped at then gets the flipper's shot.
-// FUNCTION: PINBALL 0x00404fb0
-// DECOMP: Built with optimisation off (see pragma). /Od lays locals out in the order of the compiler's
-// DECOMP: 16-bucket name hash (bucket 0 first, later declarations first within a bucket), so the local
-// DECOMP: names were chosen to reproduce the original frame and are declared in reverse frame order.
-// DECOMP: The temporaries (two per Vec3-returning call) need Vec3 to be a POD without constructors.
 void UpdateFlippers()
 {
     float dy;
@@ -443,7 +412,6 @@ void UpdateFlippers()
 #pragma optimize("", on)
 
 // Flipper button state for side (1 = right, else left); 0 while flippers are locked out.
-// FUNCTION: PINBALL 0x00405f30
 int __fastcall FlipperKey(int side)
 {
     if (g_flippersHidden || g_tilted || g_gameOver)
@@ -452,7 +420,6 @@ int __fastcall FlipperKey(int side)
 }
 
 // Squared distance from (px, py) to the nearest part of flipper idx's outline.
-// FUNCTION: PINBALL 0x00405f60
 float __fastcall FlipperDistSq(int idx, float px, float py)
 {
     PBFlipper* f = g_flippers[idx];
@@ -466,7 +433,6 @@ float __fastcall FlipperDistSq(int idx, float px, float py)
 }
 
 // Will b's next position (pos + vel) touch the flipper? Also marks the ball as overlapping it.
-// FUNCTION: PINBALL 0x00406000
 bool __fastcall FlipperTouchesBall(PBFlipper* f, PBBall* b)
 {
     if (FlipperNearBall(f, b)) {
@@ -484,7 +450,6 @@ bool __fastcall FlipperTouchesBall(PBFlipper* f, PBBall* b)
 }
 
 // Index of the ball overlapping the flipper's current outline most deeply, or -1.
-// FUNCTION: PINBALL 0x004060f0
 int __fastcall FlipperClosestBall(PBFlipper* f)
 {
     int best = -1;
@@ -521,9 +486,6 @@ int __fastcall FlipperClosestBall(PBFlipper* f)
     return best;
 }
 
-// FUNCTION: PINBALL 0x00406240
-// DECOMP: __fastcall free functions, not members: a fastcall caller loads ecx (the flipper) before the
-// DECOMP: hidden return pointer, which is what the callers here do.
 Vec3 __fastcall FlipperNearest(PBFlipper* f, float px, float py)
 {
     Vec3 r;
@@ -547,9 +509,6 @@ Vec3 __fastcall FlipperNearest(PBFlipper* f, float px, float py)
     return r;
 }
 
-// FUNCTION: PINBALL 0x00406350
-// DECOMP: The point-minus-start offset is a Vec3 (z unused): that is what keeps dx/dy on the FPU
-// DECOMP: stack until t is formed.
 Vec3 __fastcall SegmentNearest(PBSegment* s, float px, float py)
 {
     Vec3 r;
@@ -574,7 +533,6 @@ Vec3 __fastcall SegmentNearest(PBSegment* s, float px, float py)
 }
 
 // Point on the circle's edge in the direction of (px, py).
-// FUNCTION: PINBALL 0x00406410
 Vec3 __fastcall CircleNearest(PBCircle* ci, float px, float py)
 {
     Vec3 r;
@@ -587,7 +545,6 @@ Vec3 __fastcall CircleNearest(PBCircle* ci, float px, float py)
 }
 
 // v scaled to length len; zero stays zero.
-// FUNCTION: PINBALL 0x00406470
 Vec3 __stdcall ScaleTo(Vec3 v, float len)
 {
     Vec3 r;
@@ -605,10 +562,6 @@ Vec3 __stdcall ScaleTo(Vec3 v, float len)
 }
 
 // 2D test: do segments a-b and c-d intersect (touching counts)?
-// FUNCTION: PINBALL 0x00406510
-// DECOMP: The side tests are dot products with the edge's 2D normal n = (dy, dx, 0): the z terms are
-// DECOMP: folded away only after the z differences were kept, which is where the original's dead z
-// DECOMP: stores come from (wave 24; plain `u.x * dy + u.y * dx` drops them).
 int __fastcall SegmentsCross(Vec3* a, Vec3* b, Vec3* c, Vec3* d)
 {
     Vec3 n = { b->y - a->y, a->x - b->x, 0.0f };

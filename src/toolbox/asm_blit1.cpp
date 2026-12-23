@@ -3,7 +3,7 @@
 //
 // TBBuffer::DrawBitmap / DrawScaled (src/pinball/tbbuffer_draw.cpp) pick one of these from a
 // 32-entry table indexed by the buffer's draw-mode bits:
-//   1 = flags&1     colour 0 transparent       2 = flags&0x100  index through table 0x474200
+// 1 = flags&1     colour 0 transparent       2 = flags&0x100  index through table g_tbRemapTable
 //   4 = flags&0x80  only into empty dst (0)    8 = flags&4      checkerboard: every other pixel,
 //  0x10 = flags&0x200 XOR onto dst                              phase from (x+y)&1 (the parity arg)
 // Several slots share one routine where a bit makes no difference.
@@ -14,7 +14,7 @@
 // Scaled: fn(src, srcPitch, sw, sh, fullSrcW, fullSrcH, dst, dstSkip, w, h, fullW, fullH, clipX,
 //   clipY, extra, parity). The x step is fullSrcW/fullW kept as integer + 32-bit fraction
 //   (add frac / adc esi); the y step picks one of two row increments from a 2-entry table
-//   (0x473ec0 for 16-bit, 0x473fe0 for 8-bit sources) with the carry of the y fraction.
+// (g_tbRowStepCarry16 for 16-bit, g_tbRowStepCarry8 for 8-bit sources) with the carry of the y fraction.
 //
 // 16-bit routines halve esi/edi and address [reg*2] so they can step by pixel index. 8->16
 // routines load ebx = remap>>1 and drop the source index into bl, so [ebx*2] is remap[index]:
@@ -83,12 +83,11 @@ extern "C" char D_00443a28[];
 extern "C" char D_00443a46[];
 extern "C" char D_00443a85[];
 extern "C" char D_00443aad[];
-extern "C" char g_tbRowStepCarry16[]; // 0x00473ec0 y row step + one source row (16-bit sources, picked on y-fraction carry)
-extern "C" char g_tbRowStep16[];     // 0x00473ec4 y row step (16-bit sources)
-extern "C" char g_tbRemapTable[];    // 0x00474200 256-byte index remap (draw flag 0x100)
+extern "C" char g_tbRowStepCarry16[]; // y row step + one source row (16-bit sources, picked on y-fraction carry)
+extern "C" char g_tbRowStep16[];     // y row step (16-bit sources)
+extern "C" char g_tbRemapTable[];    // 256-byte index remap (draw flag 0x100)
 
 // scaled 16->16: checkerboard (every other pixel). g_tbScale16[8]
-// FUNCTION: PINBALL 0x004430b0
 extern "C" TB_NAKED void TBScale16Checker()
 {
     __asm {
@@ -177,7 +176,6 @@ L_443173:
 }
 
 // scaled 16->16: colour 0 transparent; checkerboard (every other pixel). g_tbScale16[9]
-// FUNCTION: PINBALL 0x00443199
 extern "C" TB_NAKED void TBScale16KeyedChecker()
 {
     __asm {
@@ -268,7 +266,6 @@ L_443262:
 }
 
 // scaled 16->16: colour 0 transparent; only into dst pixels == 0; checkerboard (every other pixel). g_tbScale16[12,13,28,29]
-// FUNCTION: PINBALL 0x00443288
 extern "C" TB_NAKED void TBScale16KeyedBehindChecker()
 {
     __asm {
@@ -361,7 +358,6 @@ L_44335c:
 }
 
 // scaled 16->16: colour 0 transparent; XOR onto dst. g_tbScale16[16,17]
-// FUNCTION: PINBALL 0x00443382
 extern "C" TB_NAKED void TBScale16KeyedXor()
 {
     __asm {
@@ -444,7 +440,6 @@ L_44342a:
 }
 
 // scaled 16->16: colour 0 transparent; checkerboard (every other pixel); XOR onto dst. g_tbScale16[24,25]
-// FUNCTION: PINBALL 0x00443455
 extern "C" TB_NAKED void TBScale16KeyedCheckerXor()
 {
     __asm {
@@ -535,7 +530,6 @@ L_44351e:
 }
 
 // 8->16 (remap): plain copy. g_tbBlit8to16[0]
-// FUNCTION: PINBALL 0x00443550
 extern "C" TB_NAKED void TBBlit8To16()
 {
     __asm {
@@ -598,7 +592,6 @@ L_4435be:
 }
 
 // 8->16 (remap): mirrored. g_tbBlit8to16M[0]
-// FUNCTION: PINBALL 0x004435d1
 extern "C" TB_NAKED void TBBlit8To16Mirror()
 {
     __asm {
@@ -661,7 +654,6 @@ L_44363f:
 }
 
 // 8->16 (remap): src index 0 transparent. g_tbBlit8to16[1]
-// FUNCTION: PINBALL 0x00443652
 extern "C" TB_NAKED void TBBlit8To16Keyed()
 {
     __asm {
@@ -732,7 +724,6 @@ L_4436c9:
 }
 
 // 8->16 (remap): src index 0 transparent; mirrored. g_tbBlit8to16M[1]
-// FUNCTION: PINBALL 0x004436de
 extern "C" TB_NAKED void TBBlit8To16MirrorKeyed()
 {
     __asm {
@@ -802,8 +793,7 @@ L_443755:
     }
 }
 
-// 8->16 (remap): index via 0x474200 table. g_tbBlit8to16[2]
-// FUNCTION: PINBALL 0x0044376a
+// 8->16 (remap): index via g_tbRemapTable table. g_tbBlit8to16[2]
 extern "C" TB_NAKED void TBBlit8To16Remap()
 {
     __asm {
@@ -846,8 +836,7 @@ L_443783:
     }
 }
 
-// 8->16 (remap): index via 0x474200 table; colour 0 transparent. g_tbBlit8to16[3]
-// FUNCTION: PINBALL 0x004437b4
+// 8->16 (remap): index via g_tbRemapTable table; colour 0 transparent. g_tbBlit8to16[3]
 extern "C" TB_NAKED void TBBlit8To16RemapKeyed()
 {
     __asm {
@@ -897,7 +886,6 @@ L_4437ea:
 }
 
 // 8->16 (remap): colour 0 transparent; only into dst pixels == 0. g_tbBlit8to16[4,5,20,21]
-// FUNCTION: PINBALL 0x00443804
 extern "C" TB_NAKED void TBBlit8To16KeyedBehind()
 {
     __asm {
@@ -945,8 +933,7 @@ L_443836:
     }
 }
 
-// 8->16 (remap): index via 0x474200 table; colour 0 transparent; only into dst pixels == 0. g_tbBlit8to16[6,7,22,23]
-// FUNCTION: PINBALL 0x00443850
+// 8->16 (remap): index via g_tbRemapTable table; colour 0 transparent; only into dst pixels == 0. g_tbBlit8to16[6,7,22,23]
 extern "C" TB_NAKED void TBBlit8To16RemapKeyedBehind()
 {
     __asm {
@@ -998,7 +985,6 @@ L_44388c:
 }
 
 // 8->16 (remap): checkerboard (every other pixel). g_tbBlit8to16[8]
-// FUNCTION: PINBALL 0x004438a6
 extern "C" TB_NAKED void TBBlit8To16Checker()
 {
     __asm {
@@ -1046,7 +1032,6 @@ L_4438d6:
 }
 
 // 8->16 (remap): colour 0 transparent; checkerboard (every other pixel). g_tbBlit8to16[9]
-// FUNCTION: PINBALL 0x004438f7
 extern "C" TB_NAKED void TBBlit8To16KeyedChecker()
 {
     __asm {
@@ -1098,8 +1083,7 @@ L_44392d:
     }
 }
 
-// 8->16 (remap): index via 0x474200 table; checkerboard (every other pixel). g_tbBlit8to16[10]
-// FUNCTION: PINBALL 0x0044394e
+// 8->16 (remap): index via g_tbRemapTable table; checkerboard (every other pixel). g_tbBlit8to16[10]
 extern "C" TB_NAKED void TBBlit8To16RemapChecker()
 {
     __asm {
@@ -1149,8 +1133,7 @@ L_443988:
     }
 }
 
-// 8->16 (remap): index via 0x474200 table; colour 0 transparent; checkerboard (every other pixel). g_tbBlit8to16[11]
-// FUNCTION: PINBALL 0x004439a9
+// 8->16 (remap): index via g_tbRemapTable table; colour 0 transparent; checkerboard (every other pixel). g_tbBlit8to16[11]
 extern "C" TB_NAKED void TBBlit8To16RemapKeyedChecker()
 {
     __asm {
@@ -1206,7 +1189,6 @@ L_4439e9:
 }
 
 // 8->16 (remap): colour 0 transparent; only into dst pixels == 0; checkerboard (every other pixel). g_tbBlit8to16[12,13,28,29]
-// FUNCTION: PINBALL 0x00443a0a
 extern "C" TB_NAKED void TBBlit8To16KeyedBehindChecker()
 {
     __asm {
@@ -1260,8 +1242,7 @@ L_443a46:
     }
 }
 
-// 8->16 (remap): index via 0x474200 table; colour 0 transparent; only into dst pixels == 0; checkerboard (every other pixel). g_tbBlit8to16[14,15,30,31]
-// FUNCTION: PINBALL 0x00443a67
+// 8->16 (remap): index via g_tbRemapTable table; colour 0 transparent; only into dst pixels == 0; checkerboard (every other pixel). g_tbBlit8to16[14,15,30,31]
 extern "C" TB_NAKED void TBBlit8To16RemapKeyedBehindChecker()
 {
     __asm {

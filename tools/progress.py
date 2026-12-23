@@ -6,11 +6,10 @@ Inputs
   config/functions/<mod>.csv  from tools/ghidra.sh (every function: address,size,name,...)
   config/library.txt          optional; "<MODULE> 0xADDR name" lines for statically linked
                               CRT/SDK functions, counted separately (not game code)
-  src/**/*.c|cpp              annotations directly above each decompiled function:
-                                  // FUNCTION: THRILLRIDE 0x00401000
-                                  // STATUS: WIP            (optional, default WIP)
+  config/symbols.csv          function rows (module, address, name, file, status): what is decompiled
+                              where (tools/symbols.py)
   build/verify/**.json        optional; {"MODULE:0xADDR": {"status": "match"|"equiv"|"wip",
-                              "score": 0..1}} from the diff tool, overrides // STATUS
+                              "score": 0..1}} from the diff tool, overrides the symbol file status
 
 Statuses: match (byte-identical), equiv (logic-equivalent, regalloc/ordering diffs),
 wip (C written, not yet matching), todo (untouched).
@@ -25,12 +24,11 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import symbols  # noqa: E402
 FUNCS = ROOT / "config" / "functions"
 OUT = ROOT / "build" / "progress.json"
 HIST = ROOT / "docs" / "history.jsonl"
-ANNOT = re.compile(r"//\s*FUNCTION:\s*(\w+)\s+(0x[0-9a-fA-F]+)")
-STAT = re.compile(r"//\s*STATUS:\s*(\w+)")
-NAME = re.compile(r"^[\w\s\*&:<>,~]*?([A-Za-z_~][\w:~]*)\s*\(")
 STATUSES = ("match", "equiv", "wip", "todo")
 
 
@@ -82,29 +80,15 @@ def load_library():
 
 def scan_sources():
     found = {}
-    for p in sorted((ROOT / "src").rglob("*")):
-        if p.suffix not in (".c", ".cpp", ".h", ".hpp"):
+    for rel, rows in sorted(symbols.by_file("function").items()):
+        p = ROOT / rel
+        if not p.exists():
             continue
-        lines = p.read_text(errors="replace").splitlines()
-        for i, line in enumerate(lines):
-            m = ANNOT.search(line)
-            if not m:
-                continue
-            status, fname = "wip", None
-            for nxt in lines[i + 1:i + 8]:
-                s = STAT.search(nxt)
-                if s:
-                    status = s.group(1).lower()
-                    continue
-                if nxt.strip().startswith("//") or not nxt.strip():
-                    continue
-                n = NAME.match(nxt)
-                fname = n.group(1) if n else None
-                break
-            key = (m.group(1).upper(), int(m.group(2), 16))
-            found[key] = {"file": str(p.relative_to(ROOT)), "line": i + 1,
-                          "status": status if status in STATUSES else "wip", "src_name": fname,
-                          "mtime": p.stat().st_mtime}
+        mt = p.stat().st_mtime
+        for r in sorted(rows, key=lambda r: (r["address"], r["symbol"])):
+            found[(r["module"], r["address"])] = {
+                "file": rel, "status": r["status"] if r["status"] in STATUSES else "wip",
+                "src_name": r["name"] or None, "mtime": mt}
     return found
 
 

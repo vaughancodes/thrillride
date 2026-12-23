@@ -1,4 +1,4 @@
-// Tbl6Main.dll, second half (0x10007000-0x1000dbfc): the timed feature modes of the main table.
+// Tbl6Main.dll, second half: the timed feature modes of the main table.
 // Each mode is a bit in g_ts.flags and follows the same pattern: a Start function (set the flag,
 // load the mode's .tba, LoadSounds(idlist, 1), show the intro message, start the timer), an End
 // function (clear the flag, usually award the mode lamp via Light_Target if the hit count reached
@@ -12,12 +12,9 @@
 #include <math.h>
 #include "tbl6main.h"
 
-// DECOMP: part 2 was built seeing InBox (0x100010c0) declared as returning bool (it tests al),
-// DECOMP: while its definition returns int (mov eax,1).
 typedef bool (*InBoxBool)(Box* b, PBBall* ball);
 
 // Flag-6 feature: when the outer state (zoneRideState) reaches 2, stop its sound/anim and finish.
-// FUNCTION: TBL6MAIN 0x10007060
 void Update_Coaster()
 {
     if (TestFlag(6)) {
@@ -34,7 +31,6 @@ void Update_Coaster()
 
 // Thr2 mode (flag 7) start. During the ramp-2 mode (Is_Ramp2_Multiball) the intro is
 // skipped and the mode runs without a timer.
-// FUNCTION: TBL6MAIN 0x100070c0
 void Start_Thr2()
 {
     g_ts.thr2Hits = 0;
@@ -52,7 +48,6 @@ void Start_Thr2()
         g_scoreBoard->Message3T(2, 0x4e8a, 0x4e8b, 0, 0x4f61, 0, 0, 0);
     }
     // Ride over: hide the timer; otherwise (re)start the 30 s ride timer and show it.
-    // DECOMP: a flag set in each arm and a second if on it (jump-threaded), SetTimerFrame in both arms.
     bool done;
     if (Is_Ramp2_Multiball()) {
         done = true;
@@ -76,7 +71,6 @@ void Start_Thr2()
 
 // Thr2 end: award lamp 0xb if enough hits and the ramp-2 mode did not end in
 // the last 10 s (Is_Ramp2_Cooled).
-// FUNCTION: TBL6MAIN 0x10007230
 void End_Thr2()
 {
     if (TestFlag(7)) {
@@ -96,7 +90,6 @@ void End_Thr2()
 
 // Thr2 target hit. Hitting a different target than last time adds 50000 to the value (cap
 // 400000); the same target again resets it to 50000. Only balls moving with vy <= 0 count.
-// FUNCTION: TBL6MAIN 0x100072d0
 void Hit_Thr2_Targ(PBBall* ball)
 {
     if (TestFlag(7)) {
@@ -136,7 +129,6 @@ void Hit_Thr2_Targ(PBBall* ball)
 }
 
 // Thr2 per-frame: poll the timer, end the mode once zoneRideState == 2.
-// FUNCTION: TBL6MAIN 0x10007510
 void Update_Thr2()
 {
     if (TestFlag(7)) {
@@ -147,13 +139,11 @@ void Update_Thr2()
     }
 }
 
-// FUNCTION: TBL6MAIN 0x10007550
 extern "C" void Collide_Thr2_Targ(PBBall* ball)
 {
     Hit_Thr2_Targ(ball);
 }
 
-// FUNCTION: TBL6MAIN 0x10007560
 extern "C" void Collide_Thr2_Spline1(PBBall* ball)
 {
     if (ball->m_wireEnd == 1) {
@@ -164,7 +154,6 @@ extern "C" void Collide_Thr2_Spline1(PBBall* ball)
     }
 }
 
-// FUNCTION: TBL6MAIN 0x100075c0
 extern "C" void Collide_Thr2_Spline2(PBBall* ball)
 {
     if (ball->m_wireEnd == 1) {
@@ -176,7 +165,6 @@ extern "C" void Collide_Thr2_Spline2(PBBall* ball)
 }
 
 // Thr3 mode (flag 8) start; same shape as Start_Thr2.
-// FUNCTION: TBL6MAIN 0x10007620
 void Start_Thr3()
 {
     SetFlag(8);
@@ -192,7 +180,6 @@ void Start_Thr3()
         g_scoreBoard->Message3T(2, 0x4e8d, 0x4e8e, 0, 0x4f65, 0, 0, 0);
     }
     // Ride over: hide the timer; otherwise (re)start the 30 s ride timer and show it.
-    // DECOMP: a flag set in each arm and a second if on it (jump-threaded), SetTimerFrame in both arms.
     bool done;
     if (Is_Ramp2_Multiball()) {
         done = true;
@@ -215,7 +202,6 @@ void Start_Thr3()
     g_api->SetAmbient(0xfa5);
 }
 
-// FUNCTION: TBL6MAIN 0x10007760
 void End_Thr3()
 {
     if (TestFlag(8)) {
@@ -235,7 +221,6 @@ void End_Thr3()
 
 // Thr3 target: a hit only scores when the kick speed f exceeds 280. The value doubles per
 // scoring hit (cap 51200000) and falls back to 50000 3.5 s after the last spline pass.
-// FUNCTION: TBL6MAIN 0x10007800
 void Hit_Thr3_Targ(PBBall* ball)
 {
     if (TestFlag(8)) {
@@ -264,7 +249,6 @@ void Hit_Thr3_Targ(PBBall* ball)
 }
 
 // Thr3 spline pass (backwards): speech once, camera, restart the 3.5 s value-reset timer.
-// FUNCTION: TBL6MAIN 0x10007980
 void Pass_Thr3_Spline()
 {
     if (g_ts.thr3Spoken == 0 && !Is_Ramp2_Multiball())
@@ -277,27 +261,23 @@ void Pass_Thr3_Spline()
     g_ts.thr3ResetTimer = g_api->CreateTimer(3.5f, Timer_Thr3_Value);
 }
 
-// FUNCTION: TBL6MAIN 0x10007a10
 void Timer_Thr3_Value()
 {
     g_ts.thr3ResetTimer = 0;
     g_ts.thr3Value = 50000;
 }
 
-// FUNCTION: TBL6MAIN 0x10007a30
 void Update_Thr3()
 {
     if (TestFlag(8) && Is_Zone_Ride_Done())
         End_Thr3();
 }
 
-// FUNCTION: TBL6MAIN 0x10007a50
 extern "C" void Collide_Thr3_Targ(PBBall* ball)
 {
     Hit_Thr3_Targ(ball);
 }
 
-// FUNCTION: TBL6MAIN 0x10007a60
 extern "C" void Collide_Thr3_Spline(PBBall* ball)
 {
     if (ball->m_wireEnd == -1)
@@ -305,7 +285,6 @@ extern "C" void Collide_Thr3_Spline(PBBall* ball)
 }
 
 // Thr4 mode (flag 9) start: three spline cameras.
-// FUNCTION: TBL6MAIN 0x10007a80
 void Start_Thr4()
 {
     g_ts.thr4Hits = 0;
@@ -324,7 +303,6 @@ void Start_Thr4()
         g_scoreBoard->Message3T(2, 0x4e90, 0x4e91, 0, 0x4f67, 0, 0, 0);
     }
     // Ride over: hide the timer; otherwise (re)start the 30 s ride timer and show it.
-    // DECOMP: a flag set in each arm and a second if on it (jump-threaded), SetTimerFrame in both arms.
     bool done;
     if (Is_Ramp2_Multiball()) {
         done = true;
@@ -346,7 +324,6 @@ void Start_Thr4()
     g_api->SetAmbient(0xfa5);
 }
 
-// FUNCTION: TBL6MAIN 0x10007c10
 void End_Thr4()
 {
     if (TestFlag(9)) {
@@ -364,7 +341,6 @@ void End_Thr4()
     }
 }
 
-// FUNCTION: TBL6MAIN 0x10007cb0
 void Update_Thr4()
 {
     if (TestFlag(9) && Is_Zone_Ride_Done())
@@ -373,7 +349,6 @@ void Update_Thr4()
 
 // Thr4 target idx: hitting the same target twice in a row doubles the multiplier (cap 256),
 // any other target resets it to 1. Score = g_thr4Score[idx] * multiplier, capped at 400000.
-// FUNCTION: TBL6MAIN 0x10007cd0
 void Hit_Thr4_Targ(int idx, PBBall* ball)
 {
     // The target's flag entry is bound at entry, before the mode test: that is what loads idx
@@ -404,34 +379,29 @@ void Hit_Thr4_Targ(int idx, PBBall* ball)
     }
 }
 
-// FUNCTION: TBL6MAIN 0x10007e30
 extern "C" void Collide_Thr4_Targ(PBBall* ball)
 {
     Hit_Thr4_Targ(ball->m_hitObj, ball);
 }
 
-// FUNCTION: TBL6MAIN 0x10007e50
 extern "C" void Collide_Thr4_Spline1_Start(PBBall* ball)
 {
     if (ball->m_wireEnd == 1)
         g_api->PutOnWire(ball, 0x50, 275.0f, 3.0f);
 }
 
-// FUNCTION: TBL6MAIN 0x10007e80
 extern "C" void Collide_Thr4_Spline2_Start(PBBall* ball)
 {
     if (ball->m_wireEnd == 1)
         g_api->PutOnWire(ball, 0x52, 325.0f, 3.0f);
 }
 
-// FUNCTION: TBL6MAIN 0x10007eb0
 extern "C" void Collide_Thr4_Spline3_Start(PBBall* ball)
 {
     if (ball->m_wireEnd == 1)
         g_api->PutOnWire(ball, 0x54, 200.0f, 3.0f);
 }
 
-// FUNCTION: TBL6MAIN 0x10007ee0
 extern "C" void Collide_Thr4_Spline1_End(PBBall* ball)
 {
     if (ball->m_wireEnd == 1) {
@@ -446,7 +416,6 @@ extern "C" void Collide_Thr4_Spline1_End(PBBall* ball)
 // Kick the ball off a spline end at a random heading of a + Rand(b) + b/2 degrees.
 // c..d is a speed range, but the speed is computed and then not used: SetVelocity gets the
 // unit direction.
-// FUNCTION: TBL6MAIN 0x10007fb0
 void Kick_Ball(PBBall* ball, int a, int b, int c, int d)
 {
     int deg = a + g_api->Rand(b) + b / 2;
@@ -461,14 +430,12 @@ void Kick_Ball(PBBall* ball, int a, int b, int c, int d)
     g_api->SetVelocity(ball, dir.x, dir.y, dir.z);
 }
 
-// FUNCTION: TBL6MAIN 0x10008040
 extern "C" void Collide_Thr4_Spline2_End(PBBall* ball)
 {
     if (ball->m_wireEnd == 1)
         g_api->StartSparkle(0x78, 0xaa, 5000, 0x32);
 }
 
-// FUNCTION: TBL6MAIN 0x10008070
 extern "C" void Collide_Thr4_Spline3_End(PBBall* ball)
 {
     if (ball->m_wireEnd == 1) {
@@ -478,7 +445,6 @@ extern "C" void Collide_Thr4_Spline3_End(PBBall* ball)
 }
 
 // Thr5 mode (flag 10) start: also starts the TZ2Amb.tba ambience.
-// FUNCTION: TBL6MAIN 0x100080b0
 void Start_Thr5()
 {
     g_ts.thr5Hits = 0;
@@ -496,7 +462,6 @@ void Start_Thr5()
         g_scoreBoard->Message3T(2, 0x4e94, 0x4e95, 0, 0x4f68, 0, 0, 0);
     }
     // Ride over: hide the timer; otherwise (re)start the 30 s ride timer and show it.
-    // DECOMP: a flag set in each arm and a second if on it (jump-threaded), SetTimerFrame in both arms.
     bool done;
     if (Is_Ramp2_Multiball()) {
         done = true;
@@ -518,14 +483,12 @@ void Start_Thr5()
     g_api->SetAmbient(0xfa5);
 }
 
-// FUNCTION: TBL6MAIN 0x10008200
 void Timer_Thr5_Value()
 {
     g_ts.thr5ResetTimer = 0;
     g_ts.thr5Value = 50000;
 }
 
-// FUNCTION: TBL6MAIN 0x10008220
 void End_Thr5()
 {
     if (TestFlag(10)) {
@@ -546,7 +509,6 @@ void End_Thr5()
 }
 
 // Thr5 ambience on/off (TZ2Amb.tba in thr5Ambience, playing handle in thr5AmbiencePlay).
-// FUNCTION: TBL6MAIN 0x100082e0
 void Play_Thr5_Ambience(bool on)
 {
     if (g_ts.thr5AmbiencePlay != 0)
@@ -564,7 +526,6 @@ void Play_Thr5_Ambience(bool on)
 }
 
 // Thr5 target hit: value doubles per hit (cap 51200000), reset 3.5 s after the spline end.
-// FUNCTION: TBL6MAIN 0x10008390
 void Hit_Thr5_Targ(PBBall* ball)
 {
     if (TestFlag(10)) {
@@ -586,27 +547,23 @@ void Hit_Thr5_Targ(PBBall* ball)
     }
 }
 
-// FUNCTION: TBL6MAIN 0x10008480
 void Update_Thr5()
 {
     if (TestFlag(10) && Is_Zone_Ride_Done())
         End_Thr5();
 }
 
-// FUNCTION: TBL6MAIN 0x100084a0
 extern "C" void Collide_Thr5_Targ(PBBall* ball)
 {
     Hit_Thr5_Targ(ball);
 }
 
-// FUNCTION: TBL6MAIN 0x100084b0
 extern "C" void Collide_Thr5_Spline_Start(PBBall* ball)
 {
     if (ball->m_wireEnd == 1)
         g_api->PutOnWire(ball, 0x57, 250.0f, 7.0f);
 }
 
-// FUNCTION: TBL6MAIN 0x100084e0
 extern "C" void Collide_Thr5_Spline_End(PBBall* ball)
 {
     if (ball->m_wireEnd == 1) {
@@ -635,7 +592,6 @@ extern "C" void Collide_Thr5_Spline_End(PBBall* ball)
 
 // Ramp 2 / ramp 3 ambience: load Ramp2a..c.tba and Ramp3a..c.tba for the current ramp
 // level (0..2) and hand over from the old one (ReplaceAnim). force = unload both (mode reset).
-// FUNCTION: TBL6MAIN 0x10008600
 void Load_Ramp_Sounds(bool force)
 {
     int old3 = g_ts.ramp3Sound;
@@ -675,7 +631,6 @@ void Load_Ramp_Sounds(bool force)
 }
 
 // Jackpot build-up: ids 0xc..0x11 add 10000 to jackpotValue while flags bit 16 or 17 is set.
-// FUNCTION: TBL6MAIN 0x10008760
 void Build_Jackpot(int id)
 {
     switch (id) {
@@ -700,7 +655,6 @@ void Build_Jackpot(int id)
 
 // Sound callback of the ramp-2 sound (type 0 = finished). Type 3 with the ball at
 // m_state == 2 / m_wire == 0x28 counts a ramp-2 shot.
-// FUNCTION: TBL6MAIN 0x100087d0
 bool Sound_Ramp2(int type, TblHit* hit, PBBall* ball)
 {
     if (type == 2 || type == 1) {
@@ -724,7 +678,6 @@ bool Sound_Ramp2(int type, TblHit* hit, PBBall* ball)
 }
 
 // Ramp-2 mode (flag 16) start, after three ramp-2 levels.
-// FUNCTION: TBL6MAIN 0x100088a0
 void Start_Ramp2_Multiball()
 {
     g_api->SetAmbient(0);
@@ -748,7 +701,6 @@ void Start_Ramp2_Multiball()
 }
 
 // Shared ramp-mode message, sound and ballSaveTimer (options[0x40 / 4] + 5 seconds).
-// FUNCTION: TBL6MAIN 0x100089a0
 void Start_Multiball_Save()
 {
     g_scoreBoard->Message4(5, 0x4eb0, 2, 0x2000);
@@ -757,7 +709,6 @@ void Start_Multiball_Save()
 }
 
 // Ramp-2 mode end: reaching the goal sets ramp2Done; ramp2EndTime records the end time.
-// FUNCTION: TBL6MAIN 0x10008a00
 void End_Ramp2_Multiball()
 {
     if (TestFlag(16)) {
@@ -781,7 +732,6 @@ void End_Ramp2_Multiball()
 }
 
 // Both ramp modes completed: light letter 5.
-// FUNCTION: TBL6MAIN 0x10008ac0
 void Check_Multiballs_Done()
 {
     if (g_ts.ramp2Done && g_ts.ramp3Done) {
@@ -793,7 +743,6 @@ void Check_Multiballs_Done()
 
 // Ramp-2 per-frame: random ramp sound (1 in g_ramp2SoundChance[level]) and the mode start check;
 // during the mode, blink its lamps.
-// FUNCTION: TBL6MAIN 0x10008af0
 void Update_Ramp2()
 {
     if (!TestFlag(16)) {
@@ -820,7 +769,6 @@ void Update_Ramp2()
 }
 
 // true when no other mode is running (same list as Is_Mode_Running minus flag 12 and zoneRideState).
-// FUNCTION: TBL6MAIN 0x10008c80
 bool Can_Start_Multiball()
 {
     if (g_ts.modeStarting)
@@ -864,7 +812,6 @@ bool Can_Start_Multiball()
 }
 
 // A ramp-2 shot: raise the ramp-2 level and update the ambience.
-// FUNCTION: TBL6MAIN 0x10008d70
 void Advance_Ramp2()
 {
     if (!TestFlag(5)) {
@@ -877,7 +824,6 @@ void Advance_Ramp2()
 }
 
 // Ramp-2 mode jackpot: id -1 (a Thr mode hit) x2, 0x26 x1, 0x2f x3 times jackpotValue.
-// FUNCTION: TBL6MAIN 0x10008dd0
 void Ramp2_Jackpot(int id)
 {
     if (TestFlag(16)) {
@@ -911,7 +857,6 @@ void Ramp2_Jackpot(int id)
 }
 
 // Sound callback of the ramp-3 sound; type 3 with m_wire == 0x2b counts a ramp-3 shot.
-// FUNCTION: TBL6MAIN 0x10008eb0
 bool Sound_Ramp3(int type, TblHit* hit, PBBall* ball)
 {
     if (type == 3) {
@@ -929,7 +874,6 @@ bool Sound_Ramp3(int type, TblHit* hit, PBBall* ball)
 }
 
 // Ramp-3 mode (flag 17) start: ball lock with Ramp4M.tba.
-// FUNCTION: TBL6MAIN 0x10008f00
 void Start_Ramp3_Multiball()
 {
     g_api->SetAmbient(0);
@@ -954,7 +898,6 @@ void Start_Ramp3_Multiball()
 }
 
 // Ramp-3 mode end: reaching the goal sets ramp3Done.
-// FUNCTION: TBL6MAIN 0x10009000
 void End_Ramp3_Multiball()
 {
     if (TestFlag(17)) {
@@ -979,7 +922,6 @@ void End_Ramp3_Multiball()
 }
 
 // Ramp-3 per-frame; same shape as Update_Ramp2.
-// FUNCTION: TBL6MAIN 0x100090d0
 void Update_Ramp3()
 {
     if (!TestFlag(17)) {
@@ -1006,7 +948,6 @@ void Update_Ramp3()
 }
 
 // A ramp-3 shot: raise the ramp-3 level.
-// FUNCTION: TBL6MAIN 0x10009260
 void Advance_Ramp3()
 {
     if (!TestFlag(5)) {
@@ -1019,7 +960,6 @@ void Advance_Ramp3()
 }
 
 // Count locked balls (4 lock slots in lockTimer/lockBall). *firstFree = first empty slot or -1.
-// FUNCTION: TBL6MAIN 0x100092c0
 int Count_Locks(int* firstFree)
 {
     int n = 0;
@@ -1038,7 +978,6 @@ int Count_Locks(int* firstFree)
 }
 
 // Ramp-3 jackpot: jackpotValue x1/x2/x3 by the number of locked balls.
-// FUNCTION: TBL6MAIN 0x10009310
 void Ramp3_Jackpot()
 {
     if (TestFlag(17)) {
@@ -1077,7 +1016,6 @@ void Ramp3_Jackpot()
 
 // Lock a ball: park it off-table at (12000, 10000, 380) for 15 s. Three locked balls
 // pay a x4 jackpot and release them all.
-// FUNCTION: TBL6MAIN 0x100093f0
 void Lock_Ball(PBBall* ball)
 {
     if (TestFlag(17)) {
@@ -1113,7 +1051,6 @@ void Lock_Ball(PBBall* ball)
 }
 
 // Timer callback: release the ball in lock slot `slot` back onto the table.
-// FUNCTION: TBL6MAIN 0x10009600
 void Timer_Release_Lock(int slot)
 {
     int t = g_ts.lockTimer[slot];
@@ -1128,7 +1065,6 @@ void Timer_Release_Lock(int slot)
 }
 
 // Speed-meter mode (flag 12) start: 10 shots (speedShots) to fill the meter (speedMeter).
-// FUNCTION: TBL6MAIN 0x10009680
 void Start_Speed_Meter()
 {
     g_ts.speedMeterHits = 0;
@@ -1151,7 +1087,6 @@ void Start_Speed_Meter()
 }
 
 // Speed-meter end. The next start waits for speedCountdown <= 0; it is reset to 50 + 5 per lamp hunt played.
-// FUNCTION: TBL6MAIN 0x10009770
 void End_Speed_Meter()
 {
     if (TestFlag(12)) {
@@ -1177,7 +1112,6 @@ void End_Speed_Meter()
 }
 
 // Same check as Can_Start_Multiball (no other mode running).
-// FUNCTION: TBL6MAIN 0x10009860
 bool Can_Start_Speed_Meter()
 {
     if (g_ts.modeStarting)
@@ -1221,7 +1155,6 @@ bool Can_Start_Speed_Meter()
 }
 
 // Speed-meter per-frame: the meter drains by 0.1 per frame when no shot was made for 15 s.
-// FUNCTION: TBL6MAIN 0x10009950
 void Update_Speed_Meter()
 {
     if (!TestFlag(12)) {
@@ -1244,7 +1177,6 @@ void Update_Speed_Meter()
 }
 
 // Ten meter fills: end the mode and arm the lamp hunt (flags2 bit 13).
-// FUNCTION: TBL6MAIN 0x10009a30
 void Complete_Speed_Meter()
 {
     g_ts.meterFills = 0;
@@ -1260,7 +1192,6 @@ void Complete_Speed_Meter()
 }
 
 // One meter fill: advance the fill count (lamps 0x27..0x30).
-// FUNCTION: TBL6MAIN 0x10009ab0
 void Add_Meter_Fill(bool show)
 {
     g_ts.totalMeterFills++;
@@ -1286,7 +1217,6 @@ void Add_Meter_Fill(bool show)
     }
 }
 
-// FUNCTION: TBL6MAIN 0x10009b90
 void Update_Fill_Lamps()
 {
     int last = g_ts.meterFills + 0x26;
@@ -1300,7 +1230,6 @@ void Update_Fill_Lamps()
 
 // Speed-meter shot: add 0.2 * speed * scale (clamped 25..90) to the meter; over 100
 // pays 100000 and counts a fill. Each call uses one of the 10 shots.
-// FUNCTION: TBL6MAIN 0x10009bd0
 void Add_Speed(Vec3 v, float scale)
 {
     if (TestFlag(12)) {
@@ -1318,7 +1247,6 @@ void Add_Speed(Vec3 v, float scale)
     }
 }
 
-// FUNCTION: TBL6MAIN 0x10009cc0
 void Start_Meter_Drain()
 {
     if (g_ts.meterDrainTimer != 0)
@@ -1326,13 +1254,11 @@ void Start_Meter_Drain()
     g_ts.meterDrainTimer = g_api->CreateTimer(15.0f, Timer_Meter_Drain);
 }
 
-// FUNCTION: TBL6MAIN 0x10009d00
 void Timer_Meter_Drain()
 {
     g_ts.meterDrainTimer = 0;
 }
 
-// FUNCTION: TBL6MAIN 0x10009d10
 void Show_Hide_Seek()
 {
     g_scoreBoard->StopMode();
@@ -1343,7 +1269,6 @@ void Show_Hide_Seek()
 }
 
 // Blink period for the hide-and-seek lamp: 50 per second left, clamped to 50..250.
-// FUNCTION: TBL6MAIN 0x10009d70
 int Blink_Hide_Seek()
 {
     int t = 0;
@@ -1357,7 +1282,6 @@ int Blink_Hide_Seek()
     return t;
 }
 
-// FUNCTION: TBL6MAIN 0x10009db0
 bool Sound_Hide_Seek_Intro(int type, TblHit* hit, PBBall* ball)
 {
     if (type == 0)
@@ -1365,7 +1289,6 @@ bool Sound_Hide_Seek_Intro(int type, TblHit* hit, PBBall* ball)
     return true;
 }
 
-// FUNCTION: TBL6MAIN 0x10009dd0
 bool Sound_Hide_Spot(int type, TblHit* hit, PBBall* ball)
 {
     if (type == 0)
@@ -1374,7 +1297,6 @@ bool Sound_Hide_Spot(int type, TblHit* hit, PBBall* ball)
 }
 
 // Hide and seek (flag 14) start, with HideSeek.tba.
-// FUNCTION: TBL6MAIN 0x10009df0
 void Start_Hide_Seek()
 {
     g_ts.hideSeekHits = 0;
@@ -1393,7 +1315,6 @@ void Start_Hide_Seek()
     g_api->SetAmbient(0xfa9);
 }
 
-// FUNCTION: TBL6MAIN 0x10009ec0
 void Timer_Hide_Find()
 {
     g_ts.hideFindTimer = 0;
@@ -1403,14 +1324,12 @@ void Timer_Hide_Find()
     g_api->SetLampBank(0x39, 0);
 }
 
-// FUNCTION: TBL6MAIN 0x10009f00
 void Timer_Hide_Spot()
 {
     g_ts.hideSpot = 0;
     g_ts.hideSpotTimer = 0;
 }
 
-// FUNCTION: TBL6MAIN 0x10009f10
 void End_Hide_Seek()
 {
     if (TestFlag(14)) {
@@ -1433,7 +1352,6 @@ void End_Hide_Seek()
 
 // Hide and seek per-frame: 1 in 50 frames pick a hiding spot (1..6, or 7 when the
 // player byte 0x59 is set). The spot stays for 18 s; a ball inside its box finds it.
-// FUNCTION: TBL6MAIN 0x10009fe0
 void Update_Hide_Seek()
 {
     if (!TestFlag(14)) {
@@ -1476,7 +1394,6 @@ void Update_Hide_Seek()
 }
 
 // Spot found: 15 s to hit the target (Hit_Hide_Seek_Trap) for the current value.
-// FUNCTION: TBL6MAIN 0x1000a200
 void Find_Hide_Spot(PBBall* ball)
 {
     if (g_ts.hideFindTimer == 0) {
@@ -1501,7 +1418,6 @@ void Find_Hide_Spot(PBBall* ball)
 
 // Hide-and-seek target: pays hideValue (then +100000, cap 1000000) while the find timer runs,
 // else 10 points.
-// FUNCTION: TBL6MAIN 0x1000a350
 void Hit_Hide_Seek_Trap(PBBall* ball)
 {
     if (g_ts.hideFindTimer != 0) {
@@ -1527,7 +1443,6 @@ void Hit_Hide_Seek_Trap(PBBall* ball)
 }
 
 // true when a mode may start: a ball is in play and no mode is running.
-// FUNCTION: TBL6MAIN 0x1000a4b0
 bool Can_Award_Mode()
 {
     if (g_api->NumBalls() < 1)
@@ -1536,7 +1451,6 @@ bool Can_Award_Mode()
 }
 
 // Lamp-hunt timer expired (state 3).
-// FUNCTION: TBL6MAIN 0x1000a4d0
 void Timer_Lamp_Hunt()
 {
     if (g_ts.lampHuntState == 0)
@@ -1544,14 +1458,12 @@ void Timer_Lamp_Hunt()
     g_ts.lampHuntTimer = 0;
 }
 
-// FUNCTION: TBL6MAIN 0x1000a4f0
 void Timer_Lamp_Hunt_Effects()
 {
     g_ts.lampHuntState = 2;
 }
 
 // Lamp-hunt blink period: 20 per second left, clamped to 50..500.
-// FUNCTION: TBL6MAIN 0x1000a500
 int Blink_Lamp_Hunt()
 {
     int t = 0;
@@ -1565,7 +1477,6 @@ int Blink_Lamp_Hunt()
     return t;
 }
 
-// FUNCTION: TBL6MAIN 0x1000a540
 void Hold_Balls()
 {
     g_api->SetBallTimer(0, 300.0f);
@@ -1573,7 +1484,6 @@ void Hold_Balls()
 }
 
 // Park every active ball at (i - 6840, 20400, 380), stopped. Used around sub-table switches.
-// FUNCTION: TBL6MAIN 0x1000a560
 void Park_Balls()
 {
     for (int i = 0; i < 16; i++) {
@@ -1588,7 +1498,6 @@ void Park_Balls()
 }
 
 // Lamp hunt (flag 13) start: switch to sub-table "B", 30 s to hit each lamp in g_lampHuntLamps.
-// FUNCTION: TBL6MAIN 0x1000a5e0
 void Start_Lamp_Hunt()
 {
     g_ts.lampHuntHits = 0;
@@ -1615,7 +1524,6 @@ void Start_Lamp_Hunt()
 }
 
 // Lamp hunt end: light letter 4 and go back to the default table variant (g_emptyStr, "").
-// FUNCTION: TBL6MAIN 0x1000a740
 void End_Lamp_Hunt()
 {
     if (TestFlag(13)) {
@@ -1641,7 +1549,6 @@ void End_Lamp_Hunt()
 
 // Lamp hunt per-frame. lampHuntState: 0 hunting, 1 all lit (random effects, Play_Random_Effect),
 // 2 effects done, 3 time out. Also arms the mode at random (1 in 500) when autoLampHunt is set.
-// FUNCTION: TBL6MAIN 0x1000a820
 void Update_Lamp_Hunt()
 {
     if (!TestFlag(13)) {
@@ -1688,7 +1595,6 @@ void Update_Lamp_Hunt()
 
 // Random effect: entry n + 3 (n = 0..11) of handle 4 at a random x/y offset, plus one of the
 // sounds 0xd50..0xd54.
-// FUNCTION: TBL6MAIN 0x1000a9f0
 void Play_Random_Effect()
 {
     int n = g_api->Rand(12);
@@ -1836,7 +1742,6 @@ void Play_Random_Effect()
 
 // Lamp hunt: id was hit. New lamp: 250000, timer back to 30 s; repeat lamp: 100000 and
 // +10 s (cap 30). All lamps lit pays 1000000 and moves to state 1.
-// FUNCTION: TBL6MAIN 0x1000aec0
 void Hit_Lamp(int id)
 {
     Hit_Lights_Out_Lamp(id);
@@ -1907,12 +1812,7 @@ void Hit_Lamp(int id)
 }
 
 // LightsOut light positions: x, y and the hit radius in z (1.75 * 768 world units).
-// DECOMP: static initializer of g_lightPos (0x10017248): $E2 (0x1000b220) jumps to $E1.
-// FUNCTION: TBL6MAIN 0x1000b220
-// SYMBOL: _$E2
-// FUNCTION: TBL6MAIN 0x1000b230
-// SYMBOL: _$E1
-extern const float g_lightRadius; // 0x100158f4 = 1.75f (DECOMP: extern so the multiply is not folded)
+extern const float g_lightRadius; // = 1.75f
 Vec3 g_lightPos[10] = {
     {-16512.0f, 16742.400390625f, g_lightRadius * 768.0f},
     {-14415.3603515625f, 15552.0f, g_lightRadius * 768.0f},
@@ -1927,7 +1827,6 @@ Vec3 g_lightPos[10] = {
 };
 
 // LightsOut status message: number of lights still on.
-// FUNCTION: TBL6MAIN 0x1000b330
 void Show_Lights_Out()
 {
     int n = 0;
@@ -1938,10 +1837,9 @@ void Show_Lights_Out()
     g_scoreBoard->Message3T(2, 0x4ed8, 0x4ed9, 0, 0x4f86 + n, 0, 0, 0);
 }
 
-extern const int g_lightsOutSounds[]; // 0x1001587c id list {0xcf2,0xd02,0xd50,0xd51,..}
+extern const int g_lightsOutSounds[]; // id list {0xcf2,0xd02,0xd50,0xd51..}
 
 // LightsOut (flag 15) start: sub-table "B", LOUTF%02d.flx overlay, 10 lights on.
-// FUNCTION: TBL6MAIN 0x1000b370
 void Start_Lights_Out()
 {
     SetFlag(15);
@@ -1972,7 +1870,6 @@ void Start_Lights_Out()
     g_api->SetAmbient(4004);
 }
 
-// FUNCTION: TBL6MAIN 0x1000b4d0
 void End_Lights_Out()
 {
     if (TestFlag(15)) {
@@ -1997,10 +1894,9 @@ void End_Lights_Out()
     }
 }
 
-extern const int g_lightOutFrame[]; // 0x100158cc flx frame by light (-1 = none)
+extern const int g_lightOutFrame[]; // flx frame by light (-1 = none)
 
 // Light idx put out by a ball: 100000, starts its fade (lightFade 1..6, then -1).
-// FUNCTION: TBL6MAIN 0x1000b5c0
 void Put_Out_Light(int idx)
 {
     if (TestFlag(15) && g_ts.lightFade[idx] == 0) {
@@ -2023,12 +1919,11 @@ void Put_Out_Light(int idx)
     }
 }
 
-extern const int g_lightFrame[]; // 0x100158a4 flx frame per light
+extern const int g_lightFrame[]; // flx frame per light
 
 // LightsOut per-frame. Armed when all six letters are lit. lightsOutState: 1 put lights out
 // (ball within radius z of a light), 2 all out, 3 lamp collection as in the lamp hunt;
 // ends when one ball or fewer is left.
-// FUNCTION: TBL6MAIN 0x1000b6c0
 void Update_Lights_Out()
 {
     if (!TestFlag(15)) {
@@ -2118,7 +2013,6 @@ void Update_Lights_Out()
     }
 }
 
-// FUNCTION: TBL6MAIN 0x1000ba70
 bool Lights_Out_Holds_Zone()
 {
     if (!TestFlag(15))
@@ -2134,7 +2028,6 @@ extern "C" void Collide_Kissing_Tower(PBBall* ball);
 
 
 // LightsOut state 3: lamp id hit; all lamps pays trapAwardCount * 100000 and restarts the set.
-// FUNCTION: TBL6MAIN 0x1000baa0
 void Hit_Lights_Out_Lamp(int id)
 {
     if (TestFlag(15) && g_ts.lightsOutState == 3) {
@@ -2184,14 +2077,12 @@ void Hit_Lights_Out_Lamp(int id)
     }
 }
 
-// FUNCTION: TBL6MAIN 0x1000bd00
 extern "C" void Collide_Kissing_Tower(PBBall* ball)
 {
     Hit_Kissing_Tower();
 }
 
 // Kiss tower: (re)start the 10 s no-hit timer that lowers the tower one level.
-// FUNCTION: TBL6MAIN 0x1000bd10
 void Start_Kiss_Timer()
 {
     if (g_ts.kissTowerTimer != 0)
@@ -2201,7 +2092,6 @@ void Start_Kiss_Timer()
         g_ts.kissTowerTimer = g_api->CreateTimer(10.0f, Timer_Kissing_Tower);
 }
 
-// FUNCTION: TBL6MAIN 0x1000bd70
 void Timer_Kissing_Tower()
 {
     g_ts.kissTowerTimer = 0;
@@ -2218,14 +2108,13 @@ void Timer_Kissing_Tower()
     Start_Kiss_Timer();
 }
 
-extern const int g_kissSounds[];  // 0x10015958 id list
-extern const int g_kissObjects[];  // 0x10015964 >0-terminated id list
-extern int g_kissIntroSpeech[];        // 0x100172c0 kiss tower intro sounds [3]
-extern const int g_kissGoal[];  // 0x100159c4 kisses needed, by difficulty
+extern const int g_kissSounds[];  // id list
+extern const int g_kissObjects[];  // >0-terminated id list
+extern int g_kissIntroSpeech[];        // kiss tower intro sounds [3]
+extern const int g_kissGoal[];  // kisses needed, by difficulty
 
 // Kiss tower (flag 1) start. kissTowerState is the animation state: 1 intro, 2 outro (ends the
 // mode), 3 idle at level kissTowerLevel, 4 rising, 5 falling. kissTowerTarget is the target level (-1..6).
-// FUNCTION: TBL6MAIN 0x1000bdf0
 void Start_Kissing_Tower()
 {
     SetFlag(1);
@@ -2253,7 +2142,6 @@ void Start_Kissing_Tower()
     g_api->SetAmbient(4002);
 }
 
-// FUNCTION: TBL6MAIN 0x1000bf20
 void End_Kissing_Tower()
 {
     if (TestFlag(1)) {
@@ -2275,7 +2163,6 @@ void End_Kissing_Tower()
 }
 
 // Kiss tower drop: send the tower all the way down.
-// FUNCTION: TBL6MAIN 0x1000bff0
 void Drop_Kissing_Tower()
 {
     if (TestFlag(1) && g_ts.kissTowerState != 2) {
@@ -2288,7 +2175,6 @@ void Drop_Kissing_Tower()
 }
 
 // Kiss tower hit: raise the target level (max 6), score (25 + 5 * level) * 1000.
-// FUNCTION: TBL6MAIN 0x1000c050
 void Hit_Kissing_Tower()
 {
     if (!TestFlag(1) || g_ts.kissTowerTop || g_ts.kissTowerTarget < 0)
@@ -2325,17 +2211,16 @@ void Hit_Kissing_Tower()
         g_scoreBoard->Message(4, 0x4ea6, 0, 0x4e3e, score, 0, 0, 2, 0, 0, 0x48);
 }
 
-extern const int g_carFirstId[]; // 0x10015a88 first collision id of each bumper car [4] (5 ids each)
+extern const int g_carFirstId[]; // first collision id of each bumper car [4] (5 ids each)
 
 // Animation frame range: frames start .. start + count - 1.
 
 struct Span { int start, count; };
-extern Span g_kissIdleSpans[];  // 0x100158f8 kiss tower idle frame spans, by level
-extern Span g_kissSpans[];  // 0x10015928 kiss tower frame spans
+extern Span g_kissIdleSpans[];  // kiss tower idle frame spans, by level
+extern Span g_kissSpans[];  // kiss tower frame spans
 
 // Kiss tower per-frame: step the tower animation (one frame every 3..6 updates) and draw
 // frame kissTowerFrame through SetDigit on the KissTower.tba object.
-// FUNCTION: TBL6MAIN 0x1000c1a0
 void Update_Kissing_Tower()
 {
     if (!TestFlag(1)) {
@@ -2435,7 +2320,6 @@ void Update_Kissing_Tower()
 }
 
 // Bumper car hit: each of the 4 cars owns 5 consecutive collision ids.
-// FUNCTION: TBL6MAIN 0x1000c590
 extern "C" void Collide_Kickbcar(PBBall* ball)
 {
     for (int i = 0; i < 4; i++) {
@@ -2447,19 +2331,17 @@ extern "C" void Collide_Kickbcar(PBBall* ball)
 }
 
 // Bumper cars over (time up, or all cars done): state 1 -> 2.
-// FUNCTION: TBL6MAIN 0x1000c5d0
 void Stop_Bumper_Cars()
 {
     if (g_ts.bumperCarsState == 1)
         g_ts.bumperCarsState = 2;
 }
 
-extern const int g_bumperCarSounds[]; // 0x10015a98 id list
-extern const int g_bumperCarObjects[]; // 0x100159d8 >0-terminated id list
+extern const int g_bumperCarSounds[]; // id list
+extern const int g_bumperCarObjects[]; // >0-terminated id list
 
 // Bumper cars (flag 2) start, 45.9 s timer. Per car: carState state, carSeq anim index,
 // carFrame frame, carDelay frame-delay counter, carColor colour / hit level 0..5.
-// FUNCTION: TBL6MAIN 0x1000c5f0
 void Start_Bumper_Cars()
 {
     SetFlag(2);
@@ -2508,7 +2390,6 @@ void Start_Bumper_Cars()
     g_api->SetAmbient(4012);
 }
 
-// FUNCTION: TBL6MAIN 0x1000c7d0
 void Timer_Bumper_Cars()
 {
     g_ts.bumperCarsTimer = 0;
@@ -2517,9 +2398,8 @@ void Timer_Bumper_Cars()
     Stop_Bumper_Cars();
 }
 
-extern const int g_bumperCarGoal[]; // 0x10015abc bumper cars needed, by difficulty
+extern const int g_bumperCarGoal[]; // bumper cars needed, by difficulty
 
-// FUNCTION: TBL6MAIN 0x1000c810
 void End_Bumper_Cars()
 {
     if (TestFlag(2)) {
@@ -2541,11 +2421,10 @@ void End_Bumper_Cars()
     }
 }
 
-extern const int g_carColors[4][5]; // 0x10015a38 bumper car colours
+extern const int g_carColors[4][5]; // bumper car colours
 
 // Bumper cars per-frame. Car states: 0/1 intro animation, 7..11 waiting, 12..16 hit animation
 // (back to 7..11), 2..6 exit animation once bumperCarsState == 2, 17 gone. All cars at 11 = success (bumperCarsCleared).
-// FUNCTION: TBL6MAIN 0x1000c8f0
 void Update_Bumper_Cars()
 {
     int i;
@@ -2655,9 +2534,6 @@ void Update_Bumper_Cars()
 }
 
 // Bumper car `car` hit while waiting: 10000..50000 by state, starts its hit animation.
-// DECOMP: the original's switch default (state changed under GetTime) goes straight to the exit
-// with no -1 ever stored: an `if (st < 0) return;` the compiler threads into the dispatch.
-// FUNCTION: TBL6MAIN 0x1000cbe0
 void Hit_Bumper_Car(int car)
 {
     if (TestFlag(2) && g_ts.bumperCarsState != 2) {
@@ -2722,7 +2598,6 @@ void Hit_Bumper_Car(int car)
 }
 
 // Bumper car lamps 0x59..0x6c: light each car's current colour.
-// FUNCTION: TBL6MAIN 0x1000ce60
 void Update_Bumper_Car_Lamps()
 {
     for (int i = 0x59; i <= 0x6c; i++)
@@ -2738,19 +2613,17 @@ void Update_Bumper_Car_Lamps()
     }
 }
 
-// FUNCTION: TBL6MAIN 0x1000cee0
 extern "C" void Collide_Falcon_Flat_Rollover_Target(PBBall* ball)
 {
     Hit_Falcon_Target(ball);
 }
 
-extern const int g_falconSounds[]; // 0x10015cc0 id list
-extern const int g_falconSoundsHard[]; // 0x10015cd0 id list (hard)
-extern const int g_falconObjects[]; // 0x10015ad0 >0-terminated id list
+extern const int g_falconSounds[]; // id list
+extern const int g_falconSoundsHard[]; // id list (hard)
+extern const int g_falconObjects[]; // >0-terminated id list
 
 // Falcon (flag 5) start, Falcon.tba. falconStage stage: 0 intro, 1 outro, 2 wind-up, 3 live.
 // The extra id list g_falconSoundsHard is used when options[0x14c / 4] >= 90.
-// FUNCTION: TBL6MAIN 0x1000cef0
 void Start_Falcon()
 {
     SetFlag(5);
@@ -2787,12 +2660,11 @@ void Start_Falcon()
     g_api->SetAmbient(4003);
 }
 
-extern const int g_falconGoal[]; // 0x10015ce0 falcon hits needed, by difficulty
-extern float g_falconLightPos[4];    // 0x100172d0 light position {1280, 17000, 380}
-extern float g_falconLightParams[4];    // 0x100172e0 light params {1, 20, 0}
+extern const int g_falconGoal[]; // falcon hits needed, by difficulty
+extern float g_falconLightPos[4];    // light position {1280, 17000, 380}
+extern float g_falconLightParams[4];    // light params {1, 20, 0}
 
 // Falcon end; the goal is g_falconGoal hits by difficulty.
-// FUNCTION: TBL6MAIN 0x1000d0c0
 void End_Falcon()
 {
     if (TestFlag(5)) {
@@ -2818,10 +2690,9 @@ void End_Falcon()
     }
 }
 
-extern const int g_falconTime[]; // 0x10015cf4 falcon timer seconds, by difficulty
+extern const int g_falconTime[]; // falcon timer seconds, by difficulty
 
 // Falcon: restart the idle timer (seconds by difficulty).
-// FUNCTION: TBL6MAIN 0x1000d1e0
 void Start_Falcon_Timer()
 {
     if (g_ts.falconTimer != 0)
@@ -2835,7 +2706,6 @@ void Start_Falcon_Timer()
 }
 
 // Falcon idle timeout: clear one caught target (falconCaught).
-// FUNCTION: TBL6MAIN 0x1000d250
 void Timer_Falcon()
 {
     g_ts.falconTimer = 0;
@@ -2855,7 +2725,6 @@ void Timer_Falcon()
 }
 
 // Falcon: start the outro (stage 1).
-// FUNCTION: TBL6MAIN 0x1000d2f0
 void Stop_Falcon()
 {
     if (TestFlag(5) && g_ts.falconDrain == 0 && g_ts.falconStage != 1) {
@@ -2868,14 +2737,11 @@ void Stop_Falcon()
     }
 }
 
-extern const int g_falconWanted[]; // 0x10015b30 falcon target id by stage (0 = any)
+extern const int g_falconWanted[]; // falcon target id by stage (0 = any)
 
 // Falcon rollover hit (target number in ball->m_tag). (&falconRedraw)[id] is falconCaught[id - 1].
 // The wanted target pays 200000, any target 100000 when none is wanted (g_falconWanted 0);
 // a wrong target pays 25000 and bounces the ball back down.
-// DECOMP: a `hit` flag set in each arm and tested after the chain (not a return in the wrong arm)
-// makes the cross-jump keep the first arm's copy of the shared Message5 tail, as in the original.
-// FUNCTION: TBL6MAIN 0x1000d370
 void Hit_Falcon_Target(PBBall* ball)
 {
     if (TestFlag(5) && g_ts.falconDrain == 0) {
@@ -2926,7 +2792,6 @@ void Hit_Falcon_Target(PBBall* ball)
 }
 
 // Screen rectangle handed to TblApi::AddDraw.
-// DECOMP: user-declared empty dtor: the original keeps an EH state for it.
 struct TblRect {
     int a, b, c, d;
     TblRect(int a_, int b_, int c_, int d_) { a = a_; b = b_; c = c_; d = d_; }
@@ -2935,7 +2800,6 @@ struct TblRect {
 
 // Falcon per-frame: animate the falcon by stage (SetDigit on Falcon.tba), random sounds when
 // options[0x14c / 4] >= 90. When the last ball drains in stage 3, three caught lights pay 500000.
-// FUNCTION: TBL6MAIN 0x1000d580
 void Update_Falcon()
 {
     if (g_ts.falconRedraw) {

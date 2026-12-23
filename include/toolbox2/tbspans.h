@@ -1,4 +1,4 @@
-// Span-encoded sprite drawing for TBBuffer (0x447180). Minimal local view of TBBuffer
+// Span-encoded sprite drawing for TBBuffer (TBBuffer::DrawSpans). Minimal local view of TBBuffer
 // (full declaration: include/pinball/tbbuffer.h, owned by pbdrawA; same layout).
 #ifndef TBSPANS_H
 #define TBSPANS_H
@@ -32,22 +32,20 @@ struct TBSpanImage {
 struct TBSpanRect { int left, top, right, bottom; };
 
 struct TBSpanDirty {   // dirty-rectangle list of the display surface
-    void Add(int x, int y, int w, int h, TBSpanRect* clip);   // 0x00441f70
+    void Add(int x, int y, int w, int h, TBSpanRect* clip);
 };
 
 // Blend slots (set by TBSelectBlend). The colour comes first in the fill/mask prototypes: same
-// DECOMP: ABI as (dst, n, c, alpha), but MSVC evaluates the arguments right to left, so the original's
-// DECOMP: "compute dst/n, then copy the colour to the stack" order needs c as the leftmost parameter.
 typedef void (__fastcall* TBBlendCopy)(void* src, void* dst, int n, float alpha);
 typedef void (__fastcall* TBBlendFill)(TBRGB c, void* dst, int n, float alpha);
 typedef void (__fastcall* TBBlendMask)(TBRGB c, void* src, void* dst, int n, float alpha);
 
-extern TBBlendCopy g_tbBlend16;   // 0x0048dac8
-extern TBBlendCopy g_tbBlend24;   // 0x0048dacc
-extern TBBlendFill g_tbBlendFill; // 0x0048dad0
-extern TBBlendMask g_tbBlendMask; // 0x0048dad4
+extern TBBlendCopy g_tbBlend16;
+extern TBBlendCopy g_tbBlend24;
+extern TBBlendFill g_tbBlendFill;
+extern TBBlendMask g_tbBlendMask;
 
-void __fastcall TBSelectBlend(unsigned int flags, int mode);  // 0x004486e0 (asm)
+void __fastcall TBSelectBlend(unsigned int flags, int mode);  // asm
 
 class TBBuffer {
 public:
@@ -65,7 +63,7 @@ public:
     virtual void Paint();
     virtual int GetPixelFormat();            // +0x30
 
-    void GetClipEdges(TBSpanRect* r);          // 0x0041a950
+    void GetClipEdges(TBSpanRect* r);
     void DrawSpans(TBSpanImage* img, int x, int y, float alpha);
 
     int valid;                 // 0x04

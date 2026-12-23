@@ -4,13 +4,12 @@
 #include "toolbox2/tbtextctl.h"
 
 // Pixel width of the first len chars, measured with the control's font on the main window DC.
-// FUNCTION: PINBALL 0x0044a7f0
 int TBWinTextControl::GetTextWidth(const char* s, unsigned int len, int unused)
 {
     SIZE sz;
     if (s && *s && len) {
         HDC hdc = GetDC(g_tbHwnd);
-        HGDIOBJ old;   // DECOMP: left uninitialised on purpose (the original reads the dead slot)
+        HGDIOBJ old;
         if (m_hFont)
             old = SelectObject(hdc, m_hFont);
         GetTextExtentPoint32A(hdc, s, len < (unsigned int)TBStrLen(s) ? len : TBStrLen(s), &sz);
@@ -22,7 +21,6 @@ int TBWinTextControl::GetTextWidth(const char* s, unsigned int len, int unused)
     return 0;
 }
 
-// FUNCTION: PINBALL 0x0044a8a0
 int TBWinTextControl::GetTextHeight(const char* s, unsigned int len)
 {
     SIZE sz;
@@ -41,7 +39,6 @@ int TBWinTextControl::GetTextHeight(const char* s, unsigned int len)
 }
 
 // Draws transparently in the display's current colour and adds the text box to its dirty list.
-// FUNCTION: PINBALL 0x0044a950
 void TBWinTextControl::DrawString(const char* s, int x, int y, unsigned int len)
 {
     TBDisplay* disp = g_tbCurBuffer;
@@ -85,7 +82,6 @@ void TBWinTextControl::DrawString(const char* s, int x, int y, unsigned int len)
 
 // Returns the file-name part of a path if it has an extension, else the end of the string
 // (so a path without an extension counts as a directory).
-// FUNCTION: PINBALL 0x0044aac0
 char* __fastcall TBPathFileName(const char* path)
 {
     char* p = TBStrRChr(path, '\\');

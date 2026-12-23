@@ -10,12 +10,12 @@
 class TBPalette
 {
 public:
-    TBPalette(const char* name, bool apply);   // 0x00439ca0
-    // Inline dtor: the guard-bit atexit stub 0x418120 comes from the instance being a static class
+    TBPalette(const char* name, bool apply);
+    // Inline dtor: the guard-bit atexit stub comes from the instance being a static class
     // member (src/pinball/pbpalglobal.cpp), not from anything in the dtor.
     ~TBPalette() {}
-    TBPalette& operator=(const TBPalette& p);   // 0x00439d80
-    int FindNearest(const unsigned char* rgb, int first, int count); // 0x00439f60
+    TBPalette& operator=(const TBPalette& p);
+    int FindNearest(const unsigned char* rgb, int first, int count);
     char data[0x804];
 };
 
@@ -25,11 +25,11 @@ struct TBDirtyList
 {
     int first, area, flags, left, top, right, bottom;   // +0x00..+0x18 (first = TBDirtyRect*)
     TBDirtyList() { memset(this, 0, sizeof(*this)); flags = 9; }
-    void Blit(TBDirtyList* dst, TBRect* r);                       // 0x00441ea0
-    void Add(int x, int y, int w, int h, TBRect* clip);           // 0x00441f70
-    void Remove(TBRect* r, TBRect* clip);                         // 0x004422e0 (provisional)
-    void Flush(class TBBuffer* buf);                              // 0x00442490
-    void Clear();                                                 // 0x004425c0
+    void Blit(TBDirtyList* dst, TBRect* r);
+    void Add(int x, int y, int w, int h, TBRect* clip);
+    void Remove(TBRect* r, TBRect* clip);                         // provisional
+    void Flush(class TBBuffer* buf);
+    void Clear();
 };
 
 // Toolbox point (same as pbint.h's TBPoint).
@@ -40,6 +40,6 @@ struct TBPoint
     ~TBPoint() {}
 };
 
-#include "pinball/tbbitmap.h"   // TBBitmap (TBBuffer::GetBitmap fills a static one, 0x0047b108)
+#include "pinball/tbbitmap.h"   // TBBitmap (TBBuffer::GetBitmap fills a static one)
 
 #endif

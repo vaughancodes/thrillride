@@ -9,37 +9,36 @@
 // shared shell resources, the text-button helpers every menu uses, window/full-screen handling
 // and a few in-game hooks (pause key, ambient sounds).
 
-extern int g_screenW;       // 0x004893fc
-extern int g_screenH;       // 0x00489400
-extern int g_screenBpp;     // 0x00489404
+extern int g_screenW;
+extern int g_screenH;
+extern int g_screenBpp;
 
-int __fastcall TBGetTotalMemory();              // 0x0042e370
-#include "toolbox/tbstring.h"   // TBMemAlloc (0x004330c0, flags&1 = zeroed), TBMemFree (0x004330e0)
+int __fastcall TBGetTotalMemory();
+#include "toolbox/tbstring.h"   // TBMemAlloc (flags&1 = zeroed), TBMemFree
 
-static TBInterface* g_vaultIfc;    // 0x0047839c
-static TBRegistry* g_registry;     // 0x004783b0
-TBBuffer* g_vaultBuf;       // 0x00478398
-TBFont* g_vaultFontHdr;     // 0x004783a0
-TBFont* g_vaultFontBtn;     // 0x004783a4
-TBFont* g_vaultFont;        // 0x004783a8
-int g_vaultResult;          // 0x004783ac 0x5209 OK, -2 table help, -1 quit
-int g_vaultMovie = -1;      // 0x0046dd30 last park video played (0/1), -1 = none yet
-extern int g_demoTime;        // 0x0047c054
-extern HWND g_tbHwnd;       // 0x00489b28
-extern const char g_vaultHomeUrl[];     // 0x004701e8
-extern const char g_vaultReadMe[];      // 0x00470220
-extern const char g_vaultFile3[];       // 0x0047022c
-extern const char g_vaultLblHome[];     // 0x0047018c
-extern const char g_vaultLblHelp[];     // 0x0047019c
-extern const char g_vaultLblReadMe[];   // 0x004701ac
-extern const char g_vaultLblParkHome[]; // 0x004701c0
-extern const char g_vaultLblParkVideo[]; // 0x004701d4
-void __fastcall PBOpenDocument(const char* name);   // 0x0042e340
-void __fastcall PBPlayMovie(const char* name);      // 0x0042e700
+static TBInterface* g_vaultIfc;
+static TBRegistry* g_registry;
+TBBuffer* g_vaultBuf;
+TBFont* g_vaultFontHdr;
+TBFont* g_vaultFontBtn;
+TBFont* g_vaultFont;
+int g_vaultResult;          // 0x5209 OK, -2 table help, -1 quit
+int g_vaultMovie = -1;      // last park video played (0/1), -1 = none yet
+extern int g_demoTime;
+extern HWND g_tbHwnd;
+extern const char g_vaultHomeUrl[];
+extern const char g_vaultReadMe[];
+extern const char g_vaultFile3[];
+extern const char g_vaultLblHome[];
+extern const char g_vaultLblHelp[];
+extern const char g_vaultLblReadMe[];
+extern const char g_vaultLblParkHome[];
+extern const char g_vaultLblParkVideo[];
+void __fastcall PBOpenDocument(const char* name);
+void __fastcall PBPlayMovie(const char* name);
 
 // Item proc for the vault buttons. Documents/URLs open in the shell; the park video button
 // alternates between Hershey1 and Hershey2, starting with a random one.
-// FUNCTION: PINBALL 0x00411f80
 int __stdcall VaultProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     if (msg != 0x100 && msg == 0x2400) {
@@ -74,7 +73,6 @@ int __stdcall VaultProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 }
 
 // Runs the vault screen; returns g_vaultResult.
-// FUNCTION: PINBALL 0x00412070
 int __fastcall VaultScreen()
 {
     PBPauseTimers();
@@ -185,15 +183,11 @@ int __fastcall VaultScreen()
 
 // First-run display depth guess: 16-bit only with at least 62MB of RAM and a memset speed over
 // 125MB/s (384MB cleared through a 4MB block); otherwise 8-bit. Audio always starts at 8-bit.
-// FUNCTION: PINBALL 0x00412550
 void __fastcall DetectBitDepth()
 {
     g_bitDepth = 8;
     g_audioDepth = 8;
     if (TBGetTotalMemory() / 0x100000 >= 62) {
-        // DECOMP: the original keeps 0.0 in the slot and reloads it on the !p path (fld at the join);
-        // DECOMP: a plain read lets the compiler fold that test away, so the !p arm of the compare
-        // DECOMP: reads the slot through a volatile lvalue (stand-in; the p arm stays in st0).
         double speed = 0.0;
         void* p = TBMemAlloc(0x400000, 0);
         if (p) {
@@ -213,7 +207,6 @@ void __fastcall DetectBitDepth()
 }
 // Reads all settings from the registry (with defaults set, from a "PBDEFAULTTST" key instead)
 // and the WON server list / public key file from the ini file.
-// FUNCTION: PINBALL 0x00412640
 void __fastcall LoadSettings(bool defaults)
 {
     if (defaults)
@@ -312,7 +305,6 @@ void __fastcall LoadSettings(bool defaults)
 }
 
 // Writes the settings back to the registry; close also deletes the registry object.
-// FUNCTION: PINBALL 0x00412ed0
 void __fastcall SaveSettings(bool close)
 {
     if (g_registry) {
@@ -387,7 +379,6 @@ void __fastcall SaveSettings(bool close)
 }
 
 // "Defaults" button: deletes the whole Settings key and reloads, so everything is default.
-// FUNCTION: PINBALL 0x00413550
 void __fastcall ResetSettings()
 {
     if (g_registry) {
@@ -404,7 +395,6 @@ void __fastcall ResetSettings()
 }
 
 // Windowed mode needs a desktop bigger than 800x600, and a hi-colour desktop for 16-bit play.
-// FUNCTION: PINBALL 0x004135c0
 bool __fastcall CanRunWindowed(int depth)
 {
     if (g_screenW > 800 && g_screenH > 600 && (depth <= 8 || g_screenBpp >= 15))
@@ -413,7 +403,6 @@ bool __fastcall CanRunWindowed(int depth)
 }
 
 // Copies difficulty preset n (0 easy, 1 medium, 2 hard) into the game rule fields of p.
-// FUNCTION: PINBALL 0x004135f0
 void __fastcall ApplyPreset(PBPrefs* p, int n)
 {
     const PrefsPreset* s = &g_presets[n];
@@ -432,7 +421,6 @@ void __fastcall ApplyPreset(PBPrefs* p, int n)
 }
 
 // True if p's rule fields equal preset n (kickback memory is not compared).
-// FUNCTION: PINBALL 0x00413660
 bool __fastcall IsPreset(PBPrefs* p, int n)
 {
     const PrefsPreset* s = &g_presets[n];
@@ -462,7 +450,6 @@ bool __fastcall IsPreset(PBPrefs* p, int n)
 
 // Current difficulty: preset 0-2 if the rules match one exactly, else 3 (custom). Also picks
 // the high score list.
-// FUNCTION: PINBALL 0x00413720
 int GetTableIndex()
 {
     if (IsPreset(&g_prefs, 0))
@@ -474,18 +461,17 @@ int GetTableIndex()
     return 3;
 }
 
-extern TBResource* g_wallpaper;     // 0x00489444
-extern TBPalette* g_shellPal;       // 0x00489448
-extern PBText* g_text;              // 0x00489440
-extern UINT g_tbBitmapOption;           // 0x00489b04
-TBFont* g_font18;                   // 0x004783b4
-TBFont* g_font20; // 0x004783b8
-TBFont* g_font22; // 0x004783bc
-TBFont* g_font24; // 0x004783c0
-TBFont* g_font28; // 0x004783c4
+extern TBResource* g_wallpaper;
+extern TBPalette* g_shellPal;
+extern PBText* g_text;
+extern UINT g_tbBitmapOption;
+TBFont* g_font18;
+TBFont* g_font20;
+TBFont* g_font22;
+TBFont* g_font24;
+TBFont* g_font28;
 
 // Loads the resources shared by all shell screens (wallpaper, palette, button text, fonts).
-// FUNCTION: PINBALL 0x00413770
 void InitShell()
 {
     if (!g_wallpaper)
@@ -507,7 +493,6 @@ void InitShell()
     InitDescript();
 }
 
-// FUNCTION: PINBALL 0x004138d0
 void FreeShell()
 {
     if (g_font18)
@@ -533,7 +518,6 @@ void FreeShell()
 // Per-frame keyboard handling for the shell screens: maps the key to an item (keyboard
 // shortcut / default button) and highlights it; Enter or Esc on an item ends the dialog loop and
 // fakes a mouse click so the item fires.
-// FUNCTION: PINBALL 0x00413960
 void __fastcall HandleDialogKeys()
 {
     if (g_focusItem && (g_focusItem->flags & 0x80))
@@ -555,7 +539,6 @@ void __fastcall HandleDialogKeys()
 void __fastcall DrawFrame(TBBuffer* buf, TBRect* r);
 
 // Wallpaper over the whole buffer, then a bevel round the interface (placed like SetPos does).
-// FUNCTION: PINBALL 0x004139f0
 void __fastcall DrawWallpaper(TBInterface* ifc)
 {
     TBBuffer* buf = ifc->m_buffer;
@@ -569,7 +552,6 @@ void __fastcall DrawWallpaper(TBInterface* ifc)
 
 // Two-pixel bevel just outside r: white/light grey on top and left, grey/black on the bottom
 // and right. 16-bit buffers only.
-// FUNCTION: PINBALL 0x00413a80
 void __fastcall DrawFrame(TBBuffer* buf, TBRect* r)
 {
     if (buf->m_bpp == 2) {
@@ -596,26 +578,23 @@ void __fastcall DrawFrame(TBBuffer* buf, TBRect* r)
     }
 }
 
-// FUNCTION: PINBALL 0x00413d00
 bool ConfirmAbortGame()
 {
     return GenericInterface("Abort this game under progress?", "YES", "NO", 0, "VerdanaB18.TBF", 0x27) != 0;
 }
 
-// FUNCTION: PINBALL 0x00413d30
 bool ConfirmExit()
 {
     return GenericInterface("Exit Pinball Thrillride?", "YES", "NO", 0, "VerdanaB18.TBF", 0x27) != 0;
 }
 
-int g_buttonBg;            // 0x004783c8
-extern const UINT g_buttonColors[];     // 0x004669e8
-extern const UINT g_buttonColors2[];    // 0x00466a00
+int g_buttonBg;
+extern const UINT g_buttonColors[];
+extern const UINT g_buttonColors2[];
 
 void __fastcall DrawRectText(TBRect* r, const char* text, TBFont* font, TBBuffer* buf, int bgId, int align, int shadow);
 
 // Draws text into the rect of button id (if it exists), see DrawRectText.
-// FUNCTION: PINBALL 0x00413d60
 void __fastcall DrawItemText(const char* text, int id, TBFont* font, TBBuffer* buf, int align, int shadow)
 {
     TBRect r;
@@ -628,7 +607,6 @@ void __fastcall DrawItemText(const char* text, int id, TBFont* font, TBBuffer* b
 // Draws text in r with a black shadow: restores the background from the group item bgId
 // (rounded down to a multiple of 100) if non-zero, then text in yellow (or the current colour
 // if shadow != 0). align: 0 centre, 1 left, 2 right.
-// FUNCTION: PINBALL 0x00413de0
 void __fastcall DrawRectText(TBRect* r, const char* text, TBFont* font, TBBuffer* buf, int bgId, int align, int shadow)
 {
     TBRect ts;
@@ -646,7 +624,7 @@ void __fastcall DrawRectText(TBRect* r, const char* text, TBFont* font, TBBuffer
             img->Draw(0, br.x, br.y, 0);
     }
     int y = (r->h - ts.h) / 2 + r->y;
-    int x;                      // DECOMP: unset for other align values, as in the original
+    int x;
     switch (align) {
     case 0:
         x = (r->w - ts.w) / 2 + r->x;
@@ -672,7 +650,6 @@ void __fastcall DrawRectText(TBRect* r, const char* text, TBFont* font, TBBuffer
 
 // Button text colour i (0 normal, 1 hover, 2 pressed, 4 disabled, 5 shadow); background
 // group 2 uses its own colour table.
-// FUNCTION: PINBALL 0x00413fc0
 void __fastcall SetButtonColor(int i)
 {
     switch (g_buttonBg) {
@@ -692,7 +669,6 @@ void __fastcall DrawButton(int id, int state);
 
 // Turns item id into a text button: palette is the background item drawn behind the text
 // (0 = none, also selects the colour table), x the text alignment (0 centre, 1 left, 2 right).
-// FUNCTION: PINBALL 0x00413ff0
 void __fastcall CreateButton(int id, const char* text, TBFont* font, int palette, UINT x)
 {
     g_buttonBg = palette;
@@ -704,7 +680,6 @@ void __fastcall CreateButton(int id, const char* text, TBFont* font, int palette
 
 void __fastcall DrawButtonFace(const char* text, TBRect* r, UINT style, int state, TBFont* font);
 
-// FUNCTION: PINBALL 0x00414040
 void __fastcall DrawButton(int id, int state)
 {
     TBItem* b = TBGetButton(id);
@@ -723,7 +698,6 @@ void __fastcall DrawButton(int id, int state)
     }
 }
 
-// FUNCTION: PINBALL 0x00414100
 void __fastcall DrawButtonProc(TBItem* item)
 {
     if (item)
@@ -732,7 +706,6 @@ void __fastcall DrawButtonProc(TBItem* item)
 
 // Default click proc for text buttons: state 0 normal, 1 hover, 2 pressed (with click sound).
 // Adds 0x300 to the flags while pressed so the item fires.
-// FUNCTION: PINBALL 0x00414120
 UINT __fastcall ButtonClick(TBItem* item, UINT flags)
 {
     if ((flags & 1) && (g_tbMouseLeft & 6))
@@ -754,7 +727,6 @@ UINT __fastcall ButtonClick(TBItem* item, UINT flags)
 
 // Button "frame" lives in style bits 2+ (bits 0-1 are the alignment). Frame 1 marks the
 // selected button of a group (drawn in the pressed colour).
-// FUNCTION: PINBALL 0x00414190
 void __fastcall SetButtonFrame(int id, int frame)
 {
     TBItem* b = TBGetButton(id);
@@ -764,7 +736,6 @@ void __fastcall SetButtonFrame(int id, int frame)
     }
 }
 
-// FUNCTION: PINBALL 0x004141c0
 UINT __fastcall GetButtonFrame(int id)
 {
     TBItem* b = TBGetButton(id);
@@ -773,7 +744,6 @@ UINT __fastcall GetButtonFrame(int id)
     return 0;
 }
 
-// FUNCTION: PINBALL 0x004141e0
 void __fastcall SetButtonText(int id, const char* text, TBFont* font, UINT align)
 {
     TBItem* b = TBGetButton(id);
@@ -798,7 +768,6 @@ void __fastcall SetButtonText(int id, const char* text, TBFont* font, UINT align
 
 // Draws a button label: optional background item, three shadow copies, then the label in the
 // colour for state.
-// FUNCTION: PINBALL 0x004142d0
 void __fastcall DrawButtonFace(const char* text, TBRect* r, UINT style, int state, TBFont* font)
 {
     g_text->font = font;
@@ -846,15 +815,14 @@ void __fastcall DrawButtonFace(const char* text, TBRect* r, UINT style, int stat
     g_tbCurBuffer->Present(r, 1);
 }
 
-extern HGDIOBJ g_bgBrush;       // 0x00489b08
-extern HWND g_hwnd;             // 0x0048941c
-extern HWND g_bufferHwnd;       // 0x00489420
-extern TBBuffer* g_frontBuf; // 0x00489424
-extern TBWinBuffer* g_backBuf; // 0x00489428
-HWND __fastcall TBCreateWindow(const char* title, WNDPROC proc, DWORD style, int x, int y, int w, int h); // 0x00433a50
+extern HGDIOBJ g_bgBrush;
+extern HWND g_hwnd;
+extern HWND g_bufferHwnd;
+extern TBBuffer* g_frontBuf;
+extern TBWinBuffer* g_backBuf;
+HWND __fastcall TBCreateWindow(const char* title, WNDPROC proc, DWORD style, int x, int y, int w, int h);
 LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
 
-// FUNCTION: PINBALL 0x00414490
 void __fastcall CreateMainWindow()
 {
     g_bgBrush = GetStockObject(BLACK_BRUSH);
@@ -864,7 +832,6 @@ void __fastcall CreateMainWindow()
     ShowWindow(g_hwnd, SW_SHOW);
 }
 
-// FUNCTION: PINBALL 0x004144f0
 void AttachWindowBuffer()
 {
     if (!g_bufferHwnd) {
@@ -875,17 +842,16 @@ void AttachWindowBuffer()
     }
 }
 
-bool g_menuShown = true;        // 0x0046e1ac
-DWORD g_menuTimer;              // 0x004783dc
-extern HWND g_tbHwnd;         // 0x00489b28
-extern TBBuffer* g_overlayBuf;  // 0x00489430
-void __fastcall TBGetMousePos(int* x, int* y);  // 0x004378e0
-void __fastcall HideMenuBar();             // 0x004146a0
-extern int g_ddReleaseAll;             // 0x0047b168
+bool g_menuShown = true;
+DWORD g_menuTimer;
+extern HWND g_tbHwnd;
+extern TBBuffer* g_overlayBuf;
+void __fastcall TBGetMousePos(int* x, int* y);
+void __fastcall HideMenuBar();
+extern int g_ddReleaseAll;
 
 // Recreates the window and back buffers at w x h (no-op if the size is unchanged) and redraws
 // the wallpaper.
-// FUNCTION: PINBALL 0x00414540
 void __fastcall ResizeBuffers(int w, int h)
 {
     if (g_backBuf) {
@@ -914,7 +880,7 @@ void __fastcall ResizeBuffers(int w, int h)
         g_backBuf->SetWindow(g_hwnd);
 }
 
-// Same as TBBuffer::UpdateAll (0x00408f80), inlined here.
+// Same as TBBuffer::UpdateAll, inlined here.
 static inline void UpdateWhole(TBBuffer* b)
 {
     TBRect r(0, 0, b->m_width, b->m_height);
@@ -923,7 +889,6 @@ static inline void UpdateWhole(TBBuffer* b)
 
 // Full-screen mode: switches the display to 800x600 through DirectDraw (once), then moves the
 // window so its frame, caption and menu bar are off screen. Falls back to windowed on failure.
-// FUNCTION: PINBALL 0x004146a0
 void __fastcall HideMenuBar()
 {
     g_menuShown = false;
@@ -963,7 +928,6 @@ void __fastcall HideMenuBar()
 
 // Back to windowed mode: drops the DirectDraw buffer and centres an 800x600 client area (the
 // whole screen if the desktop is only 800 wide).
-// FUNCTION: PINBALL 0x00414890
 void __fastcall ShowWindowed()
 {
     g_isFullScreen = 0;
@@ -998,11 +962,10 @@ void __fastcall ShowWindowed()
     PBUpdateMenu();
 }
 
-int g_screenHook; // 0x004783d8
-extern int g_table;       // 0x00489408
+int g_screenHook;
+extern int g_table;
 
 // Installs the current screen's message hook; returns the previous one for restoring.
-// FUNCTION: PINBALL 0x004149c0
 int __fastcall SetScreenHook(int v)
 {
     int old = g_screenHook;
@@ -1012,40 +975,39 @@ int __fastcall SetScreenHook(int v)
 
 
 typedef int (__stdcall* ScreenHook)(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
-int g_cancelMode;               // 0x004783cc set by WM_CANCELMODE, consumed by WM_SYNCPAINT
-TBPalette* g_restorePal;        // 0x004783d0 shell palette rebuilt on SC_RESTORE
-bool g_wasFullScreen;           // 0x004783d4 full screen was on when the app was deactivated
-extern bool g_introRunning;     // 0x00478394
-extern bool g_useShiftKeys;         // 0x0047b740
-extern int s_cursorIdle;        // 0x0047b5e8 (pbtimer.cpp)
-extern int g_btnLeft;           // 0x0047bbac
-extern int g_btnRight;          // 0x0047bbb0
-extern bool g_paused;           // 0x0047bb91
-extern bool g_needRedraw;           // 0x0047bb92
-extern void* g_tbDialogHwnd;          // 0x00489b38 modeless dialog, ended on deactivate
-extern int g_tbError;           // 0x0048da98
+int g_cancelMode;               // set by WM_CANCELMODE, consumed by WM_SYNCPAINT
+TBPalette* g_restorePal;        // shell palette rebuilt on SC_RESTORE
+bool g_wasFullScreen;           // full screen was on when the app was deactivated
+extern bool g_introRunning;
+extern bool g_useShiftKeys;
+extern int s_cursorIdle;        // pbtimer.cpp
+extern int g_btnLeft;
+extern int g_btnRight;
+extern bool g_paused;
+extern bool g_needRedraw;
+extern void* g_tbDialogHwnd;          // modeless dialog, ended on deactivate
+extern int g_tbError;
 class PBPal;
-extern PBPal* g_tablePal;       // 0x00489418
-void __fastcall PBPauseClocks(bool pause);      // 0x0042d340
-LRESULT CALLBACK TBParentWndProc(HWND, UINT, WPARAM, LPARAM);  // 0x00434100
-void __fastcall TBSoundCloseAll();              // 0x00441170
-void __fastcall HandleGameKey(int key);         // 0x00415070
-void __fastcall ShowMenuBar();                  // 0x00414f20
-void __fastcall DrawFlippers();                 // 0x004045f0
-void __fastcall PBDraw_Flush();                 // 0x00415dc0
-void __fastcall PBDraw_Message(int id);         // 0x00416610
+extern PBPal* g_tablePal;
+void __fastcall PBPauseClocks(bool pause);
+LRESULT CALLBACK TBParentWndProc(HWND, UINT, WPARAM, LPARAM);
+void __fastcall TBSoundCloseAll();
+void __fastcall HandleGameKey(int key);
+void __fastcall ShowMenuBar();
+void __fastcall DrawFlippers();
+void __fastcall PBDraw_Flush();
+void __fastcall PBDraw_Message(int id);
 // Same declaration as toolbox/tbmsg.h (that header clashes with pbint.h); TBSetCursor in
 // pbint_screens.h is this function with the result dropped.
 class TBInput {
 public:
-    static int __fastcall SetCursor(unsigned int id, unsigned int prio);    // 0x00437980
+    static int __fastcall SetCursor(unsigned int id, unsigned int prio);
 };
 
 // Main window procedure. The current screen's hook (SetScreenHook) sees every message first; if
 // it returns non-zero the message goes straight to DefWindowProc. Handles saving the window
 // position, deactivation (pause, end dialogs, drop the DirectDraw buffer via 0x8d2), the
 // full-screen restore (palette rebuilt, 0x8d3 posted) and the full-screen menu bar.
-// FUNCTION: PINBALL 0x004149d0
 LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     if (g_screenHook && ((ScreenHook)g_screenHook)(hwnd, msg, wp, lp))
@@ -1188,7 +1150,6 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 
 // Full screen: slides the window down so the caption and menu bar are visible, and offsets
 // the buffers to match.
-// FUNCTION: PINBALL 0x00414f20
 void __fastcall ShowMenuBar()
 {
     if (!g_menuShown) {
@@ -1209,7 +1170,6 @@ void __fastcall ShowMenuBar()
 
 // Full-screen menu bar: shown while the mouse is in the top 36 pixels, hidden again once it
 // leaves (the timer is started already expired, so that is on the next call).
-// FUNCTION: PINBALL 0x00414fe0
 void UpdateMenuBar()
 {
     int y;
@@ -1235,18 +1195,17 @@ void UpdateMenuBar()
     }
 }
 
-extern bool g_noPauseKey;       // 0x0046f6a2
-bool g_paused;                  // 0x0047bb91
-void __fastcall PauseGame(bool on);         // 0x0042d340
-void __fastcall StopSounds(int id);         // 0x00441210
-void ReleaseInput();                        // 0x00427e40
-void __fastcall ShowStatusText(int id);     // 0x00416610
-void __fastcall ShowReadMe(int id);         // 0x00429320
-void __fastcall DefaultKey(int key);        // 0x00424ef0 (empty)
+extern bool g_noPauseKey;
+bool g_paused;
+void __fastcall PauseGame(bool on);
+void __fastcall StopSounds(int id);
+void ReleaseInput();
+void __fastcall ShowStatusText(int id);
+void __fastcall ShowReadMe(int id);
+void __fastcall DefaultKey(int key);        // empty
 
 // In-game key hook: P / Pause toggles pause (unless disabled, or a shell screen is up),
-// F1 calls 0x429320 (PBPause) with message 40128.
-// FUNCTION: PINBALL 0x00415070
+// F1 calls ShowReadMe (PBPause) with message 40128.
 void __fastcall HandleGameKey(int key)
 {
     if (key == 'P' && g_noPauseKey)
@@ -1274,16 +1233,15 @@ struct SoundSlot {
     int active;
     UINT variant;
 };
-#include "pinball/pbtabledesc.h"   // TableDesc* g_tableDLL (0x0048940c)
-extern int g_gameTime;          // 0x004893f4
-extern void* g_ambientAnim;   // 0x0047bb78
-int g_ambientNext;              // 0x004783e0
-SoundSlot* __fastcall GetSoundSlot(int i);  // 0x004151f0
-void __fastcall PlaySample(void* sample, UINT variant, int vol, int a, UINT b, UINT c, int d); // 0x004155a0
+#include "pinball/pbtabledesc.h"   // TableDesc* g_tableDLL
+extern int g_gameTime;
+extern void* g_ambientAnim;
+int g_ambientNext;
+SoundSlot* __fastcall GetSoundSlot(int i);
+void __fastcall PlaySample(void* sample, UINT variant, int vol, int a, UINT b, UINT c, int d);
 
 // Plays a random variant of the ambient sample at most every 2s of game time, at volume 20,
 // if detail is at least 50 and that variant isn't already playing.
-// FUNCTION: PINBALL 0x00415100
 void PlayAmbient()
 {
     int now = g_gameTime;

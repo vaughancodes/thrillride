@@ -1,7 +1,7 @@
 // Interface the table DLLs use to call back into Pinball.exe (reconstructed).
 // The game hands InitTable() a pointer to a table of function pointers (TblApi); almost every
 // entry is __fastcall (first two int args in ecx/edx, floats always on the stack).
-// Slot names follow the Pinball.exe functions in g_tableApi (0x004673d0).
+// Slot names follow the Pinball.exe functions in g_tableApi.
 #ifndef TBLAPI_H
 #define TBLAPI_H
 

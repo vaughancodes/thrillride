@@ -1,5 +1,5 @@
 // pbanim.cpp: sprite animation slots, deferred releases and sparkles.
-// Original: D:\PB\GAME\SOURCE\pbanim.cpp, 0x00415190-0x00415bc0.
+// Original: D:\PB\GAME\SOURCE\pbanim.cpp.
 //
 // A fixed pool of 128 animation slots (slot 0 is never handed out, so an id of 0 means "none").
 // Each frame PBAnim_UpdateAll steps every live slot on the g_curTime millisecond clock and queues
@@ -15,7 +15,7 @@
 //   0x80000   ball-hit test is wanted (forced on when a margin and callback are given)
 //   0x100000  ball test against the whole frame rect (else just the frame centre)
 //   0x200000  don't draw the old frame before advancing
-//   0x400000  `anim` is a file name: load it, and own it (sets 0x6000000)
+// `anim` is a file name: load it, and own it (sets 0x6000000)
 //   0x800000  call the callback on frame advance (1) and idle ticks (2)
 //   0x2000000 call TBAnim::PlaySound for each frame shown
 //   0x4000000 slot owns the TBAnim: deferred-release it when the slot ends
@@ -24,12 +24,11 @@
 #include "pinball/pbanim.h"
 #include "pinball/pbdraw.h"
 
-PBDeferredAnim g_deferred[32];   // 0x004783e8  owned TBAnims waiting to be released
-PBAnimSlot g_nullSlot;           // 0x004784e8  zeroed dummy returned for bad ids
-PBAnimSlot* g_anims;             // 0x00478530
-PBSparkle* g_sparkles;           // 0x00478534
+PBDeferredAnim g_deferred[32];   // owned TBAnims waiting to be released
+PBAnimSlot g_nullSlot;           // zeroed dummy returned for bad ids
+PBAnimSlot* g_anims;
+PBSparkle* g_sparkles;
 
-// FUNCTION: PINBALL 0x00415190
 void __fastcall PBAnim_Init()
 {
     if (!g_anims) {
@@ -39,7 +38,6 @@ void __fastcall PBAnim_Init()
     }
 }
 
-// FUNCTION: PINBALL 0x004151d0
 void __fastcall PBAnim_Free()
 {
     if (g_anims) {
@@ -49,7 +47,6 @@ void __fastcall PBAnim_Free()
 }
 
 // Never returns NULL: an out-of-range id gets a freshly zeroed dummy slot.
-// FUNCTION: PINBALL 0x004151f0
 PBAnimSlot* __fastcall PBAnim_GetSlot(int id)
 {
     if (id >= 1 && id < 128)
@@ -58,7 +55,6 @@ PBAnimSlot* __fastcall PBAnim_GetSlot(int id)
     return &g_nullSlot;
 }
 
-// FUNCTION: PINBALL 0x00415220
 void __fastcall PBAnim_UpdateAll()
 {
     for (int i = 1; i < 128; i++)
@@ -69,7 +65,6 @@ void __fastcall PBAnim_UpdateAll()
 // Steps one slot. A ball touching the sprite (flags 0x180000) ends the slot unless the callback
 // returns true for event 3; otherwise the frame advances once `delay` ms have passed.
 // Callback events: 0 finished, 1 frame advanced, 2 idle tick, 3 ball hit (data = PBBall*).
-// FUNCTION: PINBALL 0x00415250
 void __fastcall PBAnim_Update(PBAnimSlot* s)
 {
     if (s->id == 0)
@@ -87,7 +82,7 @@ void __fastcall PBAnim_Update(PBAnimSlot* s)
         else
             ball = PBAnim_FindBall(x + r.w / 2, y + r.h / 2, 1, 1, s->margin);
         if (ball) {
-            bool keep = false;      // DECOMP: a flag, not `!cb || !cb()`: gives `cmp al,bl`
+            bool keep = false;
             if (s->cb)
                 keep = s->cb(3, s, ball);
             if (!keep) {
@@ -138,7 +133,6 @@ void __fastcall PBAnim_Update(PBAnimSlot* s)
 }
 
 // Returns the first active ball whose sprite centre is inside (x,y,w,h) grown by margin pixels.
-// FUNCTION: PINBALL 0x00415500
 PBBall* __fastcall PBAnim_FindBall(int x, int y, int w, int h, int margin)
 {
     int left = x - margin;
@@ -157,7 +151,6 @@ PBBall* __fastcall PBAnim_FindBall(int x, int y, int w, int h, int margin)
     return 0;
 }
 
-// FUNCTION: PINBALL 0x004155a0
 int __fastcall PBAnim_Start(TBAnim* anim, int seq, int fps, int loops, unsigned int flags,
                             unsigned int drawFlags, int z)
 {
@@ -177,10 +170,9 @@ static inline PBAnimSlot* NewSlot(int& id)
 }
 
 // Starts an animation in a free slot and draws its first frame. `anim` may also be 1..4 for the
-// shared table anims, or a file name with flag 0x400000. fps sets the per-frame delay
+// shared table anims, or a file name with flag. fps sets the per-frame delay
 // (1000/fps ms); a negative step plays backwards from the last frame; z < 0 adds draw flag 0x80.
 // Returns the slot id, or 0 if no slot / no anim / unknown sequence.
-// FUNCTION: PINBALL 0x004155d0
 int __fastcall PBAnim_StartEx(TBAnim* anim, int seq, int fps, int loops, unsigned int flags,
                               unsigned int drawFlags, int z, PBAnimCallback cb, void* user,
                               int margin, int x, int y, int step)
@@ -215,7 +207,7 @@ int __fastcall PBAnim_StartEx(TBAnim* anim, int seq, int fps, int loops, unsigne
         drawFlags |= 0x80;
     if (margin > 0 && cb)
         flags |= flags | (0x80000);
-    { s->numFrames = s->anim->SequenceLength(seq);  // DECOMP: braces only for codegen
+    { s->numFrames = s->anim->SequenceLength(seq);
     s->delay = 1000 / fps;
     s->seq = seq;
     s->nextTime = g_curTime + s->delay; }
@@ -237,7 +229,6 @@ int __fastcall PBAnim_StartEx(TBAnim* anim, int seq, int fps, int loops, unsigne
     return id;
 }
 
-// FUNCTION: PINBALL 0x00415790
 void __fastcall PBAnim_Stop(int id)
 {
     PBAnimSlot* s = PBAnim_GetSlot(id);
@@ -249,13 +240,11 @@ void __fastcall PBAnim_Stop(int id)
     }
 }
 
-// FUNCTION: PINBALL 0x004157e0
 void __fastcall PBAnim_ClearLoops(int id)
 {
     PBAnim_GetSlot(id)->loops = 0;
 }
 
-// FUNCTION: PINBALL 0x004157f0
 void __fastcall PBAnim_StopAll()
 {
     if (g_anims) {
@@ -265,7 +254,6 @@ void __fastcall PBAnim_StopAll()
 }
 
 // 1-based current frame, 0 for a bad id.
-// FUNCTION: PINBALL 0x00415820
 int __fastcall PBAnim_GetFrame(int id)
 {
     if (id >= 1 && id < 128)
@@ -273,14 +261,12 @@ int __fastcall PBAnim_GetFrame(int id)
     return 0;
 }
 
-// FUNCTION: PINBALL 0x00415840
 void __fastcall PBAnim_ClearDeferred()
 {
     memset(g_deferred, 0, sizeof(g_deferred));
 }
 
 // Counts down the deferred list once per frame; force releases everything (shutdown).
-// FUNCTION: PINBALL 0x00415860
 void __fastcall PBAnim_FlushDeferred(bool force)
 {
     PBDeferredAnim* d = g_deferred;
@@ -299,7 +285,6 @@ void __fastcall PBAnim_FlushDeferred(bool force)
 
 // Releases `anim` after `count` more calls to PBAnim_FlushDeferred (immediately if count <= 0).
 // If all 32 entries are in use the anim is simply not released.
-// FUNCTION: PINBALL 0x004158b0
 void __fastcall PBAnim_DeferRelease(TBAnim* anim, int count)
 {
     if (count <= 0) {
@@ -318,7 +303,6 @@ void __fastcall PBAnim_DeferRelease(TBAnim* anim, int count)
 }
 
 // Sparkle nextTime == 0 means the entry is free. Expired sparkles get a final 0x50 draw; live ones 0x48.
-// FUNCTION: PINBALL 0x004158f0
 void __fastcall PBSparkle_UpdateAll()
 {
     int now = g_curTime;
@@ -342,7 +326,6 @@ void __fastcall PBSparkle_UpdateAll()
 
 // Starts a sparkle centred on (x,y) for `duration` ms, `delay` ms per frame. Returns the sparkle
 // index, or -1 if sparkles are off, the pool is full, or one is already at the same spot.
-// FUNCTION: PINBALL 0x004159a0
 int __fastcall PBSparkle_Start(int x, int y, int duration, int delay)
 {
     if (!g_sparklesOn || g_tilted)
@@ -378,7 +361,6 @@ int __fastcall PBSparkle_Start(int x, int y, int duration, int delay)
     return i;
 }
 
-// FUNCTION: PINBALL 0x00415ae0
 void __fastcall PBSparkle_Kill(int i)
 {
     PBSparkle* p = &g_sparkles[i];
@@ -388,7 +370,6 @@ void __fastcall PBSparkle_Kill(int i)
     }
 }
 
-// FUNCTION: PINBALL 0x00415b20
 void __fastcall PBSparkle_KillAll()
 {
     if (g_sparkles) {
@@ -397,7 +378,6 @@ void __fastcall PBSparkle_KillAll()
     }
 }
 
-// FUNCTION: PINBALL 0x00415b40
 void __fastcall PBSparkle_Init()
 {
     if (!g_sparkles) {
@@ -407,7 +387,6 @@ void __fastcall PBSparkle_Init()
     }
 }
 
-// FUNCTION: PINBALL 0x00415b80
 void __fastcall PBSparkle_Free()
 {
     if (g_sparkles) {
@@ -416,7 +395,6 @@ void __fastcall PBSparkle_Free()
     }
 }
 
-// FUNCTION: PINBALL 0x00415ba0
 void __fastcall PBAnim_Shutdown()
 {
     PBSparkle_KillAll();

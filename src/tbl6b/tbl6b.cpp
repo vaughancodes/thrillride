@@ -23,7 +23,6 @@ static const int kSounds[] = {3200, 3204, 3205, 3206, 3207, 3208, 3209, 3210, 32
 static const int kLightVal[8] = {445, 406, 417, 422, 422, 417, 406, 445};
 
 // Cheat code compare: only every other character of code counts (see Tbl6A).
-// FUNCTION: TBL6B 0x10001000
 bool CheatMatch(const char* s, const char* code)
 {
     int n = strlen(s);
@@ -41,14 +40,12 @@ bool CheatMatch(const char* s, const char* code)
 }
 
 // Options table id; 16 uses a different animation speed and overlay value.
-// FUNCTION: TBL6B 0x10001070
 int GetTableId()
 {
     return g_api->GetSettings()->table;
 }
 
 // Append track-piece animation id `piece` to the replay list (max 4000). x/y are not used.
-// FUNCTION: TBL6B 0x10001080
 void Record(int piece, int x, int y)
 {
     g_api->KillAllSparkles();
@@ -60,7 +57,6 @@ void Record(int piece, int x, int y)
 
 // Shot lights (objects 10..17). sel (1..8) marks the last shot (state 3);
 // the rest are 0 when on, else 1 (2 once mode != 0). force redraws even if unchanged.
-// FUNCTION: TBL6B 0x100010b0
 void SetLights(char on, int sel, char force)
 {
     if (on != g_st.lightsOn || force) {
@@ -81,7 +77,6 @@ void SetLights(char on, int sel, char force)
 }
 
 // Timer callback 1.5 s after a shot: put the lights back to normal.
-// FUNCTION: TBL6B 0x10001150
 void RefreshLights()
 {
     if (!g_st.mode)
@@ -90,7 +85,6 @@ void RefreshLights()
 
 // endTimer callback (30.9 s after the first launch): switch to mode 1, show object 8
 // and turn the lights off. Retries every 2 s until at least two pieces are recorded.
-// FUNCTION: TBL6B 0x10001170
 void StartReplay()
 {
     g_disp->SetTimerVisible(0);
@@ -110,7 +104,6 @@ void StartReplay()
     g_api->StartAnimEx(1, 3, 0xf, 0, 0x40000, 0, -1, 0, 0, 0, 0, 0, 1);
 }
 
-// FUNCTION: TBL6B 0x10001270
 void GameTimeout()
 {
     g_st.timer = 0;
@@ -118,7 +111,6 @@ void GameTimeout()
 }
 
 // Gauge callback for f164: time left on the game timer scaled to 50..250.
-// FUNCTION: TBL6B 0x10001290
 int TimeGauge()
 {
     int left = 2000;
@@ -133,7 +125,6 @@ int TimeGauge()
 }
 
 // Back to TBL6MAIN: won = 2 if enough shots were made or the station was reached.
-// FUNCTION: TBL6B 0x100012d0
 void EndGame()
 {
     for (int i = 0; i < 10; i++)
@@ -158,7 +149,6 @@ void EndGame()
 
 // Common handler for the eight shots. obj = colliding object, x/y = screen position
 // (unused), piece = track-piece animation id, msg = message string id, light = 1..8.
-// FUNCTION: TBL6B 0x100013b0
 void ButtonHit(int obj, int x, int y, int piece, int msg, int light)
 {
     if (g_st.tilt)
@@ -196,7 +186,6 @@ void ButtonHit(int obj, int x, int y, int piece, int msg, int light)
     g_disp->Message(4, msg, 0, 0x4e3e, pts, light + 0x4f7d, 0, 2, 0, 0, 0x48);
 }
 
-// FUNCTION: TBL6B 0x10001570
 void TableTilt()
 {
     g_st.tilt = 1;
@@ -204,7 +193,6 @@ void TableTilt()
 }
 
 // One of 5 random voice clips (0xd47..).
-// FUNCTION: TBL6B 0x10001580
 void PlayVoice(int vol)
 {
     g_api->PlaySound(g_api->RandUnsigned(5) + 0xd47, 0, vol, 0, 0, -1);
@@ -212,7 +200,6 @@ void PlayVoice(int vol)
 
 // Animation callback (ev 1 = frame advanced): clears g_st.anim on the last frame and
 // plays sound cues at fixed frames of each track-piece animation; voices only in replay.
-// FUNCTION: TBL6B 0x100015b0
 char AnimEvent(int ev, TblAnim* anim)
 {
     if (ev == 1) {
@@ -276,7 +263,6 @@ char AnimEvent(int ev, TblAnim* anim)
     return 1;
 }
 
-// FUNCTION: TBL6B 0x100017b0
 void ResetOuts()
 {
     g_st.outCount = 0;
@@ -285,7 +271,6 @@ void ResetOuts()
 void LaunchBall();
 
 // TblDesc::Start: register the state block, start the gauge and the first launch (8 s).
-// FUNCTION: TBL6B 0x100017c0
 void TableStart()
 {
     g_api->Zero(&g_st, sizeof(g_st));
@@ -313,7 +298,6 @@ void TableStart()
 char LaunchDone(int ev, TblAnim* anim);
 
 // Plays the launch animation; LaunchDone puts the ball in play at frame 13.
-// FUNCTION: TBL6B 0x10001930
 void LaunchBall()
 {
     if (g_st.launchState == 0)
@@ -324,7 +308,6 @@ void LaunchBall()
 
 // On frame 13 of the launch: place and fire the ball, and start the 30.9 s end timer
 // and the game timer (timeScale seconds) the first time.
-// FUNCTION: TBL6B 0x10001990
 char LaunchDone(int ev, TblAnim* anim)
 {
     if (ev == 1 && anim->frame == 0xd) {
@@ -345,13 +328,11 @@ char LaunchDone(int ev, TblAnim* anim)
     return 1;
 }
 
-// FUNCTION: TBL6B 0x10001a70
 void TableSounds(int arg)
 {
     g_api->LoadSounds(kSounds, arg);
 }
 
-// FUNCTION: TBL6B 0x10001a90
 int TableQuery()
 {
     return 0;
@@ -362,7 +343,6 @@ int TableQuery()
 // play the next recorded piece, or when the list is used up act on the mode
 // (0/1 idle animation, 2 -> start the replay, 3 -> replay done, end in 1 s).
 // A new press of input 0 or 1 during the replay (after piece 2) skips to the end.
-// FUNCTION: TBL6B 0x10001aa0
 void TableUpdate()
 {
     static int s_prevButton0 = -1;
@@ -449,7 +429,6 @@ void TableUpdate()
     }
 }
 
-// FUNCTION: TBL6B 0x10001ed0
 extern "C" void Collide_Balltrap(PBBall* ball)
 {
     g_api->SetPosition(ball, 5275.0f, 5850.0f, 380.0f);
@@ -458,7 +437,6 @@ extern "C" void Collide_Balltrap(PBBall* ball)
 
 // Ball drained: relaunched while the game timer runs (lockLimit times at most);
 // on tilt see Tbl6A's Collide_Ballout; otherwise the table ends after 1 s.
-// FUNCTION: TBL6B 0x10001f10
 extern "C" void Collide_Ballout(PBBall* ball)
 {
     g_api->PlaySound(0xbc4, 0, 100, 0, 0, -1);
@@ -487,7 +465,6 @@ extern "C" void Collide_Ballout(PBBall* ball)
 
 // The station: ends the build. Scores 100000 + 10000 per recorded piece and moves to
 // mode 2 (replay starts once the current animation finishes).
-// FUNCTION: TBL6B 0x10002000
 extern "C" void Collide_Station(PBBall* ball)
 {
     ball->active = 0;
@@ -508,55 +485,46 @@ extern "C" void Collide_Station(PBBall* ball)
 }
 
 // The eight shots: object id, screen x/y, piece animation, message id, light index.
-// FUNCTION: TBL6B 0x10002110
 extern "C" void Collide_Left_Helix(PBBall* ball)
 {
     ButtonHit(ball->hitObj, 0x10f, 0xe7, 10, 0x4f2a, 1);
 }
 
-// FUNCTION: TBL6B 0x10002140
 extern "C" void Collide_Left_1_2_Turn(PBBall* ball)
 {
     ButtonHit(ball->hitObj, 0x11a, 0x132, 6, 0x4f25, 2);
 }
 
-// FUNCTION: TBL6B 0x10002170
 extern "C" void Collide_Left_1_4_Turn(PBBall* ball)
 {
     ButtonHit(ball->hitObj, 0x14a, 0x11b, 8, 0x4f27, 3);
 }
 
-// FUNCTION: TBL6B 0x100021a0
 extern "C" void Collide_Single_Dip(PBBall* ball)
 {
     ButtonHit(ball->hitObj, 0x174, 0x110, 11, 0x4f29, 4);
 }
 
-// FUNCTION: TBL6B 0x100021d0
 extern "C" void Collide_Double_Dip(PBBall* ball)
 {
     ButtonHit(ball->hitObj, 0x1ab, 0x110, 11, 0x4f28, 5);
 }
 
-// FUNCTION: TBL6B 0x10002200
 extern "C" void Collide_Right_1_4_Turn(PBBall* ball)
 {
     ButtonHit(ball->hitObj, 0x1d5, 0x11b, 7, 0x4f26, 6);
 }
 
-// FUNCTION: TBL6B 0x10002230
 extern "C" void Collide_Right_1_2_Turn(PBBall* ball)
 {
     ButtonHit(ball->hitObj, 0x207, 0x132, 5, 0x4f24, 7);
 }
 
-// FUNCTION: TBL6B 0x10002260
 extern "C" void Collide_Right_Helix(PBBall* ball)
 {
     ButtonHit(ball->hitObj, 0x213, 0xe7, 9, 0x4f2b, 8);
 }
 
-// FUNCTION: TBL6B 0x10002290
 void TableEnd()
 {
     if (g_api)
@@ -564,7 +532,6 @@ void TableEnd()
 }
 
 // TblDesc::Cheat: the one code gives a 180 s game timer.
-// FUNCTION: TBL6B 0x100022b0
 int TableCheat(const char* code, int sound, int msgId, char** str)
 {
     char on = g_api->GetGame()->cheatsOn;
@@ -579,7 +546,6 @@ int TableCheat(const char* code, int sound, int msgId, char** str)
     return 0;
 }
 
-// FUNCTION: TBL6B 0x10002320
 extern "C" void InitTable(TblApi* api, TblDesc** out)
 {
     g_api = api;

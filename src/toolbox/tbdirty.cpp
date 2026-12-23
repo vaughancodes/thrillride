@@ -8,7 +8,6 @@
 int TBDirty::s_poolSize;
 TBDirtyRect* TBDirty::s_freeList;
 
-// FUNCTION: PINBALL 0x00441db0
 int __fastcall TBDirty::Init(int count)
 {
     if (count < 0)
@@ -31,7 +30,6 @@ int __fastcall TBDirty::Init(int count)
 }
 
 // Free all pool chunks. Refuses (with an error) while any rect is still on a list.
-// FUNCTION: PINBALL 0x00441e20
 void TBDirty::Reset()
 {
     TBDirtyRect* r;
@@ -62,7 +60,6 @@ void TBDirty::Reset()
 
 // Add src's rects to this list. If this list is empty, the head and nodes are copied 1:1 instead
 // (the head has the same layout as a node, hence the casts).
-// FUNCTION: PINBALL 0x00441ea0
 void TBDirty::Copy(TBDirty* src, int* clip)
 {
     if (!src)
@@ -98,9 +95,6 @@ void TBDirty::Copy(TBDirty* src, int* clip)
 // Add rect x,y,w,h (clipped to clip = {x, y, w, h}). Flag 0x10 trims it against rects it
 // overlaps along one edge (and drops it if it ends up empty); flag 8 merges it with any rect when
 // the union is at most 20 pixels bigger than the two areas. Merging restarts the scan.
-// DECOMP: the scan is a `while (cur != end)` with end = 0 at entry (MSVC rotates it; a do-while
-// inside `if (cur)` puts the free-and-return blocks before the bounds update instead of after).
-// FUNCTION: PINBALL 0x00441f70
 void TBDirty::Add(int x, int y, int w, int h, int* clip)
 {
     if (m_flags & 0x20)
@@ -227,12 +221,10 @@ int TBDirty::s_depth;
 
 // Adds the bounding box of a line (plus a 1-pixel border on the thin side); long diagonal
 // lines are split recursively (up to 2 levels) into smaller boxes.
-// FUNCTION: PINBALL 0x004422e0
 void TBDirty::AddLine(int* pts, int* clip)
 {
     if (m_flags & 0x20)
         return;
-    // DECOMP: the box is two point structs (lo.x stays in a stack slot, the rest go to registers).
     // As 8-byte locals, lo shares its slot with the 8-byte end point e below; one 16-byte box
     // shared r[4]'s slot instead (stack slots are shared between same-sized locals).
     struct Pt { int x, y; } lo, hi;
@@ -260,16 +252,11 @@ void TBDirty::AddLine(int* pts, int* clip)
     int h = hi.y - lo.y + 1;
     if (w > 16 && h > 16 && s_depth < 2) {
         s_depth++;
-        // DECOMP: the end points are struct locals (slot order) and the third box is computed
-        // in place into a and the midpoint before the stores.
         Pt a, e;
         a.x = pts[0];
         a.y = pts[1];
         e.x = pts[2];
         e.y = pts[3];
-        // DECOMP: the midpoint is read through reference locals: with them the quarter points
-        // `mx += ..` / `my += ..` are computed in place in mx/my's registers as in the original
-        // (plain ints give the sums fresh scratch registers, 0.957 -> 0.988).
         int mx0 = (e.x - a.x) / 2 + a.x;
         int& mx = mx0;
         int r[4];
@@ -302,7 +289,6 @@ void TBDirty::AddLine(int* pts, int* clip)
 
 // Copies every dirty rect of `buf` (0 = current buffer) to its window/linked buffer; with
 // flag 4 the rects are first cleared (FillRect) with clipping and dirty tracking disabled.
-// FUNCTION: PINBALL 0x00442490
 void TBDirty::Flush(TBBuffer* buf)
 {
     unsigned int savedFlags;
@@ -345,7 +331,6 @@ void TBDirty::Flush(TBBuffer* buf)
 }
 
 // Give every rect back to the free list and reset the bounding box.
-// FUNCTION: PINBALL 0x004425c0
 void TBDirty::Clear()
 {
     TBDirtyRect* r;

@@ -3,7 +3,7 @@
 #include <windows.h>
 #include <locale.h>
 
-#pragma optimize("s", on)   // DECOMP: size-optimised codegen reproduces these CRT objects
+#pragma optimize("s", on)
 
 extern "C" {
 typedef void (__cdecl *PFV)(void);
@@ -49,8 +49,6 @@ void __cdecl _cexit(void);
 
 // FP startup: install the float-format hooks, check for the Pentium FDIV bug,
 // set the default x87 precision and clear pending exceptions.
-// FUNCTION: TBL6B 0x10002430
-// SYMBOL: __fpmath
 void __cdecl _fpmath(void)
 {
     _cfltcvt_init();
@@ -60,15 +58,11 @@ void __cdecl _fpmath(void)
 }
 
 // No-op since the x87 status is cleared in _fpmath (kept for old callers).
-// FUNCTION: TBL6B 0x10002447
-// SYMBOL: __fpclear
 void __cdecl _fpclear(void)
 {
 }
 
 // Fill the printf/scanf float conversion table.
-// FUNCTION: TBL6B 0x10002448
-// SYMBOL: __cfltcvt_init
 void __cdecl _cfltcvt_init(void)
 {
     _cfltcvt_tab[0] = (PFV)_cfltcvt;
@@ -80,7 +74,6 @@ void __cdecl _cfltcvt_init(void)
 }
 
 // "C" locale: plain ASCII. Otherwise take the locale lock only while setlocale is running.
-// FUNCTION: TBL6B 0x10002480
 int __cdecl toupper(int c)
 {
     int local_lock_flag;
@@ -110,8 +103,6 @@ int __cdecl toupper(int c)
 }
 
 // toupper with the locale already locked; handles DBCS lead bytes via LCMapString.
-// FUNCTION: TBL6B 0x100024ef
-// SYMBOL: __toupper_lk
 int __cdecl _toupper_lk(int c)
 {
     int size;
@@ -151,8 +142,6 @@ int __cdecl _toupper_lk(int c)
 }
 
 // DLL CRT startup/shutdown (dllcrt0.c): heap, TLS, stdio, args and static constructors.
-// FUNCTION: TBL6B 0x100025bb
-// SYMBOL: __CRT_INIT@12
 BOOL WINAPI _CRT_INIT(HANDLE hDllHandle, DWORD dwReason, LPVOID lpreserved)
 {
     if (dwReason == DLL_PROCESS_ATTACH) {

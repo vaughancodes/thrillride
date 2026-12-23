@@ -4,11 +4,10 @@
 #include <stdio.h>
 #include <stdarg.h>
 
-static char s_msgBuf[0x800];     // 0x004900d4
-static char s_pathBuf[0x100];    // 0x004908d4
+static char s_msgBuf[0x800];
+static char s_pathBuf[0x100];
 
 // printf-style MessageBox on the main window; type is the MB_* flags.
-// FUNCTION: PINBALL 0x0044e310
 void TBMessageBox(UINT type, const char* caption, const char* fmt, ...)
 {
     va_list args;
@@ -19,7 +18,6 @@ void TBMessageBox(UINT type, const char* caption, const char* fmt, ...)
 
 // Builds a full path: dir (default ".") joined with name unless name is absolute.
 // If dir names a file (has an extension) the file part is dropped first. Returns s_pathBuf.
-// FUNCTION: PINBALL 0x0044e350
 char* __fastcall TBFullPath(const char* dir, const char* name)
 {
     char* file = 0;

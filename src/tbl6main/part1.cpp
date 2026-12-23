@@ -15,21 +15,20 @@
 
 TblApi* g_api;
 ScoreBoardContainer* g_scoreBoard;
-TableDesc g_desc; // 0x100187d0
+TableDesc g_desc;
 
-unsigned int g_gaugeTick; // 0x100187c8
-extern const int g_coasterGoal[];  // 0x1001556c
-extern const char g_coasterSounds[]; // 0x10015560
-extern const int g_dropFlash[];  // 0x100151e8
-extern const char g_tableSounds[]; // 0x1001510c
-extern Box g_stuckBoxes[4];        // 0x10015498
+unsigned int g_gaugeTick;
+extern const int g_coasterGoal[];
+extern const char g_coasterSounds[];
+extern const int g_dropFlash[];
+extern const char g_tableSounds[];
+extern Box g_stuckBoxes[4];
 struct TrapAward { int msg, score, weight; };
-extern TrapAward g_trapAwards[50];  // 0x10015240
-extern const unsigned int g_mysteryLockChance[];  // 0x10015230 mystery thresholds [3]
-typedef bool (*InBoxBool)(Box* b, PBBall* ball); // DECOMP: callers test al
+extern TrapAward g_trapAwards[50];
+extern const unsigned int g_mysteryLockChance[];  // mystery thresholds [3]
+typedef bool (*InBoxBool)(Box* b, PBBall* ball);
 
 // Returns v rescaled to length len (zero vector stays zero).
-// FUNCTION: TBL6MAIN 0x10001000
 Vec3 ScaleTo(Vec3 v, float len)
 {
     Vec3 r;
@@ -47,7 +46,6 @@ Vec3 ScaleTo(Vec3 v, float len)
 }
 
 // True if all n bytes at p equal c.
-// FUNCTION: TBL6MAIN 0x100010a0
 bool AllEqual(const char* p, int n, char c)
 {
     while (n > 0) {
@@ -60,7 +58,6 @@ bool AllEqual(const char* p, int n, char c)
 }
 
 // Ball position inside the axis-aligned box (inclusive)?
-// FUNCTION: TBL6MAIN 0x100010c0
 int InBox(Box* b, PBBall* ball)
 {
     float* p = &ball->px;
@@ -73,7 +70,6 @@ int InBox(Box* b, PBBall* ball)
 
 // Case-insensitive compare of a against every other char of w (w[0], w[2], ...). The cheat
 // codes below are stored padded with junk chars in between so they don't show up in a hex dump.
-// FUNCTION: TBL6MAIN 0x10001120
 bool StrEqWide(const char* a, const char* w)
 {
     int n = strlen(a);
@@ -90,7 +86,6 @@ bool StrEqWide(const char* a, const char* w)
 }
 
 // (Re)start the timer in *timer; secs <= 0 just kills it.
-// FUNCTION: TBL6MAIN 0x10001190
 void SetTimer(int* timer, float secs, TimerCb cb)
 {
     if (*timer)
@@ -100,13 +95,11 @@ void SetTimer(int* timer, float secs, TimerCb cb)
         *timer = g_api->CreateTimer(secs, cb);
 }
 
-// FUNCTION: TBL6MAIN 0x100011e0
 int Get_Bit_Depth()
 {
     return *(int*)(g_api->GetSettings() + 0x144);
 }
 
-// FUNCTION: TBL6MAIN 0x100011f0
 void Timer_Ball_Save()
 {
     g_ts.ballSaveTimer = 0;
@@ -114,7 +107,6 @@ void Timer_Ball_Save()
 }
 
 // Blink callback: lamp blink period follows the time left on ballSaveTimer (50..250).
-// FUNCTION: TBL6MAIN 0x10001210
 int Blink_Ball_Save()
 {
     int v = 0;
@@ -125,7 +117,6 @@ int Blink_Ball_Save()
 }
 
 // Start (or extend) ballSaveTimer and blink lamp 0 while it runs; ignored while tilted is set.
-// FUNCTION: TBL6MAIN 0x10001250
 void Start_Ball_Save(float secs)
 {
     if (g_ts.ballSaveTimer) {
@@ -142,7 +133,6 @@ void Start_Ball_Save(float secs)
 }
 
 // End of the 5 s jackpot window opened in TableNewBall (lamps 0x36/0x39); jackpotTimer is its timer.
-// FUNCTION: TBL6MAIN 0x100012e0
 void End_Jackpot_Window()
 {
     if (g_ts.jackpotTimer) {
@@ -154,7 +144,6 @@ void End_Jackpot_Window()
     }
 }
 
-// FUNCTION: TBL6MAIN 0x10001340
 int Blink_Jackpot_Window()
 {
     int v = 0;
@@ -165,45 +154,38 @@ int Blink_Jackpot_Window()
 }
 
 // Timer callbacks that close short "combo" windows (ramp2Combo..ramp5Combo hold the timer handles).
-// FUNCTION: TBL6MAIN 0x10001380
 void Timer_Ramp2_Combo()
 {
     g_ts.ramp2Combo = 0;
 }
 
-// FUNCTION: TBL6MAIN 0x10001390
 void Timer_Trap1_Combo()
 {
     g_ts.trap1Combo = 0;
 }
 
-// FUNCTION: TBL6MAIN 0x100013a0
 void Timer_Ramp3_Combo()
 {
     g_ts.ramp3Combo = 0;
 }
 
-// FUNCTION: TBL6MAIN 0x100013b0
 void Timer_Trap2_Combo()
 {
     g_ts.trap2Combo = 0;
 }
 
-// FUNCTION: TBL6MAIN 0x100013c0
 void Timer_Ramp5_Combo()
 {
     g_ts.ramp5Combo = 0;
 }
 
 // Single-ball play? The orbit/ramp combo awards are only given then.
-// FUNCTION: TBL6MAIN 0x100013d0
 bool Is_Single_Ball()
 {
     return g_api->NumBalls() <= 1;
 }
 
 // AnimCb for the gate animations started in Update_Gates.
-// FUNCTION: TBL6MAIN 0x100013f0
 bool Anim_Gate(int a, char* obj)
 {
     if (a == 0)
@@ -211,7 +193,6 @@ bool Anim_Gate(int a, char* obj)
     return true;
 }
 
-// FUNCTION: TBL6MAIN 0x10001420
 bool Check_Extra_Ball()
 {
     bool r = g_api->CanAwardExtraBall();
@@ -223,7 +204,6 @@ bool Check_Extra_Ball()
 }
 
 // Random roll against the player setting at options[0x44/4] (a percentage, 0..99).
-// FUNCTION: TBL6MAIN 0x10001440
 bool Roll_Extra_Ball()
 {
     if (!g_api->CanAwardExtraBall())
@@ -231,7 +211,6 @@ bool Roll_Extra_Ball()
     return g_api->RandomRange(0, 0x63, 3) < g_ts.options[0x44 / 4];
 }
 
-// FUNCTION: TBL6MAIN 0x10001480
 void Play_Hit_Speech()
 {
     switch (g_api->RandUnsigned(4)) {
@@ -251,7 +230,6 @@ void Play_Hit_Speech()
 }
 
 // SetAmbient(0xfab) while flag 13 or 15 is running, else SetAmbient(0xfa1) (same id as g_desc.music).
-// FUNCTION: TBL6MAIN 0x10001500
 void Play_Table_Music()
 {
     bool b = TestFlag(13) || TestFlag(15);
@@ -263,7 +241,6 @@ void Play_Table_Music()
 
 // Switch to the Tbl6A / Tbl6B sub-table. Our state is saved first so TableStart can reload it
 // when we come back. If MusicBusy says the game is busy, retry in 2 s.
-// FUNCTION: TBL6MAIN 0x10001540
 void Go_Tbl6A()
 {
     g_ts.modeStarting = 1;
@@ -281,7 +258,6 @@ void Go_Tbl6A()
     g_api->SetTable("TBL6A", 2, 0);
 }
 
-// FUNCTION: TBL6MAIN 0x100015e0
 void Go_Tbl6B()
 {
     g_ts.modeStarting = 1;
@@ -302,7 +278,6 @@ void Go_Tbl6B()
 // Two gauges on display 3 (SetDigit slots 2 and 3), stepped one unit per call towards their
 // target (only every 6th call unless force). Slot 2: speedCountdown (speedShots while flag 12 is on),
 // clamped 0..99, in half steps. Slot 3: speedMeter/5 clamped 0..19. shownCountdown/shownMeter = shown values.
-// FUNCTION: TBL6MAIN 0x10001680
 void Update_Gauges(bool force)
 {
     if (g_gaugeTick++ % 6 == 0 || force) {
@@ -329,7 +304,6 @@ void Update_Gauges(bool force)
 }
 
 
-// FUNCTION: TBL6MAIN 0x100017f0
 void Light_Extra_Ball()
 {
     if (Check_Extra_Ball()) {
@@ -340,7 +314,6 @@ void Light_Extra_Ball()
     }
 }
 
-// FUNCTION: TBL6MAIN 0x10001840
 void Set_Lamp(int id, char on)
 {
     if (on)
@@ -349,7 +322,6 @@ void Set_Lamp(int id, char on)
         g_api->LampOff(id, -1);
 }
 
-// FUNCTION: TBL6MAIN 0x10001870
 void Update_Trap2_Lamp()
 {
     Set_Lamp(0x3a, Is_Ride_Ready() | g_ts.extraBallLit);
@@ -357,7 +329,6 @@ void Update_Trap2_Lamp()
 
 // Refresh every playfield lamp from g_ts: 9..14 letters, 0x13..0x16 lane/gate lamps,
 // 0x17..0x25 the 15 target lamps (0x26 repeats target 4), plus the blinking current zone (curZone) and ride (rideSel).
-// FUNCTION: TBL6MAIN 0x10001890
 void Update_Lamps()
 {
     int i;
@@ -380,7 +351,6 @@ void Update_Lamps()
 }
 
 // Light letter i (lamp 9+i) and show the letters message with the lit-letter bitmask.
-// FUNCTION: TBL6MAIN 0x10001960
 void Light_Letter(int i, int, bool)
 {
     if (!g_ts.letters[i]) {
@@ -399,7 +369,6 @@ void Light_Letter(int i, int, bool)
 
 // Mark target lamp i; completing 5..9, 10..14 or all 15 lights letters 2, 1 and 0
 // (all 15 also resets the bank).
-// FUNCTION: TBL6MAIN 0x10001a10
 void Light_Target(int i)
 {
     g_ts.targetLamps[i] = 1;
@@ -415,7 +384,6 @@ void Light_Target(int i)
 }
 
 // Move the ride selector (rideSel, 0..4) by d, skipping rides whose target lamp is lit.
-// FUNCTION: TBL6MAIN 0x10001ab0
 void Cycle_Ride(int d)
 {
     int n = 5;
@@ -432,7 +400,6 @@ void Cycle_Ride(int d)
 }
 
 // Pick the next unlit zone 10..14 for nextZone.
-// FUNCTION: TBL6MAIN 0x10001af0
 void Next_Zone()
 {
     if (g_ts.nextZone < 10 || g_ts.nextZone > 14)
@@ -444,7 +411,6 @@ void Next_Zone()
     } while (g_ts.targetLamps[g_ts.nextZone] && n-- > 0);
 }
 
-// FUNCTION: TBL6MAIN 0x10001b50
 void Reset_Dropa_Lamps()
 {
     for (int j = 0; j < 6; j++) {
@@ -454,7 +420,6 @@ void Reset_Dropa_Lamps()
 }
 
 // m = 1 lights the thrill-zone ride (zoneRideLit, lamps 0x31/0x32), m = 0 unlights it.
-// FUNCTION: TBL6MAIN 0x10001b90
 void Set_Zone_Ride(int m)
 {
     switch (m) {
@@ -490,7 +455,6 @@ void Set_Zone_Ride(int m)
     }
 }
 
-// FUNCTION: TBL6MAIN 0x10001ce0
 void Start_Effects()
 {
     g_api->StartAnim(1, 0x1f7, 0xc, -1, 0x200000, 0, -1);
@@ -498,7 +462,6 @@ void Start_Effects()
 }
 
 // Common reset when (re)entering this table; name is the sub-table we came from ("" = none).
-// FUNCTION: TBL6MAIN 0x10001d30
 void Init_Table_Reset(const char* name)
 {
     g_api->SetAmbient(0);
@@ -518,7 +481,6 @@ void Init_Table_Reset(const char* name)
 static const int s_vals[] = { 0, 80, 40, 120, 20, 60, 100, 140, -1 }; // -1 terminated, stored at obj+0x18
 
 // Second half of entering the table. options[0x14c/4] (thresholds 25/50/75) sets how many 1000+i objects to spawn.
-// FUNCTION: TBL6MAIN 0x10001da0
 void Init_Table_Objects(const char* name)
 {
     if (!*name) {
@@ -551,7 +513,6 @@ void Init_Table_Objects(const char* name)
     Start_Effects();
 }
 
-// FUNCTION: TBL6MAIN 0x10001ea0
 void Init_Table_Variant(const char* name)
 {
     Init_Table_Reset(name);
@@ -561,7 +522,6 @@ void Init_Table_Variant(const char* name)
 
 // Open/close the two gates (objects 10 and 11) from laneLamps[0] / laneLamps[3].
 // which: 0 = both, 1 = left only, 2 = right only. leftGate/rightGate remember the last state (-1 = unknown).
-// FUNCTION: TBL6MAIN 0x10001ed0
 void Update_Gates(int which)
 {
     if (which <= 0 || which == 1) {
@@ -592,7 +552,6 @@ void Update_Gates(int which)
     }
 }
 
-// FUNCTION: TBL6MAIN 0x10002050
 void TableTilt()
 {
     g_ts.tilted = 1;
@@ -600,7 +559,6 @@ void TableTilt()
 }
 
 // Per-frame update (TableDesc::Update): run every mode's tick.
-// FUNCTION: TBL6MAIN 0x10002060
 void TableUpdate()
 {
     Update_Gauges(false);
@@ -623,7 +581,6 @@ void TableUpdate()
 }
 
 // TableDesc::Save. The save key is (player+0x260 value + 1) << 16 | 1000.
-// FUNCTION: TBL6MAIN 0x100020c0
 void SaveTableState()
 {
     char* p = g_api->GetGame();
@@ -631,7 +588,6 @@ void SaveTableState()
 }
 
 // TableDesc::FlipperKey: rotate the four lane lamps (laneLamps[4..7] -> lamps 0xf..0x12) left/right.
-// FUNCTION: TBL6MAIN 0x100020f0
 void RotateLanes(int d)
 {
     char t;
@@ -655,7 +611,6 @@ void RotateLanes(int d)
     }
 }
 
-// FUNCTION: TBL6MAIN 0x10002190
 void TableSounds(int a)
 {
     g_api->LoadSounds(g_tableSounds, a);
@@ -663,7 +618,6 @@ void TableSounds(int a)
 
 // TableDesc::NewBall (ballCount counts the calls): restart the ball-save ballSaveTimer (options[0x10] secs),
 // open the 5 s 0x36/0x39 jackpot window, and apply the gate setting options[0x12].
-// FUNCTION: TBL6MAIN 0x100021b0
 void TableNewBall()
 {
     g_ts.ballSavesUsed = 0;
@@ -703,15 +657,14 @@ void TableNewBall()
 }
 
 struct FlipperCfg { int d[21]; };  // 0x54 bytes, copied to flipper object +0x118
-extern const FlipperCfg g_leftFlipperCfg;  // 0x10015164 left flipper settings
-extern const FlipperCfg g_rightFlipperCfg;  // 0x100151b8 right flipper settings
+extern const FlipperCfg g_leftFlipperCfg;  // left flipper settings
+extern const FlipperCfg g_rightFlipperCfg;  // right flipper settings
 
 struct FlipperObj { char pad[0x118]; FlipperCfg cfg; };
 
 // TableDesc::Start: table init. mode 1 = coming back from a sub-table (reload the saved g_ts and
 // clear all timers/sound handles, which are stale; sub 1/2 = returned from Tbl6A/Tbl6B and gets
 // that ride's target), mode 2 = fresh start. Then common lamp/flipper setup.
-// FUNCTION: TBL6MAIN 0x10002370
 void TableStart(int mode, int sub)
 {
     g_api->Zero(&g_ts, sizeof(g_ts));
@@ -873,7 +826,6 @@ void TableStart(int mode, int sub)
     g_api->GetFlipperShape(1);
 }
 
-// FUNCTION: TBL6MAIN 0x10002910
 void Event_Jackpot()
 {
     g_api->PlaySound(0xe12, 0, 100, 0, 0, -1);
@@ -882,7 +834,6 @@ void Event_Jackpot()
 
 // Drop target bank A (ids 12..14, two drops each in dropaDown[]); lamps 3..8. While zoneRidesStarted <= 5 and
 // options[0x54/4] <= 2 one hit drops both of a pair. All six: 25,000, flag 11, Add_Bonus_X(1).
-// FUNCTION: TBL6MAIN 0x10002940
 extern "C" void Collide_Dropa(PBBall* ball)
 {
     int id = ball->m_hitObj;
@@ -922,7 +873,6 @@ extern "C" void Collide_Dropa(PBBall* ball)
 }
 
 // Call AddBonusMultiplier n times and optionally show message 0x4e31 with the GetBonusMultiplier() count.
-// FUNCTION: TBL6MAIN 0x10002ad0
 void Add_Bonus_X(int n, bool b)
 {
     for (; n > 0; n--)
@@ -932,7 +882,6 @@ void Add_Bonus_X(int n, bool b)
 }
 
 // Drop target bank B (ids 15..17).
-// FUNCTION: TBL6MAIN 0x10002b20
 extern "C" void Collide_Dropb(PBBall* ball)
 {
     int id = ball->m_hitObj;
@@ -962,8 +911,6 @@ extern "C" void Collide_Dropb(PBBall* ball)
 
 // Orbit award ladder on count orbitCount+add. quiet = only ask "is there an award at this count?"
 // (used to find how many more orbits to the next one). Returns true if there is one.
-// DECOMP: `r = true;` in every case (not once after the switch) keeps r a bool in bl to the end.
-// FUNCTION: TBL6MAIN 0x10002c50
 bool Check_Orbit_Award(bool quiet, int add)
 {
     bool r = false;
@@ -1051,7 +998,6 @@ done:
 }
 
 // Orbit shot; at most one per 5 seconds (lastOrbit).
-// FUNCTION: TBL6MAIN 0x10002ea0
 extern "C" void Collide_Orbit1(PBBall* ball)
 {
     float now = g_api->GetTime();
@@ -1093,13 +1039,11 @@ extern "C" void Collide_Orbit1(PBBall* ball)
 }
 
 // Orbit02..05: lastOrbitSensor = id of the last orbit sensor hit; 03/04 only act when it was 0x35.
-// FUNCTION: TBL6MAIN 0x10003110
 extern "C" void Collide_Orbit02(PBBall* ball)
 {
     g_ts.lastOrbitSensor = ball->m_hitObj;
 }
 
-// FUNCTION: TBL6MAIN 0x10003120
 extern "C" void Collide_Orbit03(PBBall* ball)
 {
     if (g_ts.lastOrbitSensor == 0x35)
@@ -1107,7 +1051,6 @@ extern "C" void Collide_Orbit03(PBBall* ball)
     g_ts.lastOrbitSensor = ball->m_hitObj;
 }
 
-// FUNCTION: TBL6MAIN 0x10003150
 extern "C" void Collide_Orbit04(PBBall* ball)
 {
     if (g_ts.lastOrbitSensor == 0x35 && !Is_Ramp2_Multiball()) {
@@ -1118,13 +1061,11 @@ extern "C" void Collide_Orbit04(PBBall* ball)
     g_ts.lastOrbitSensor = ball->m_hitObj;
 }
 
-// FUNCTION: TBL6MAIN 0x100031b0
 extern "C" void Collide_Orbit05(PBBall* ball)
 {
     g_ts.ramp1Launched = 0;
 }
 
-// FUNCTION: TBL6MAIN 0x100031c0
 extern "C" void Collide_Balltrap(PBBall* ball)
 {
     g_api->SetPosition(ball, 6278.0f, 17945.0f, 380.0f);
@@ -1133,7 +1074,6 @@ extern "C" void Collide_Balltrap(PBBall* ball)
 
 // Ball drained. While the ball-save ballSaveTimer runs (and fewer than options[0x3c/4] saves were
 // used, ballSavesUsed) the ball is relaunched instead.
-// FUNCTION: TBL6MAIN 0x10003200
 extern "C" void Collide_Ballout(PBBall* ball)
 {
     ball->m_active = 0;
@@ -1172,7 +1112,6 @@ extern "C" void Collide_Ballout(PBBall* ball)
     }
 }
 
-// FUNCTION: TBL6MAIN 0x10003350
 extern "C" void Collide_Ballout01(PBBall* ball)
 {
     if (!Is_Ramp2_Multiball()) {
@@ -1183,7 +1122,6 @@ extern "C" void Collide_Ballout01(PBBall* ball)
     }
 }
 
-// FUNCTION: TBL6MAIN 0x100033a0
 extern "C" void Collide_Slingshotl(PBBall* ball)
 {
     if (!g_ts.tilted && ball->m_kicked) {
@@ -1194,7 +1132,6 @@ extern "C" void Collide_Slingshotl(PBBall* ball)
     }
 }
 
-// FUNCTION: TBL6MAIN 0x10003420
 extern "C" void Collide_Slingshotr(PBBall* ball)
 {
     if (!g_ts.tilted && ball->m_kicked) {
@@ -1206,7 +1143,6 @@ extern "C" void Collide_Slingshotr(PBBall* ball)
 }
 
 // Message callback (passed to g_scoreBoard->Message with an event number): plays the matching sound.
-// FUNCTION: TBL6MAIN 0x100034a0
 void Message_Event(int ev)
 {
     switch (ev) {
@@ -1252,7 +1188,6 @@ void Message_Event(int ev)
 
 // Random award, weighted by the case ranges of Random(0, 110). Awards that are not available now
 // re-roll; after 1000 tries it falls back to 100,000 points.
-// FUNCTION: TBL6MAIN 0x10003620
 void Mystery_Award()
 {
     int award = 0;
@@ -1417,7 +1352,7 @@ holdBonus:
     goto show;
 lightRide:
     g_ts.rideLit = 1;
-    if (!g_ts.rideLit) // DECOMP: dead re-test of the store (no code); its edge lays balls out after bonusX1 (wave 38)
+    if (!g_ts.rideLit)
         goto bonusX;
     Update_Lamps();
     msg = 0x4e6c;
@@ -1469,7 +1404,6 @@ show:
 }
 
 // timer1942 expired (30 s SetDoubleScoring mode started by Mystery_Award / the 1942 code).
-// FUNCTION: TBL6MAIN 0x10003c40
 void Timer_1942()
 {
     g_api->SetDoubleScoring(false);
@@ -1478,7 +1412,6 @@ void Timer_1942()
 
 // Trap 1: picks one of the 50 g_trapAwards by weight, never repeating until all were given
 // (trapAwardUsed). Hold time scales with g_scoreBoard->TotalTime(), cut to 60% in multiball.
-// FUNCTION: TBL6MAIN 0x10003c60
 extern "C" void Collide_Trap1(PBBall* ball)
 {
     if (TestFlag(14)) {
@@ -1541,7 +1474,6 @@ extern "C" void Collide_Trap1(PBBall* ball)
 }
 
 // Jackpot: score plus four AddBonusMultiplier awards.
-// FUNCTION: TBL6MAIN 0x10003ee0
 void Award_Jackpot(int score)
 {
     End_Jackpot_Window();
@@ -1555,7 +1487,6 @@ void Award_Jackpot(int score)
 
 // Timer callback (4 s after Trap2): start the ride chosen by rideSel.
 // 0 kiss tower, 1 bumper cars, 2 Tbl6A, 3 Tbl6B, 4 falcon.
-// FUNCTION: TBL6MAIN 0x10003f70
 void Start_Ride(PBBall* ball)
 {
     int m = g_ts.rideSel;
@@ -1588,7 +1519,6 @@ void Start_Ride(PBBall* ball)
 }
 
 // Trap 2: starts the ride selected by rideSel when it is lit (rideLit, Is_Ride_Ready).
-// FUNCTION: TBL6MAIN 0x10004020
 extern "C" void Collide_Trap2(PBBall* ball)
 {
     g_api->AddScore(5000);
@@ -1628,7 +1558,6 @@ extern "C" void Collide_Trap2(PBBall* ball)
     Hit_Lamp(0x3a);
 }
 
-// FUNCTION: TBL6MAIN 0x10004230
 extern "C" void Collide_Watersplash(PBBall* ball)
 {
     if (g_ts.options[0x14c / 4] >= 50 && !TestFlag(13) && !TestFlag(15) && !g_ts.cfallAnim)
@@ -1636,7 +1565,6 @@ extern "C" void Collide_Watersplash(PBBall* ball)
 }
 
 // Launch the ball up spline 0x25 at 3x its speed, clamped to 300..500.
-// FUNCTION: TBL6MAIN 0x10004290
 extern "C" void Collide_Ramp1Target(PBBall* ball)
 {
     float s = Length(*(Vec3*)ball) * 3.0f;
@@ -1648,7 +1576,6 @@ extern "C" void Collide_Ramp1Target(PBBall* ball)
     g_ts.ramp1Launched = 1;
 }
 
-// FUNCTION: TBL6MAIN 0x10004330
 extern "C" void Collide_Spline_Ball_Launch(PBBall* ball)
 {
     if (ball->m_wireEnd == 1)
@@ -1656,7 +1583,6 @@ extern "C" void Collide_Spline_Ball_Launch(PBBall* ball)
 }
 
 // Relaunch the plunger ball on spline 0x74; t is scaled by 300 and clamped to 200..400.
-// FUNCTION: TBL6MAIN 0x10004350
 void Launch_Ball(int v, float t, bool snd)
 {
     t = ClampF(t * 300.0f, 200.0f, 400.0f);
@@ -1667,14 +1593,12 @@ void Launch_Ball(int v, float t, bool snd)
         g_api->PlaySound(0xceb, 0, 100, 0, 0, -1);
 }
 
-// FUNCTION: TBL6MAIN 0x100043e0
 extern "C" void Collide_Ramp2(PBBall* ball)
 {
     if (!g_api->IsSoundPlaying(0xd1e) && !g_api->IsSoundPlaying(0xd1f))
         g_api->PlaySound(0xd1e, 0, 100, 0, 0, -1);
 }
 
-// FUNCTION: TBL6MAIN 0x10004430
 extern "C" void Collide_Ramp2_Target(PBBall* ball)
 {
     Add_Speed(ball->vel, 1.0f);
@@ -1701,7 +1625,6 @@ extern "C" void Collide_Ramp2_Target(PBBall* ball)
     g_api->PutOnWire(ball, 0x28, r, 5.0f);
 }
 
-// FUNCTION: TBL6MAIN 0x100045c0
 extern "C" void Collide_Ramp2_Spline(PBBall* ball)
 {
     if (ball->m_wireEnd == 1) {
@@ -1711,7 +1634,6 @@ extern "C" void Collide_Ramp2_Spline(PBBall* ball)
     }
 }
 
-// FUNCTION: TBL6MAIN 0x10004600
 extern "C" void Collide_Ramp3_Target(PBBall* ball)
 {
     Add_Speed(ball->vel, 1.0f);
@@ -1739,7 +1661,6 @@ extern "C" void Collide_Ramp3_Target(PBBall* ball)
     g_api->PutOnWire(ball, 0x2b, r, 6.0f);
 }
 
-// FUNCTION: TBL6MAIN 0x10004780
 extern "C" void Collide_Ramp3_Spline(PBBall* ball)
 {
     if (ball->m_wireEnd == 1) {
@@ -1773,7 +1694,6 @@ extern "C" void Collide_Ramp3_Spline(PBBall* ball)
     }
 }
 
-// FUNCTION: TBL6MAIN 0x100048b0
 extern "C" void Collide_Ramp4_Target(PBBall* ball)
 {
     float s = Length(ball->vel) * 5.0f;
@@ -1806,7 +1726,6 @@ extern "C" void Collide_Ramp4_Target(PBBall* ball)
         g_api->PlaySound(0xd28, 0, 100, 0, 0, -1);
 }
 
-// FUNCTION: TBL6MAIN 0x10004aa0
 extern "C" void Collide_Ramp4_Spline(PBBall* ball)
 {
     if (ball->m_wireEnd == 1)
@@ -1814,14 +1733,11 @@ extern "C" void Collide_Ramp4_Spline(PBBall* ball)
 }
 
 // Ramp 5 award ladder on count ramp5Count+add; same quiet/return contract as Check_Orbit_Award.
-// FUNCTION: TBL6MAIN 0x10004ac0
 bool Check_Ramp5_Award(bool quiet, int add)
 {
     bool ret = false;
     bool flag = false;
     int award = 0;
-    // DECOMP: `ret = true;` in every case as in Check_Orbit_Award. The 1000000 award is ONE store (label
-    // big in case 22, the other paths goto it): fewer award refs put msg in ebp and award on the stack.
     int msg = 0x4ec5;
     int i = 0;
     switch (g_ts.ramp5Count + add) {
@@ -1897,7 +1813,6 @@ done:
     return ret;
 }
 
-// FUNCTION: TBL6MAIN 0x10004d00
 extern "C" void Collide_Ramp5Target(PBBall* ball)
 {
     if (g_ts.jackpotTimer)
@@ -1938,7 +1853,6 @@ extern "C" void Collide_Ramp5Target(PBBall* ball)
 
 // Inlane/outlane rollovers (ids 4..7 -> laneLamps[4..7]). A lit gate lamp moves across to
 // the other lamp of its pair; options[0x12] == 2 keeps both lit. Gates follow 5 s later.
-// FUNCTION: TBL6MAIN 0x10004f30
 extern "C" void Collide_Rollovr(PBBall* ball)
 {
     int i = ball->m_hitObj - 4;
@@ -2009,7 +1923,6 @@ extern "C" void Collide_Rollovr(PBBall* ball)
 }
 
 // Kickbacks 8 (left) and 9 (right): fire straight up from the outlane.
-// FUNCTION: TBL6MAIN 0x10005120
 extern "C" void Collide_Kickback(PBBall* ball)
 {
     g_api->PlaySound(0xce9, 0, 100, 0, 0, -1);
@@ -2026,7 +1939,6 @@ extern "C" void Collide_Kickback(PBBall* ball)
 }
 
 // Keep a minimum sideways speed of 50 (random direction if slower).
-// FUNCTION: TBL6MAIN 0x100051b0
 extern "C" void Collide_Line01(PBBall* ball)
 {
     int v = (int)ball->vx;
@@ -2035,34 +1947,29 @@ extern "C" void Collide_Line01(PBBall* ball)
     g_api->SetVelocity(ball, (float)v, 120.0f, 0.0f);
 }
 
-// FUNCTION: TBL6MAIN 0x10005210
 extern "C" void Collide_Detect_01(PBBall* ball)
 {
     g_api->SetVelocity(ball, -75.0f, 120.0f, 0.0f);
 }
 
-// FUNCTION: TBL6MAIN 0x10005230
 extern "C" void Collide_Detect_02(PBBall* ball)
 {
     g_api->SetPosition(ball, -9162.0f, 6693.0f, 0.0f);
     g_api->SetVelocity(ball, 86.0f, -30.0f, 0.0f);
 }
 
-// FUNCTION: TBL6MAIN 0x10005270
 extern "C" void Collide_Detect_03(PBBall* ball)
 {
     g_api->SetPosition(ball, ball->px, ball->py + 425.0f, ball->pz);
     g_api->SetVelocity(ball, 30.0f, 30.0f, 0.0f);
 }
 
-// FUNCTION: TBL6MAIN 0x100052b0
 extern "C" void Collide_Detect_04(PBBall* ball)
 {
     g_api->SetPosition(ball, ball->px, ball->py + 425.0f, ball->pz);
     g_api->SetVelocity(ball, -30.0f, 30.0f, 0.0f);
 }
 
-// FUNCTION: TBL6MAIN 0x100052f0
 extern "C" void Collide_Flipper_Right_Floor_Target(PBBall* ball)
 {
     g_api->SetPosition(ball, 3164.16f, 6443.5205078125f, 0.0f);
@@ -2072,7 +1979,6 @@ extern "C" void Collide_Flipper_Right_Floor_Target(PBBall* ball)
     Collide_Slingshotr(ball);
 }
 
-// FUNCTION: TBL6MAIN 0x10005340
 extern "C" void Collide_Flipper_Left_Floor_Target(PBBall* ball)
 {
     g_api->SetPosition(ball, -2918.4f, 6144.0f, 0.0f);
@@ -2083,7 +1989,6 @@ extern "C" void Collide_Flipper_Left_Floor_Target(PBBall* ball)
 }
 
 // TableDesc::End: table shutdown, free every sound we loaded.
-// FUNCTION: TBL6MAIN 0x10005390
 void TableEnd()
 {
     Load_Ramp_Sounds(false);
@@ -2103,7 +2008,6 @@ void TableEnd()
 // TableDesc::BallStuck, per-ball check. m_stuck counts frames the ball has been stuck (30 per second):
 // after 20 s it is moved out of the two g_stuckBoxes pockets, at 300/600/900 frames it gets a
 // nudge, and past 0x546 frames (single ball) or 0xa8c frames it gets RemoveBall and a relaunch.
-// FUNCTION: TBL6MAIN 0x10005460
 void TableBallStuck(PBBall* ball)
 {
     float t = ball->m_stuck * 0.033333335f;
@@ -2143,20 +2047,17 @@ void TableBallStuck(PBBall* ball)
 }
 
 // Random nudge: writes vx/vy of the ball (out) at n percent strength.
-// FUNCTION: TBL6MAIN 0x100055c0
 void Nudge_Ball(float* out, unsigned int n)
 {
     out[0] = (float)((25 - g_api->RandUnsigned(0x32)) * n / 100);
     out[1] = (float)((g_api->RandUnsigned(0x32) + 50) * n / 100);
 }
 
-// FUNCTION: TBL6MAIN 0x10005640
 extern "C" void Collide_Falcon_Wall(PBBall* ball)
 {
 }
 
 // TableDesc::Query.
-// FUNCTION: TBL6MAIN 0x10005650
 int TableQuery()
 {
     return 0;
@@ -2165,7 +2066,6 @@ int TableQuery()
 // TableDesc::Cheat: cheat codes typed during play. Each string is the code with a junk char after
 // every letter (see StrEqWide). Returns 0 = not ours, 1 = known but not allowed now,
 // 2 = accepted, 3 = accepted (message only if the player's show-cheats byte +0x58 is set).
-// FUNCTION: TBL6MAIN 0x10005660
 int TableCheat(const char* cmd, int* snd, int unused, const char** msg)
 {
     char show = g_api->GetGame()[0x58];
@@ -2401,7 +2301,6 @@ int TableCheat(const char* cmd, int* snd, int unused, const char** msg)
 }
 
 // Sound callback for CFall.tba (GOTMILK): remaps event angle 0x49 to 0xd.
-// FUNCTION: TBL6MAIN 0x10005e60
 bool Sound_CFall(int type, TblHit* hit, PBBall* ball)
 {
     if (type == 1 && hit->angle18 == 0x49)
@@ -2410,8 +2309,6 @@ bool Sound_CFall(int type, TblHit* hit, PBBall* ball)
 }
 
 // DLL entry point called by Pinball.exe: keep the API table and return our descriptor.
-// DECOMP: fields must be assigned in struct order to match.
-// FUNCTION: TBL6MAIN 0x10005e80
 extern "C" void InitTable(TblApi* api, TableDesc** out)
 {
     g_api = api;
@@ -2447,7 +2344,6 @@ extern "C" void InitTable(TblApi* api, TableDesc** out)
 }
 
 // End of ball: stop every running mode.
-// FUNCTION: TBL6MAIN 0x10005fa0
 void End_Modes()
 {
     g_ts.modeStarting = 0;
@@ -2466,7 +2362,6 @@ void End_Modes()
 
 // Is anything running that must not be interrupted (zone ride in progress, sub-table switch
 // pending, player busy bytes, or any mode flag)? Most new awards/modes check this first.
-// FUNCTION: TBL6MAIN 0x10006000
 bool Is_Mode_Running()
 {
     if (g_ts.zoneRideState == 1)
@@ -2513,7 +2408,6 @@ bool Is_Mode_Running()
 }
 
 // Trap ride lit (rideLit) and nothing else running.
-// FUNCTION: TBL6MAIN 0x10006110
 bool Is_Ride_Ready()
 {
     if (!g_ts.rideLit)
@@ -2521,20 +2415,17 @@ bool Is_Ride_Ready()
     return !Is_Mode_Running();
 }
 
-// FUNCTION: TBL6MAIN 0x10006130
 bool Is_Zone_Ride_Lit()
 {
     return g_ts.zoneRideLit;
 }
 
 // zoneRideState is the zone ride state: 0 idle, 1 running, 2 finished, 3 start the intro once the zone anim is done.
-// FUNCTION: TBL6MAIN 0x10006140
 bool Is_Zone_Ride_Done()
 {
     return g_ts.zoneRideState == 2;
 }
 
-// FUNCTION: TBL6MAIN 0x10006150
 void Reset_Zone_Ride()
 {
     if (g_ts.zoneRideState == 2) {
@@ -2543,13 +2434,11 @@ void Reset_Zone_Ride()
     }
 }
 
-// FUNCTION: TBL6MAIN 0x10006170
 void Set_Next_Zone(int v)
 {
     g_ts.nextZone = v;
 }
 
-// FUNCTION: TBL6MAIN 0x10006180
 void End_Zone_Ride()
 {
     if (g_ts.zoneRideState == 1) {
@@ -2560,7 +2449,6 @@ void End_Zone_Ride()
     }
 }
 
-// FUNCTION: TBL6MAIN 0x100061c0
 void Unlight_Zone_Ride()
 {
     if (g_ts.zoneRideLit) {
@@ -2570,14 +2458,12 @@ void Unlight_Zone_Ride()
     }
 }
 
-// FUNCTION: TBL6MAIN 0x100061f0
 bool Is_Ramp2_Multiball()
 {
     bool r = TestFlag(16);
     return r;
 }
 
-// FUNCTION: TBL6MAIN 0x10006200
 void Open_Zone_Ride()
 {
     Set_Zone_Ride(1);
@@ -2586,7 +2472,6 @@ void Open_Zone_Ride()
         Start_Zone_Ride();
 }
 
-// FUNCTION: TBL6MAIN 0x10006230
 void Close_Zone_Ride()
 {
     Set_Zone_Ride(0);
@@ -2595,14 +2480,12 @@ void Close_Zone_Ride()
 }
 
 // Flag byte +0x116 on flipper objects 4 and 5.
-// FUNCTION: TBL6MAIN 0x10006250
 void Set_Zone_Flippers(int b)
 {
     g_api->GetFlipper(4)[0x116] = (char)b;
     g_api->GetFlipper(5)[0x116] = (char)b;
 }
 
-// FUNCTION: TBL6MAIN 0x10006290
 void Zone_Ride_Time_Up()
 {
     Set_Zone_Flippers(0);
@@ -2612,7 +2495,6 @@ void Zone_Ride_Time_Up()
     g_api->PlaySound(0xd79, 0, 100, 0, 0, -1);
 }
 
-// FUNCTION: TBL6MAIN 0x100062f0
 void Set_Zone_Overlay(int a, const char* b, bool c, bool d)
 {
     g_api->LoadArt(a, b, c, d);
@@ -2625,7 +2507,6 @@ void Set_Zone_Overlay(int a, const char* b, bool c, bool d)
 }
 
 // Message callback for the zone ride intro; event 3 actually starts the ride.
-// FUNCTION: TBL6MAIN 0x10006340
 void Event_Zone_Intro(int ev)
 {
     switch (ev) {
@@ -2643,7 +2524,6 @@ void Event_Zone_Intro(int ev)
 }
 
 // Any active ball (m_state == 2) in one of the thrill-zone areas (m_wire = area id)?
-// FUNCTION: TBL6MAIN 0x100063a0
 bool Any_Ball_In_Zone()
 {
     for (int i = 0; i < 16; i++) {
@@ -2661,9 +2541,6 @@ bool Any_Ball_In_Zone()
 // Select thrill zone 10..14 (-1 = none): ShowObject on every zone object, HideObject on this zone's,
 // pick the TZ<n>.TBA animation (n = zoneAnimNum, 5 for any other zone) and play it.
 // zoneAnimState is 1 while a zone animation plays, -1 while the "off" animation plays.
-// DECOMP: one block-scoped buf per StartAnimEx path (same frame slot): a function-scope buf lets the
-// DECOMP: compiler cross-jump the two StartAnimEx tails.
-// FUNCTION: TBL6MAIN 0x10006410
 void Select_Zone(int zone, bool b)
 {
     g_ts.curZone = zone;
@@ -2738,7 +2615,6 @@ void Select_Zone(int zone, bool b)
 }
 
 // AnimCb for TZ<n>.TBA: a == 0 finished, a == 1 a frame event.
-// FUNCTION: TBL6MAIN 0x10006770
 bool Anim_Zone(int a, char* obj)
 {
     if (a == 1) {
@@ -2759,7 +2635,6 @@ bool Anim_Zone(int a, char* obj)
 }
 
 // Start the intro for the current zone's ride (random message per zone); holds the ball meanwhile.
-// FUNCTION: TBL6MAIN 0x10006810
 void Intro_Zone_Ride(PBBall* ball)
 {
     if (Can_Start_Mode()) {
@@ -2801,7 +2676,6 @@ void Intro_Zone_Ride(PBBall* ball)
 }
 
 // Start the ride for zone curZone: 10 inverted coaster, 11..14 the Start_Thr2..Start_Thr5 modes.
-// FUNCTION: TBL6MAIN 0x100069d0
 void Start_Zone_Ride()
 {
     g_ts.zoneRideState = 1;
@@ -2831,14 +2705,12 @@ void Start_Zone_Ride()
     }
 }
 
-// FUNCTION: TBL6MAIN 0x10006a80
 void Stop_Zone_Ride()
 {
     End_Zone_Ride();
 }
 
 // Per-frame: light ride mode on flag 11, and switch zones once no ball is inside one.
-// FUNCTION: TBL6MAIN 0x10006a90
 void Update_Zones()
 {
     if (TestFlag(11)) {
@@ -2865,14 +2737,12 @@ void Update_Zones()
         Intro_Zone_Ride(0);
 }
 
-// FUNCTION: TBL6MAIN 0x10006bc0
 bool Can_Start_Mode()
 {
     return !Is_Mode_Running();
 }
 
 // Zone 10 ride (InvertedCoaster.tba), flag 6; 30 s timer, scores start at 50,000.
-// FUNCTION: TBL6MAIN 0x10006bd0
 void Start_Coaster()
 {
     g_ts.coasterHits = 0;
@@ -2887,7 +2757,6 @@ void Start_Coaster()
         g_scoreBoard->Message3T(2, 0x4e87, 0x4e88, 0, 0x4f5f, 0, 0, 0);
     }
     // Ride over: hide the timer; otherwise (re)start the 30 s ride timer and show it.
-    // DECOMP: a flag set in each arm and a second if on it (jump-threaded), SetTimerFrame in both arms.
     bool done;
     if (Is_Ramp2_Multiball()) {
         done = true;
@@ -2909,14 +2778,12 @@ void Start_Coaster()
     g_api->SetAmbient(0xfa5);
 }
 
-// FUNCTION: TBL6MAIN 0x10006d00
 void Timer_Zone_Ride()
 {
     Zone_Ride_Time_Up();
 }
 
 // End the zone 10 ride; enough hits (g_coasterGoal[options[0x54/4]]) lights target 10.
-// FUNCTION: TBL6MAIN 0x10006d10
 void End_Coaster()
 {
     if (TestFlag(6)) {
@@ -2936,7 +2803,6 @@ void End_Coaster()
 }
 
 // More than 10 s since ramp2EndTime (or clock went backwards)?
-// FUNCTION: TBL6MAIN 0x10006dc0
 bool Is_Ramp2_Cooled()
 {
     float t = g_api->GetTime();
@@ -2946,7 +2812,6 @@ bool Is_Ramp2_Cooled()
 }
 
 // Start the coaster animation, picking one of two directions (coasterDir 1/2) at random.
-// FUNCTION: TBL6MAIN 0x10006e00
 void Run_Coaster()
 {
     g_ts.coasterDir = g_api->RandUnsigned(2) ? 1 : 2;
@@ -2957,7 +2822,6 @@ void Run_Coaster()
 
 // Coaster animation callback (type 0 = loop done, 3 = hit). A ball hit inside the car's angle
 // window bounces back and scores coasterValue, which doubles per hit up to 400,000.
-// FUNCTION: TBL6MAIN 0x10006e80
 bool Anim_Coaster(int type, TblHit* hit, PBBall* ball)
 {
     if (TestFlag(6)) {

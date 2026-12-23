@@ -12,21 +12,21 @@
 class TBBufferView {
 public:
     virtual ~TBBufferView();
-    int SetFont(TBFont* f);   // 0x0041af20 (+0x5c font)
+    int SetFont(TBFont* f);   // +0x5c font
     int m_valid;              // +0x04
     TBBufferView* m_next;     // +0x08
     char pad0c[0x50];
     TBFont* m_font;           // +0x5c
 };
-extern TBBufferView* g_tbCurBuffer;  // 0x0047b120
+extern TBBufferView* g_tbCurBuffer;
 
 // Minimal view of TBWinBuffer (F2 / include/pinball/pbint.h): a TBBuffer bound to a window.
 class TBWinBuffer {
 public:
     virtual ~TBWinBuffer();
     virtual void Invalidate(int* rect);                       // 1
-    static TBWinBuffer* __fastcall FromWindow(HWND hwnd);     // 0x00439820
-    void SetOrigin(int x, int y);                             // 0x0041af40 (TBBuffer)
+    static TBWinBuffer* __fastcall FromWindow(HWND hwnd);
+    void SetOrigin(int x, int y);                             // TBBuffer
     char pad04[0x2c];
     int m_width;          // +0x30
     int m_height;         // +0x34
@@ -37,12 +37,11 @@ public:
     unsigned int m_flags; // +0x48 (0x40: scaled to the window)
 };
 
-static int s_clientH;     // 0x489b18
-static int s_clientW;     // 0x489b20
-static int s_inSize;      // 0x489b40
+static int s_clientH;
+static int s_clientW;
+static int s_inSize;
 
 // Scrolls a buffer window. flags: 1/2 = set x/y, 4/8 = absolute x/y, 0x10 = keep scroll ranges.
-// FUNCTION: PINBALL 0x00435310
 void __fastcall TBWindowScroll(HWND hwnd, unsigned int flags, int dx, int dy)
 {
     TBWinBuffer* buf = TBWinBuffer::FromWindow(hwnd);
@@ -106,7 +105,6 @@ void __fastcall TBWindowScroll(HWND hwnd, unsigned int flags, int dx, int dy)
 }
 
 // WM_SIZE handler for buffer windows.
-// FUNCTION: PINBALL 0x00435500
 BOOL __fastcall TBWindowOnSize(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     if (msg != WM_SIZE)
@@ -163,7 +161,6 @@ BOOL __fastcall TBWindowOnSize(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
 }
 
 // WM_GETMINMAXINFO handler: limits the window to the buffer size.
-// FUNCTION: PINBALL 0x00435740
 BOOL __fastcall TBWindowOnMinMax(HWND hwnd, UINT msg, WPARAM wParam, MINMAXINFO* mmi)
 {
     if (!hwnd || msg != WM_GETMINMAXINFO || !mmi)
@@ -192,7 +189,6 @@ BOOL __fastcall TBWindowOnMinMax(HWND hwnd, UINT msg, WPARAM wParam, MINMAXINFO*
 }
 
 // Builds an in-memory DLGTEMPLATE (pixel coordinates converted to dialog units).
-// FUNCTION: PINBALL 0x00435830
 DLGTEMPLATE* __fastcall TBMakeDialogTemplate(const char* title, DWORD style, int x, int y, int w,
                                              int h)
 {
@@ -223,10 +219,9 @@ DLGTEMPLATE* __fastcall TBMakeDialogTemplate(const char* title, DWORD style, int
     return (DLGTEMPLATE*)t;
 }
 
-void __fastcall TBInputOnMessage(HWND wnd, UINT msg, WPARAM wp, LPARAM lp);  // 0x437af0 (TBInput::OnMessage)
+void __fastcall TBInputOnMessage(HWND wnd, UINT msg, WPARAM wp, LPARAM lp);  // TBInput::OnMessage
 
 // Subclass proc for Toolbox dialogs: forwards keys to the Toolbox key handler.
-// FUNCTION: PINBALL 0x00435930
 LRESULT CALLBACK TBStubDialogProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg) {
@@ -261,18 +256,17 @@ LRESULT CALLBACK TBStubDialogProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
 
 // Application entry: records the instance and show command, changes to the program's
 // directory, parses the command line and runs the game.
-int __fastcall TBGetDriveDir(int drive, char* out);          // 0x450940
-BOOL __fastcall TBSetCurrentDir(const char* path);           // 0x4508d0
-int __fastcall TBParseArgs(const char* cmdline);             // 0x44ce60
-void __fastcall PBMainLoop();                                // 0x428cb0 (game)
-void __fastcall PBQuit();                                    // 0x429130 (game)
-void __fastcall PBFatalExit();                               // 0x429300 (game)
-extern HINSTANCE g_tbInstance;    // 0x489da0
-char g_tbProgramDir[300];         // 0x489b48
-char g_tbStartDir[300];           // 0x489c74
-int g_tbExitCode;                 // 0x489da4
+int __fastcall TBGetDriveDir(int drive, char* out);
+BOOL __fastcall TBSetCurrentDir(const char* path);
+int __fastcall TBParseArgs(const char* cmdline);
+void __fastcall PBMainLoop();                                // game
+void __fastcall PBQuit();                                    // game
+void __fastcall PBFatalExit();                               // game
+extern HINSTANCE g_tbInstance;
+char g_tbProgramDir[300];
+char g_tbStartDir[300];
+int g_tbExitCode;
 
-// FUNCTION: PINBALL 0x00435a30
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrev, LPSTR cmdLine, int showCmd)
 {
     if (hInstance) {
@@ -295,18 +289,17 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrev, LPSTR cmdLine, int show
     return g_tbExitCode;
 }
 
-void __fastcall TBAviStopAll();                                          // 0x44e2f0
-void __fastcall TBSound_Stop(unsigned int id);                           // 0x441210
-int __fastcall TBSound_Suspend(unsigned int id, int on);                 // 0x441320
-unsigned int __fastcall TBSetCursor(unsigned int cursor, unsigned int group); // 0x437980
-extern HWND g_tbActiveChild;      // 0x489b38
-unsigned int g_tbPendingCursor;   // 0x489b24
-static DWORD s_pollUntil;         // 0x489da8
+void __fastcall TBAviStopAll();
+void __fastcall TBSound_Stop(unsigned int id);
+int __fastcall TBSound_Suspend(unsigned int id, int on);
+unsigned int __fastcall TBSetCursor(unsigned int cursor, unsigned int group);
+extern HWND g_tbActiveChild;
+unsigned int g_tbPendingCursor;
+static DWORD s_pollUntil;
 
 // Pumps messages for `ms` milliseconds (negative: relative to the last deadline). With
 // `pauseInactive`, blocks (sound/video suspended) while the app is inactive or minimised.
 // Returns 0 once WM_QUIT arrives or the main window is gone.
-// FUNCTION: PINBALL 0x00435ae0
 int __fastcall TBPollMessages(int ms, int pauseInactive)
 {
     if (ms >= 0)
@@ -366,7 +359,7 @@ int __fastcall TBPollMessages(int ms, int pauseInactive)
     return TBWindow::s_parent && msg.message != WM_QUIT;
 }
 
-// Palette the 15-bit -> 8-bit colour map (0x436e90) was last built for. Static member of a
+// Palette the 15-bit -> 8-bit colour map (TBColorMap::Update) was last built for. Static member of a
 // class (guard-bit atexit stub); the class name is a guess.
 #include "toolbox/tbpalette.h"
 struct TBColorMapEntry {
@@ -376,26 +369,17 @@ struct TBColorMapEntry {
 };
 class TBColorMap {
 public:
-    static void __fastcall Update(TBPalette* pal, bool build);   // 0x436e90
-    static TBPalette s_palette;       // 0x489db8
-    static int s_mode;                // 0x473600 (-1: map not allocated yet)
-    static TBColorMapEntry* s_map;    // 0x48a5bc [0x8000] indexed by RGB555
-    static bool s_built;              // 0x48a5c0
+    static void __fastcall Update(TBPalette* pal, bool build);
+    static TBPalette s_palette;
+    static int s_mode;                // -1: map not allocated yet
+    static TBColorMapEntry* s_map;    // [0x8000] indexed by RGB555
+    static bool s_built;
 };
 int TBColorMap::s_mode = -1;
 TBColorMapEntry* TBColorMap::s_map;
 bool TBColorMap::s_built;
-// FUNCTION: PINBALL 0x00435d10
-// SYMBOL: _$E23
-// FUNCTION: PINBALL 0x00435d20
-// SYMBOL: _$E19
-// FUNCTION: PINBALL 0x00435d30
-// SYMBOL: _$E22
-// FUNCTION: PINBALL 0x00435d40
-// SYMBOL: _$E20
 TBPalette TBColorMap::s_palette(0, false);
 
-// FUNCTION: PINBALL 0x00435d60
 TBFont::TBFont()
 {
     memset(&m_bits, 0, 0x40b * sizeof(int));
@@ -404,7 +388,6 @@ TBFont::TBFont()
 // Find a loaded font by name (AddRef) or read it: "TBF:" chunk, short version (<= 1002),
 // name (>= 1001), flags (>= 1002), 256 glyph records (byte fields before 1002, shorts from 1002),
 // then the bit data size and the bits.
-// FUNCTION: PINBALL 0x00435d90
 TBFont* __fastcall TBFont::Load(const char* name)
 {
     TBBFile f;
@@ -455,7 +438,6 @@ TBFont* __fastcall TBFont::Load(const char* name)
     return 0;
 }
 
-// FUNCTION: PINBALL 0x004360c0
 bool TBFont::Remove()
 {
     if (!TBResource::Remove())
@@ -475,7 +457,6 @@ bool TBFont::Remove()
 
 // Width of up to len characters: sum of advances; with exact, the last character counts only to
 // the right edge of its bitmap.
-// FUNCTION: PINBALL 0x00436120
 int TBFont::GetTextWidth(const unsigned char* s, int len, bool exact)
 {
     if (!s || !*s || !len)
@@ -494,7 +475,6 @@ int TBFont::GetTextWidth(const unsigned char* s, int len, bool exact)
 }
 
 // Tallest line height among the first len characters.
-// FUNCTION: PINBALL 0x004361b0
 int TBFont::GetTextHeight(const unsigned char* s, int len)
 {
     int h = 0;
@@ -510,7 +490,7 @@ int TBFont::GetTextHeight(const unsigned char* s, int len)
     return h;
 }
 
-// Minimal view of the game's TBBuffer (include/pinball/tbbuffer.h, vtable 0x466a60) for DrawText.
+// Minimal view of the game's TBBuffer (include/pinball/tbbuffer.h) for DrawText.
 #include "toolbox/tbdirty.h"
 #include "toolbox/tbbutton.h"   // TBRect
 class TBBuffer {
@@ -522,7 +502,7 @@ public:
     virtual void RealizePalette(); virtual void SetPalette(); virtual void DrawBitmap(); virtual void FillRect();
     virtual void GetDC(); virtual void ReleaseDC(); virtual void GetWindow(); virtual void Paint();
     virtual int GetFormat();                    // 12 (0x22b: 15-bit 555)
-    void GetClipRect(TBRect* r);                // 0x41a920
+    void GetClipRect(TBRect* r);
     int m_type;            // +0x04
     TBBuffer* m_next;      // +0x08
     unsigned char* m_pixels; // +0x0c
@@ -554,11 +534,8 @@ void __fastcall TBBlitGlyphAA565(unsigned short* dst, int dstSkip, int w, int h,
 // Draw str with the buffer's current colour, clipped to the buffer clip rect; glyphs left of the
 // clip are skipped by advance. Coverage fonts need the colour map (8-bit) or blend per format.
 // With buffer flag 0x10 the drawn area is added to the buffer's dirty list.
-// FUNCTION: PINBALL 0x00436200
 void TBFont::DrawString(TBBuffer* buf, const unsigned char* str, int x, int y, int len)
 {
-    // DECOMP: gx/gy at function scope with dead initialisers (no code): their early first
-    // assignment flips the operand order of `gx + w` / `gy + h` in the dirty-rect block (C4).
     int gx = 0, gy = 0;
     TBRect clip;
     if (!buf)
@@ -661,7 +638,6 @@ void TBFont::DrawString(TBBuffer* buf, const unsigned char* str, int x, int y, i
 
 // 1-bit glyph blitters: `src` rows of 32-bit words (MSB first, first word shifted by
 // `shift`), every set bit writes `color`.
-// FUNCTION: PINBALL 0x00436630
 void __fastcall TBBlitGlyph8(unsigned char* dst, int dstSkip, int w, int h, int* src, int srcSkip,
                              int shift, unsigned char color)
 {
@@ -694,7 +670,6 @@ void __fastcall TBBlitGlyph8(unsigned char* dst, int dstSkip, int w, int h, int*
     }
 }
 
-// FUNCTION: PINBALL 0x004366f0
 void __fastcall TBBlitGlyph16(unsigned short* dst, int dstSkip, int w, int h, int* src, int srcSkip,
                               int shift, unsigned short color)
 {
@@ -729,10 +704,6 @@ void __fastcall TBBlitGlyph16(unsigned short* dst, int dstSkip, int w, int h, in
 
 // Anti-aliased (8-bit coverage) glyph blitters for 15/16-bit buffers: coverage 0xff writes
 // `color`, other non-zero values blend it with the destination pixel.
-// DECOMP: the colour-map index is the RGB555 pack masked to 15 bits (the original's `and 0x1ff8` /
-// `and 0x7fff` come from the mask distributed over the terms). `255 - a` is written out in each
-// channel (no `inv` local): the int CSE lands in edi and the `c` entry pointer on the stack.
-// FUNCTION: PINBALL 0x004367b0
 void __fastcall TBBlitGlyphAA8(unsigned char* dst, int dstSkip, int w, int h, unsigned char* src,
                                int srcSkip, int srcOff, unsigned char color, TBPalette* pal)
 {
@@ -771,11 +742,6 @@ void __fastcall TBBlitGlyphAA8(unsigned char* dst, int dstSkip, int w, int h, un
     }
 }
 
-// DECOMP: color is 32-bit at the call site (DrawString pushes the dword m_color) and used as
-// 16 bits here, hence the (unsigned short) casts. The blended channels are written back into d[]
-// and packed at the end (the original keeps all three ftol results live before packing); the
-// destination channels are unpacked before f/g are computed.
-// FUNCTION: PINBALL 0x00436980
 void __fastcall TBBlitGlyphAA555(unsigned short* dst, int dstSkip, int w, int h, unsigned char* src,
                                  int srcSkip, int srcOff, unsigned int color)
 {
@@ -809,7 +775,6 @@ void __fastcall TBBlitGlyphAA555(unsigned short* dst, int dstSkip, int w, int h,
     }
 }
 
-// FUNCTION: PINBALL 0x00436b00
 void __fastcall TBBlitGlyphAA565(unsigned short* dst, int dstSkip, int w, int h, unsigned char* src,
                                  int srcSkip, int srcOff, unsigned int color)
 {
@@ -845,10 +810,9 @@ void __fastcall TBBlitGlyphAA565(unsigned short* dst, int dstSkip, int w, int h,
     }
 }
 
-void __fastcall TBSwapLongs(unsigned int* p, int n);   // 0x4509b0
+void __fastcall TBSwapLongs(unsigned int* p, int n);
 
 // Converts an 8x-supersampled 1-bit font into 8-bit coverage (flags 1 -> 4).
-// FUNCTION: PINBALL 0x00436cb0
 bool TBFont::Expand()
 {
     if (m_flags & 6)
@@ -895,7 +859,6 @@ bool TBFont::Expand()
 
 // Keep the RGB -> palette index cache in step with `pal`: entries whose palette slot changed are
 // invalidated; with build, every invalid entry is recomputed with FindNearest(rgb, 10, 236).
-// FUNCTION: PINBALL 0x00436e90
 void __fastcall TBColorMap::Update(TBPalette* pal, bool build)
 {
     if (s_mode == -1) {

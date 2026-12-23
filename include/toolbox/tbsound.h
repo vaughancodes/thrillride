@@ -1,4 +1,4 @@
-// Toolbox sound helpers in toolbox1's range (0x4413a0-0x441600). The TBSoundDevice class
+// Toolbox sound helpers in toolbox1's range. The TBSoundDevice class
 // itself is declared in include/toolbox2/tbsound.h (toolbox2 owns the DirectSound devices).
 #ifndef TOOLBOX_TBSOUND_H
 #define TOOLBOX_TBSOUND_H
@@ -20,7 +20,7 @@ struct TBWaveHeader {
     int dataSize;        // +0x28
 };
 
-// Decoder state for 0x456e90 (toolbox2's range), 0x28 bytes.
+// Decoder state for TBWaveDecode (toolbox2's range), 0x28 bytes.
 struct TBWaveDecoder {
     void* src;           // +0x00
     void* dst;           // +0x04
@@ -37,8 +37,8 @@ struct TBWaveDecoder {
     short pad26;
 };
 
-void TBWaveDecode(TBWaveDecoder* d, int size);                       // 0x456e90 (cdecl)
-TBWaveHeader* __fastcall TBSoundDecompress(TBWaveHeader* src);       // 0x4414a0 (frees src)
-void* __fastcall TBSoundLoadWave(const char* path, int header);      // 0x4413a0
+void TBWaveDecode(TBWaveDecoder* d, int size);                       // cdecl
+TBWaveHeader* __fastcall TBSoundDecompress(TBWaveHeader* src);       // frees src
+void* __fastcall TBSoundLoadWave(const char* path, int header);
 
 #endif

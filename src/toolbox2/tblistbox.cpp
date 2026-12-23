@@ -8,21 +8,21 @@
 #include "toolbox2/tblistbox.h"
 #include "toolbox2/tbtextctl.h"
 
-unsigned int __fastcall TBStrLen(const char* s);                          // 0x004330f0
-int __fastcall TBStrCmp(const char* a, const char* b);           // 0x00433210
-int __fastcall TBStrNICmp(const char* a, const char* b, int n);  // 0x004331a0
+unsigned int __fastcall TBStrLen(const char* s);
+int __fastcall TBStrCmp(const char* a, const char* b);
+int __fastcall TBStrNICmp(const char* a, const char* b, int n);
 
-extern int g_tbError;   // 0x0048da98 (4: write failed)
+extern int g_tbError;   // 4: write failed
 
 // Font resource (toolbox1 TBFont); only what the list box calls.
 class TBIFont {
 public:
     virtual void Release();                    // 0
-    const char* GetPath();                     // 0x0043ef10 (TBResource::GetPath)
-    static TBIFont* __fastcall Load(const char* name);   // 0x00435d90
+    const char* GetPath();                     // TBResource::GetPath
+    static TBIFont* __fastcall Load(const char* name);
 };
 
-// vtable 0x004668ac (toolbox1's TBFontTextControl).
+// (toolbox1's TBFontTextControl).
 class TBFontTextControl : public TBTextControl {
 public:
     TBFontTextControl(const char* text, unsigned int flags, TBIFont* font)
@@ -33,14 +33,13 @@ public:
     TBIFont* m_font;   // +0x20
 };
 
-char* __fastcall TBRelativePath(const char* base, const char* path);   // 0x004568b0
-char* __fastcall TBPathExt(const char* path);                          // 0x00456a50
-char* __fastcall TBPathFileName(const char* path);                     // 0x0044aac0
-extern void* g_tbPalette;                                              // 0x00489b04
+char* __fastcall TBRelativePath(const char* base, const char* path);
+char* __fastcall TBPathExt(const char* path);
+char* __fastcall TBPathFileName(const char* path);
+extern void* g_tbPalette;
 
 // File data after the TBIListBox part: u32 version, u32 text flags, five fg/bg colour pairs,
 // u32 text control flags, then the font file name. Text flags & 7 == 3: GDI font, 5: bitmap font.
-// FUNCTION: PINBALL 0x00451fe0
 TBIStringListBox::TBIStringListBox(int itf, int type, TBFile* file)
     : TBIListBox(itf, type, file), m_items(5)
 {
@@ -85,7 +84,6 @@ TBIStringListBox::TBIStringListBox(int itf, int type, TBFile* file)
     Nop();
 }
 
-// FUNCTION: PINBALL 0x00452250
 TBIStringListBox::~TBIStringListBox()
 {
     SetTextControl(0, 0);
@@ -93,7 +91,7 @@ TBIStringListBox::~TBIStringListBox()
 
 // Inline setters (stand-ins for the original's accessors): MSVC6 /O2 stops inlining once the
 // caller has spent its inline budget, and six inline calls after the Clear are what leave
-// TBArray<TBListString>::Decrement (0x453e60) out of line here, as in the original (Reset and
+// TBArray<TBListString>::Decrement out of line here, as in the original (Reset and
 // the dtor, with no other inline calls, inline it).
 static inline void SetListColor(TBIListColor* c, int fg) { c->fg = fg; }
 static inline void SetDestroy(TBListStringArray* a, void (__fastcall* f)(TBListString*, bool))
@@ -103,9 +101,6 @@ static inline void SetDestroy(TBListStringArray* a, void (__fastcall* f)(TBListS
 
 // Reset to defaults: no text control, empty item list (DestroyItem frees each item's text),
 // default colours (fg of the five pairs).
-// DECOMP: the setter calls are needed for the inlining decision above (fewer than six inline
-// DECOMP: calls after Clear inline Decrement); the m_style update last gives the store order.
-// FUNCTION: PINBALL 0x00452460
 void TBIStringListBox::Init()
 {
     memset(&m_text, 0, 8);   // m_text, m_textFlags (the original clears both through one lea)
@@ -119,7 +114,6 @@ void TBIStringListBox::Init()
     m_style |= 0x10;
 }
 
-// FUNCTION: PINBALL 0x00452530
 int TBIStringListBox::Save(TBFile* file)
 {
     const char* path = 0;
@@ -193,7 +187,6 @@ int TBIStringListBox::Save(TBFile* file)
 // Replaces the text control, releasing what the old one owned (m_textFlags: 1 control,
 // 2 font, 4 bitmap table). With ctl null a control is created from name's extension (".tbf" GDI
 // font, ".tbb" bitmap font). The font is loaded by full name, then by file name alone.
-// FUNCTION: PINBALL 0x00452740
 void TBIStringListBox::SetTextControl(TBTextControl* ctl, const char* name)
 {
     if (m_text) {
@@ -244,20 +237,17 @@ void TBIStringListBox::SetTextControl(TBTextControl* ctl, const char* name)
 }
 
 // TBArray destroy callback: frees the item's _strdup'ed text.
-// FUNCTION: PINBALL 0x00452990
 void __fastcall TBIStringListBox::DestroyItem(TBListString* e, bool create)
 {
     if (!create && e->text)
         free(e->text);
 }
 
-// FUNCTION: PINBALL 0x004529b0
 TBListString* TBIStringListBox::GetItem(int i)
 {
     return &m_items[i];
 }
 
-// FUNCTION: PINBALL 0x004529f0
 void TBIStringListBox::Reset()
 {
     TBIListBox::Reset();
@@ -266,7 +256,6 @@ void TBIStringListBox::Reset()
 
 // Add a string: in a sorted list the position is found by binary search, else it is appended.
 // Inserts through InsertString. Returns its result.
-// FUNCTION: PINBALL 0x00452af0
 int TBIStringListBox::AddString(int text, int data)
 {
     int pos = m_count;
@@ -288,17 +277,16 @@ int TBIStringListBox::AddString(int text, int data)
     return InsertString(pos, text, data);
 }
 
-extern char g_tbEmptyString[];      // 0x00477f68
+extern char g_tbEmptyString[];
 
 // Insert a copy of the string at index i (0..count). Returns i, or -1 if i is out of range.
-// FUNCTION: PINBALL 0x00452b90
 int TBIStringListBox::InsertString(int i, int text, int data)
 {
     if (i < 0 || i > m_count)
         return -1;
     TBListString e;
     memset(&e, 0, sizeof(e));
-    e.flags = 0;   // DECOMP: redundant, but it is what keeps the flags/text/data zero stores
+    e.flags = 0;
     e.text = _strdup(text ? (const char*)text : g_tbEmptyString);
     e.data = data;
     m_items.Insert(i, e);
@@ -311,7 +299,6 @@ int TBIStringListBox::InsertString(int i, int text, int data)
 }
 
 // Delete item i, keeping the top item and (single-select) the selection in range.
-// FUNCTION: PINBALL 0x00452f30
 bool TBIStringListBox::DeleteString(int i)
 {
     if (i >= 0 && i < m_count) {
@@ -334,7 +321,6 @@ bool TBIStringListBox::DeleteString(int i)
     return false;
 }
 
-// FUNCTION: PINBALL 0x00453090
 int TBIStringListBox::SetItemData(int i, int data)
 {
     if (i >= 0 && i < m_count) {
@@ -346,7 +332,6 @@ int TBIStringListBox::SetItemData(int i, int data)
     return -1;
 }
 
-// FUNCTION: PINBALL 0x004530c0
 int TBIStringListBox::GetItemData(int i)
 {
     if (i >= 0 && i < m_count)
@@ -354,7 +339,6 @@ int TBIStringListBox::GetItemData(int i)
     return -1;
 }
 
-// FUNCTION: PINBALL 0x004530f0
 int TBIStringListBox::SetItemHeight(int i, int h)
 {
     if (i >= 0 && i < m_count) {
@@ -367,7 +351,6 @@ int TBIStringListBox::SetItemHeight(int i, int h)
 }
 
 // Per-item height if set, else the list's item height, else the text control's line height.
-// FUNCTION: PINBALL 0x00453130
 int TBIStringListBox::GetItemHeight(int i)
 {
     if (i >= 0 && i < m_count) {
@@ -382,7 +365,6 @@ int TBIStringListBox::GetItemHeight(int i)
 
 // Stores the item's own flags (focus/hot live in TBIListBox) and invalidates it when the
 // selection bit changes. Returns old flags. i == -1 applies to the list itself.
-// FUNCTION: PINBALL 0x00453190
 unsigned int TBIStringListBox::SetItemState(int i, unsigned int s)
 {
     if (g_tbListBoxNoRedraw)
@@ -407,7 +389,6 @@ unsigned int TBIStringListBox::SetItemState(int i, unsigned int s)
     return -1;
 }
 
-// FUNCTION: PINBALL 0x00453270
 unsigned int TBIStringListBox::GetItemState(int i)
 {
     unsigned int s = -1;
@@ -420,7 +401,6 @@ unsigned int TBIStringListBox::GetItemState(int i)
 }
 
 // Set the text of item i (copied; null = "").
-// FUNCTION: PINBALL 0x004532b0
 bool TBIStringListBox::SetItemText(int i, int text)
 {
     if (i >= 0 && i < m_count) {
@@ -433,7 +413,6 @@ bool TBIStringListBox::SetItemText(int i, int text)
     return false;
 }
 
-// FUNCTION: PINBALL 0x00453310
 const char* TBIStringListBox::GetItemText(int i)
 {
     if (i >= 0 && i < m_count)
@@ -443,7 +422,6 @@ const char* TBIStringListBox::GetItemText(int i)
 
 // sel: 1 select, 0 deselect, < 0 toggle. Multi-select lists keep the bit per item.
 // Returns whether it was selected before.
-// FUNCTION: PINBALL 0x00453340
 bool TBIStringListBox::Select(int i, int sel)
 {
     if (i < 0 || i >= m_count)
@@ -464,13 +442,11 @@ bool TBIStringListBox::Select(int i, int sel)
     return was != 0;
 }
 
-// FUNCTION: PINBALL 0x004533f0
 void TBIListBox::SelectPrefix(const char* s, int sel, int start)
 {
     Select(FindPrefix(s, start), sel);
 }
 
-// FUNCTION: PINBALL 0x00453420
 bool TBIStringListBox::IsSelected(int i)
 {
     bool r = TBIListBox::IsSelected(i);
@@ -479,20 +455,17 @@ bool TBIStringListBox::IsSelected(int i)
     return r;
 }
 
-// FUNCTION: PINBALL 0x00453460
 int __cdecl TBIStringListBox::CompareUp(const void* a, const void* b)
 {
     return TBStrCmp(((const TBListString*)a)->text, ((const TBListString*)b)->text);
 }
 
-// FUNCTION: PINBALL 0x00453480
 int __cdecl TBIStringListBox::CompareDown(const void* a, const void* b)
 {
     return TBStrCmp(((const TBListString*)b)->text, ((const TBListString*)a)->text);
 }
 
 // order: 1 ascending, -1 descending, -2 the list's own order (m_sortOrder). Returns false otherwise.
-// FUNCTION: PINBALL 0x004534a0
 bool TBIStringListBox::Sort(int order)
 {
     if (order == -2)
@@ -514,29 +487,13 @@ bool TBIStringListBox::Sort(int order)
     return true;
 }
 
-char* __fastcall TBStrChr(const char* s, char c);         // 0x00433310
+char* __fastcall TBStrChr(const char* s, char c);
 
 // Item -1: the background (colour pair 0's bg, or the interface behind). Item -2: a column
 // separator line at x (pair 0's fg). Items: state bits 1/2/4 pick the colour pair (a pair whose
 // fg is -1 drops its bit), 0x40 fills the background first; the text is drawn through the text
 // control, per tab-separated column (aligned by column flags 0x10 centre / 0x20 right, clipped
 // to the column) with separators between columns in style 0x40 (column flag 2: none).
-// DECOMP: wave 18 (0.774 -> 0.944): cx is the dead parameter x (the original keeps it in x's
-// DECOMP: stack slot), tf is masked to 0x81 right after the flag change, and the r/clip field store
-// DECOMP: orders plus the `(void)y;` come from permute --regs. Wave 21 (0.944 -> 0.961): the colour
-// DECOMP: pair is picked by a struct copy (`col = m_focusColor;`), so the fg == -1 tests are not CSE'd
-// DECOMP: with the case loads: they compare memory and -1 goes to ebx (compiler_rules C2). Left: the
-// DECOMP: bg/fg load order in the cases (orig loads bg first), r store order, the tf copy register.
-// DECOMP: Wave 22: r in its own block shares the i == -2 line's stack slot as in the original.
-// DECOMP: Wave 24 (0.972 -> 0.976): th/ty locals for m_text->m_h/m_y give the original's r block
-// DECOMP: (m_text loaded first, stores y, w, h, x). Left: the case copies load bg before fg in the
-// DECOMP: original (struct copy order), and `lea ebp,[ecx+edx]` operand order in the inlined TBIClipRect.
-// DECOMP: Wave 26 (0.976 -> 0.981): per-field case reads, bg first, fg through a volatile read (no CSE
-// DECOMP: with the fg == -1 tests, which stay memory compares against ebx = -1). Left: the lea only.
-// DECOMP: Wave 28 (0.981 -> match): `(void)cr.m_x;` after the first column's `cr = clip` copy (an early
-// DECOMP: reference to m_x) gives `lea ebp,[m_w + m_x]` in the inlined TBIClipRect; the old
-// DECOMP: `(void)clip.m_w;` stand-in is then unnecessary.
-// FUNCTION: PINBALL 0x004535b0
 bool TBIStringListBox::DrawItem(int i, int x, int y, unsigned int state)
 {
     int tw;
@@ -589,8 +546,6 @@ bool TBIStringListBox::DrawItem(int i, int x, int y, unsigned int state)
         state &= ~1;
     if (m_selColor.fg == -1)
         state &= ~4;
-    // DECOMP: stand-in (wave 26): the original reads each pair bg first, and its fg read is not
-    // DECOMP: CSE'd with the fg == -1 test above; only a volatile read reproduces that so far.
     int bg, fg;
     switch (state & 7) {
     case 0: bg = m_normalColor.bg; fg = *(const volatile int*)&m_normalColor.fg; break;
@@ -646,7 +601,7 @@ bool TBIStringListBox::DrawItem(int i, int x, int y, unsigned int state)
                     else if (cf & 0x20)
                         tx = cw - tw + x;
                     TBIListRect cr = clip;
-                    (void)cr.m_x;  // DECOMP: stand-in (wave 28): early reference ranks m_w first in the w + x clip sum
+                    (void)cr.m_x;
                     TBIClipRect(cr, x, clip.m_y, cw, clip.m_h);
                     if (cr.m_w >= 0 && cr.m_h >= 0)
                         m_buffer->SetClip((RECT*)&cr);
@@ -679,7 +634,4 @@ bool TBIStringListBox::DrawItem(int i, int x, int y, unsigned int state)
     }
     return true;
 }
-
-// FUNCTION: PINBALL 0x00453f70
-// SYMBOL: ??_GTBIStringListBox@@UAEPAXI@Z
 

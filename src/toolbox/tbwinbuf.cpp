@@ -7,22 +7,13 @@
 #include "toolbox/tbstring.h"
 #include "toolbox/tbextern.h"
 
-void __fastcall TBInputForget(TBBuffer* buf);  // 0x4377d0 (TBInput::Forget, tbmsg.h)
+void __fastcall TBInputForget(TBBuffer* buf);  // TBInput::Forget, tbmsg.h
 
 typedef BOOL (WINAPI* TBWinGStretchBltFn)(HDC, int, int, int, int, HDC, int, int, int, int);
 typedef UINT (WINAPI* TBWinGSetColorsFn)(HDC, UINT, UINT, const RGBQUAD*);
-extern TBWinGSetColorsFn g_tbWinGSetDIBColorTable;  // 0x490e20
-extern TBWinGStretchBltFn g_tbWinGStretchBlt;       // 0x490e2c
+extern TBWinGSetColorsFn g_tbWinGSetDIBColorTable;
+extern TBWinGStretchBltFn g_tbWinGStretchBlt;
 
-// DECOMP: TU statics: TBWinBuffer::s_palette (0x48aaa0) and the exit-time cleanup object (0x48aa99).
-// FUNCTION: PINBALL 0x00439170
-// SYMBOL: _$E21
-// FUNCTION: PINBALL 0x00439180
-// SYMBOL: _$E17
-// FUNCTION: PINBALL 0x00439190
-// SYMBOL: _$E20
-// FUNCTION: PINBALL 0x004391a0
-// SYMBOL: _$E18
 TBPalette TBWinBuffer::s_palette(0, false);     // colours of the realized g_tbHPalette
 
 class TBWinBufferManager {
@@ -31,18 +22,9 @@ public:
     ~TBWinBufferManager();
 };
 
-// FUNCTION: PINBALL 0x004391c0
-// SYMBOL: _$E26
-// FUNCTION: PINBALL 0x004391d0
-// SYMBOL: _$E23
-// FUNCTION: PINBALL 0x004391e0
-// SYMBOL: _$E25
-// FUNCTION: PINBALL 0x004391f0
-// SYMBOL: _$E24
 static TBWinBufferManager s_manager;
 
 // At exit, deletes any window buffers the game didn't free (and complains about each).
-// FUNCTION: PINBALL 0x00439200
 TBWinBufferManager::~TBWinBufferManager()
 {
     TBBuffer* b = g_tbCurBuffer;
@@ -58,8 +40,6 @@ TBWinBufferManager::~TBWinBufferManager()
     }
 }
 
-// FUNCTION: PINBALL 0x00439250
-// SYMBOL: ??0TBWinBuffer@@QAE@HHHH@Z
 TBWinBuffer::TBWinBuffer(int w, int h, int depth, int alloc) : TBBuffer(w, h, depth, 0)
 {
     memset(&m_wnd, 0, 7 * sizeof(int));
@@ -68,12 +48,7 @@ TBWinBuffer::TBWinBuffer(int w, int h, int depth, int alloc) : TBBuffer(w, h, de
         AllocateImage();
 }
 
-// FUNCTION: PINBALL 0x004392a0
-// SYMBOL: ??_GTBWinBuffer@@UAEPAXI@Z
-
 // Buffer the size of wnd's client area; bits 0 = use the desktop's depth.
-// FUNCTION: PINBALL 0x004392c0
-// SYMBOL: ??0TBWinBuffer@@QAE@PAUHWND__@@HH@Z
 TBWinBuffer::TBWinBuffer(HWND wnd, int bits, int alloc) : TBBuffer(0, 0, 0, 0)
 {
     memset(&m_wnd, 0, 7 * sizeof(int));
@@ -103,7 +78,6 @@ TBWinBuffer::TBWinBuffer(HWND wnd, int bits, int alloc) : TBBuffer(0, 0, 0, 0)
         AllocateImage();
 }
 
-// FUNCTION: PINBALL 0x004393b0
 TBWinBuffer::~TBWinBuffer()
 {
     TBInputForget(this);
@@ -125,10 +99,9 @@ struct TBWinBitmapInfo {
 };
 typedef HDC (WINAPI* TBWinGCreateDCFn)();
 typedef HBITMAP (WINAPI* TBWinGCreateBitmapFn)(HDC, TBWinBitmapInfo*, void**);
-extern TBWinGCreateDCFn g_tbWinGCreateDC;          // 0x490e18
-extern TBWinGCreateBitmapFn g_tbWinGCreateBitmap;  // 0x490e1c
+extern TBWinGCreateDCFn g_tbWinGCreateDC;
+extern TBWinGCreateBitmapFn g_tbWinGCreateBitmap;
 
-// FUNCTION: PINBALL 0x00439400
 void TBWinBuffer::AllocateImage()
 {
     if (m_pixels || !m_width || !m_height || !m_pitch)
@@ -181,7 +154,6 @@ void TBWinBuffer::AllocateImage()
         TBError("TBWinBuffer::AllocateImage : %d bit depth mode not support.", m_bpp * 8);
         break;
     }
-    // DECOMP: the DC through a local (moves the register choice of the later m_memDC loads).
     HDC mdc = m_memDC;
     m_bitmap = g_tbWinGCreateBitmap(mdc, &bmi, (void**)&m_pixels);
     if (!m_bitmap) {
@@ -197,7 +169,6 @@ void TBWinBuffer::AllocateImage()
         TBError("TBBuffer::AllocateImage : Unable to allocate image for buffer!");
 }
 
-// FUNCTION: PINBALL 0x00439620
 void TBWinBuffer::SetWindow(HWND wnd)
 {
     m_wnd = wnd;
@@ -205,7 +176,6 @@ void TBWinBuffer::SetWindow(HWND wnd)
 
 // Copies rect r = {x, y, w, h} of the buffer to its window (stretched to the client area with
 // flag 0x40) through WinGStretchBlt; without a window or pixels falls back to the TBBuffer copy.
-// FUNCTION: PINBALL 0x00439630
 void TBWinBuffer::Invalidate(RECT* r)
 {
     RECT s = *r;                    // {x, y, w, h}
@@ -247,7 +217,6 @@ void TBWinBuffer::Invalidate(RECT* r)
 
 // Lock/Unlock nest; the outermost pair gets/releases the window DC with the game palette
 // selected (used while blitting to the window).
-// FUNCTION: PINBALL 0x00439790
 void TBWinBuffer::Lock(int wantDC)
 {
     if (wantDC && m_lock++ == 0 && m_wnd) {
@@ -256,7 +225,6 @@ void TBWinBuffer::Lock(int wantDC)
     }
 }
 
-// FUNCTION: PINBALL 0x004397d0
 void TBWinBuffer::Unlock(int wantDC)
 {
     if (wantDC && --m_lock == 0 && m_wnd) {
@@ -267,7 +235,6 @@ void TBWinBuffer::Unlock(int wantDC)
 }
 
 // Window buffer attached to wnd, or NULL.
-// FUNCTION: PINBALL 0x00439820
 TBWinBuffer* __fastcall TBWinBuffer::Find(HWND wnd)
 {
     TBWinBuffer* b = (TBWinBuffer*)(wnd ? g_tbCurBuffer : 0);
@@ -284,7 +251,6 @@ TBWinBuffer* __fastcall TBWinBuffer::Find(HWND wnd)
 }
 
 // WM_PAINT handler: re-blits the whole buffer into the DC from BeginPaint.
-// FUNCTION: PINBALL 0x00439850
 void TBWinBuffer::Paint(HWND wnd, HDC dc)
 {
     if (wnd && dc && m_wnd == wnd) {
@@ -304,7 +270,6 @@ void TBWinBuffer::Paint(HWND wnd, HDC dc)
     }
 }
 
-// FUNCTION: PINBALL 0x004398e0
 void TBWinBuffer::RealizePalette(int how)
 {
     TBRealizePalette(m_palette, how);
@@ -315,7 +280,6 @@ void TBWinBuffer::RealizePalette(int how)
 // set of passes, run in this order: 1 black the windows out, 2 select + realize the palette,
 // 4 redraw, 8 UpdateColors. 0 = 1|2|4, and nothing to do if the palette is unchanged. On a
 // non-palettized display only pass 2 is done.
-// FUNCTION: PINBALL 0x004398f0
 void __fastcall TBRealizePalette(TBPalette* pal, unsigned int how)
 {
     if (!pal)
@@ -390,7 +354,6 @@ void __fastcall TBRealizePalette(TBPalette* pal, unsigned int how)
 }
 
 // Copies p into the buffer's palette; an 8-bit buffer also gets its DIB colour table updated.
-// FUNCTION: PINBALL 0x00439b10
 void TBWinBuffer::SetPalette(TBPalette* p)
 {
     if (m_palette && p && !(*m_palette == *p)) {
@@ -411,7 +374,6 @@ void TBWinBuffer::SetPalette(TBPalette* p)
     }
 }
 
-// FUNCTION: PINBALL 0x00439b90
 HDC TBWinBuffer::GetDC()
 {
     return m_memDC;

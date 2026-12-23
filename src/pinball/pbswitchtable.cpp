@@ -10,35 +10,34 @@
 #include "pinball/pbanim.h"         // PBAnimSlot, TBAnim, TBBuffer
 #include "pinball/tbbuffer_types.h" // TBPalette
 
-extern TBBuffer* g_backBuf;          // 0x00489428
-extern TBBuffer* g_frontBuf;         // 0x00489424
-extern TBPalette* g_tablePal;        // 0x00489418
+extern TBBuffer* g_backBuf;
+extern TBBuffer* g_frontBuf;
+extern TBPalette* g_tablePal;
 #include "pinball/pbplayer.h"        // PBPlayer, g_curPlayerRec
-extern TBAnim* g_obstructionAnim;    // 0x0047bb74 <table>1.TBA (obstructions)
-extern TBAnim* g_ambientAnim; // 0x0047bb78 <table>4.TBA (ambients)
-extern TBAnim* g_lightAnim; // 0x0047bb7c <table>3.TBA (lights)
-extern int g_bitDepth;               // 0x0047b754
+extern TBAnim* g_obstructionAnim;    // <table>1.TBA (obstructions)
+extern TBAnim* g_ambientAnim; // <table>4.TBA (ambients)
+extern TBAnim* g_lightAnim; // <table>3.TBA (lights)
+extern int g_bitDepth;
 
-void __fastcall ResetFlippers(bool both, bool current);          // 0x004044e0
-void __fastcall DirtyAllFlippers();                               // 0x004045c0
-void __fastcall PBDraw_Reset();                                   // 0x00415d90
-void __fastcall PBDraw_LoadBackground(const char* name);          // 0x00416590
-void __fastcall PBDraw_Restore(TBRect* r, unsigned int flags);    // 0x00416810
-void __fastcall PBDraw_SetPalette(TBPalette* pal);                    // 0x004169a0
-void __fastcall PBLight_DrawAll();                                // 0x00417e60
-void __fastcall PBInit_MountVolume(const char* path, int bpp, int priority);   // 0x00426bc0
-void __fastcall PBInit_SetAmbient(int id);                        // 0x00427c80
-void __fastcall SetFadeImage(int which, TBBuffer* img);         // 0x0042ca50
-void __fastcall PBFadeScreen(TBBuffer* surf, bool unused, float speed);   // 0x0042cb90
-void __fastcall PBGetTableFilename(char* out, const char* suffix);         // 0x0042d2d0
+void __fastcall ResetFlippers(bool both, bool current);
+void __fastcall DirtyAllFlippers();
+void __fastcall PBDraw_Reset();
+void __fastcall PBDraw_LoadBackground(const char* name);
+void __fastcall PBDraw_Restore(TBRect* r, unsigned int flags);
+void __fastcall PBDraw_SetPalette(TBPalette* pal);
+void __fastcall PBLight_DrawAll();
+void __fastcall PBInit_MountVolume(const char* path, int bpp, int priority);
+void __fastcall PBInit_SetAmbient(int id);
+void __fastcall SetFadeImage(int which, TBBuffer* img);
+void __fastcall PBFadeScreen(TBBuffer* surf, bool unused, float speed);
+void __fastcall PBGetTableFilename(char* out, const char* suffix);
 void __fastcall PBFadePalette(TBBuffer* buf, TBPalette* pal, int first, int count, int from,
-                              int to, int step, int r, int g, int b);      // 0x0042dcc0
-void __fastcall PBRemapPalette(TBBuffer* buf, TBPalette* pal);        // 0x0042de90
-int __fastcall TBFile_RemoveVolumes(int priority);                // 0x004326b0
+                              int to, int step, int r, int g, int b);
+void __fastcall PBRemapPalette(TBBuffer* buf, TBPalette* pal);
+int __fastcall TBFile_RemoveVolumes(int priority);
 
 // name = variant suffix appended to the table base name ("" = the base table, which fades
 // through white instead of black). Mounts "<table><name>" and, for a variant, also "<table>C".
-// FUNCTION: PINBALL 0x0042d7d0
 void __fastcall PBSwitchTable(const char* name)
 {
     char path[80];

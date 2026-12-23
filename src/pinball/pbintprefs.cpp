@@ -7,16 +7,14 @@
 // shown by the screen in pbintprefsadv.cpp) and the extra-ball score entry.
 // The click handler and item ids are in pbintnewgame.cpp.
 
-static TBInterface* g_prefsIface;      // 0x00478348
-TBWinBuffer* g_prefsBuf;        // 0x0047834c
-TBFont* g_prefsFont;            // 0x00478350
-TBFont* g_prefsFont2;           // 0x00478354
-TBFont* g_prefsFont3;           // 0x00478358
-int g_keyItem;                  // 0x00478360 binding button waiting for a key (12001..12006), 0 = none
-int g_keyPressed;               // 0x00478364 last WM_KEYDOWN virtual key, from PrefsKeyProc
+static TBInterface* g_prefsIface;
+TBWinBuffer* g_prefsBuf;
+TBFont* g_prefsFont;
+TBFont* g_prefsFont2;
+TBFont* g_prefsFont3;
+int g_keyItem;                  // binding button waiting for a key (12001..12006), 0 = none
+int g_keyPressed;               // last WM_KEYDOWN virtual key, from PrefsKeyProc
 
-// FUNCTION: PINBALL 0x0040fc60
-// STATUS: WIP
 // Runs the options screen. Returns true if ADVANCED was pressed (the caller then runs the
 // advanced screen and comes back here).
 bool __fastcall PrefsScreen()
@@ -160,7 +158,6 @@ bool __fastcall PrefsScreen()
     return g_prefsExit == 0x2f17;
 }
 
-// FUNCTION: PINBALL 0x00410420
 bool IsWinNT()
 {
     OSVERSIONINFO vi;
@@ -173,7 +170,6 @@ bool IsWinNT()
 
 // Click proc for the advanced option items: frame 0 normal, 1 hover, 2 pressed, 3 disabled
 // (style 0). Adds 0x300 to the flags on a click so the item fires.
-// FUNCTION: PINBALL 0x00410470
 UINT __fastcall PrefsButtonClick(TBItem* item, UINT flags)
 {
     TBItem* b = TBGetButton(item->id);
@@ -195,18 +191,17 @@ UINT __fastcall PrefsButtonClick(TBItem* item, UINT flags)
     return flags;
 }
 
-int g_advKey;                    // 0x0047838c key held on the advanced prefs screen (0 = none)
-extern int g_advResult;         // 0x00478388 (pbintprefsadv.cpp)
-extern bool g_prefsChanged;     // 0x00478390
+int g_advKey;                    // key held on the advanced prefs screen (0 = none)
+extern int g_advResult;         // pbintprefsadv.cpp
+extern bool g_prefsChanged;
 int __fastcall Wrap(int v, int lo, int hi);
 const char* __fastcall SetPrefsItemText(int id, bool change, char* buf);
 void __fastcall InitPrefsItems();
-void __fastcall ApplyPreset(PBPrefs* p, int n);         // 0x004135f0
+void __fastcall ApplyPreset(PBPrefs* p, int n);
 
 // Item hook of the advanced prefs screen (PrefsAdv.tbi, installed with SetScreenHook): remembers the
 // key held (WM_KEYDOWN/UP); OK/CANCEL close the screen, the option items 0x3e84..0x3e9b step to
 // their next value, 0x3ea4 (difficulty rating) cycles the easy/medium/hard presets.
-// FUNCTION: PINBALL 0x00410500
 int __stdcall PrefsAdvProc(HWND hwnd, int msg, int id, int p4)
 {
     switch (msg) {
@@ -243,7 +238,6 @@ int __stdcall PrefsAdvProc(HWND hwnd, int msg, int id, int p4)
 }
 
 // Cycling helper: below lo wraps to hi, above hi wraps to lo.
-// FUNCTION: PINBALL 0x00410620
 int __fastcall Wrap(int v, int lo, int hi)
 {
     if (v < lo)
@@ -253,20 +247,19 @@ int __fastcall Wrap(int v, int lo, int hi)
     return lo;
 }
 
-const char* g_difficultyNames[] = { "Very Easy", "Easy", "Medium", "Hard", "Extra Hard", 0 };   // 0x0046dc5c
-const char* g_onOffNames[] = { "OFF", "ON", 0 };                // 0x0046dc74
-const char* g_pctNames[] = { "Fixed", "Auto %", 0 };            // 0x0046dc80
-const char* g_kickNames[] = { "OFF", "ON", "Always On", 0 };    // 0x0046dca4
-bool g_prefsChanged;                                            // 0x00478390
-extern int g_curBitDepth;       // 0x0047b760
-extern int g_curAudioDepth;     // 0x0047b764
+const char* g_difficultyNames[] = { "Very Easy", "Easy", "Medium", "Hard", "Extra Hard", 0 };
+const char* g_onOffNames[] = { "OFF", "ON", 0 };
+const char* g_pctNames[] = { "Fixed", "Auto %", 0 };
+const char* g_kickNames[] = { "OFF", "ON", "Always On", 0 };
+bool g_prefsChanged;
+extern int g_curBitDepth;
+extern int g_curAudioDepth;
 void __fastcall EditReplayValue(int n);
-int __fastcall StepValue(int v, int lo, int hi, int def, int step);                         // 0x00410d70
-bool __fastcall EntryDialog(const char* title, char* buf, int len);   // 0x004090f0
+int __fastcall StepValue(int v, int lo, int hi, int def, int step);
+bool __fastcall EntryDialog(const char* title, char* buf, int len);
 
 // Formats the value of advanced option id into buf and returns its label. With change set,
 // first steps the option to its next value. Options that don't apply right now (style 0) read "n/a".
-// FUNCTION: PINBALL 0x00410640
 const char* __fastcall SetPrefsItemText(int id, bool change, char* buf)
 {
     const char* label;
@@ -458,7 +451,6 @@ const char* __fastcall SetPrefsItemText(int id, bool change, char* buf)
 
 // Steps v by step within [lo, hi]; going past hi returns def, and def steps to lo. Used for
 // options with a "default" value outside the normal range.
-// FUNCTION: PINBALL 0x00410d70
 int __fastcall StepValue(int v, int lo, int hi, int def, int step)
 {
     if (v == def)
@@ -470,18 +462,16 @@ int __fastcall StepValue(int v, int lo, int hi, int def, int step)
 }
 
 void __fastcall DrawPrefsItem(TBItem* item);
-UINT __fastcall TBGetItemFlags(int id, int group);     // 0x004382d0
-void __fastcall SetButtonColor(int i);                  // 0x00413fc0
-extern TBFont* g_advFont1;                              // 0x00478374
+UINT __fastcall TBGetItemFlags(int id, int group);
+void __fastcall SetButtonColor(int i);
+extern TBFont* g_advFont1;
 
-int __cdecl CompareReplay(const void* a, const void* b);    // 0x00411000
-// DECOMP: The limits message lives in the original .data (0x0046ffb8); only its address is referenced.
+int __cdecl CompareReplay(const void* a, const void* b);
 extern const char g_replayLimitsFmt[];
 
 // Asks for extra ball score n (0 = off). The four values are kept sorted (zeros last) and forced
 // to 4,000,000..99,000,000, at least 1,000,000 apart, rounded up to a multiple of 250,000; a box
 // explains the limits if anything had to be changed.
-// FUNCTION: PINBALL 0x00410da0
 void __fastcall EditReplayValue(int n)
 {
     bool changed = false;
@@ -550,7 +540,6 @@ void __fastcall EditReplayValue(int n)
 }
 
 // qsort callback: ascending, with 0 (unused) entries last.
-// FUNCTION: PINBALL 0x00411000
 int __cdecl CompareReplay(const void* a, const void* b)
 {
     int x = *(const int*)a;
@@ -567,7 +556,6 @@ int __cdecl CompareReplay(const void* a, const void* b)
 
 
 // Hooks up the advanced option items 16004..16027 and sets their initial state.
-// FUNCTION: PINBALL 0x00411030
 void __fastcall InitPrefsItems()
 {
     for (int id = 16004; id <= 16027; id++) {
@@ -584,7 +572,6 @@ void __fastcall InitPrefsItems()
 // Draw proc of the advanced option items: label on the left, value on the right (both from
 // SetPrefsItemText, value "n/a" by default) joined by a dotted leader, drawn twice (shadow pass
 // 1px up-left in colour 5, then the item's state colour) over the panel background item 16000.
-// FUNCTION: PINBALL 0x004110a0
 void __fastcall DrawPrefsItem(TBItem* item)
 {
     if (item) {

@@ -1,4 +1,4 @@
-// TBIEditButton / TBITextBox (0x43a350-0x43e3c0, partial).
+// TBIEditButton / TBITextBox (partial).
 // Single- or multi-line edit field on an interface button. The text lives in a TBArray<char>;
 // a TBTextControl (font or bitmap font) lays it out and draws it. Positions are byte offsets
 // into the text; m_scrollX (single line) and m_topLine (multi line) scroll the view. Lots of
@@ -18,25 +18,23 @@
 #include <stdlib.h>
 #include <string.h>
 
-char* __fastcall TBPathExt(const char* path);                     // 0x456a50
-char* __fastcall TBRelativePath(const char* base, const char* path); // 0x4568b0
-extern unsigned int g_tbBitmapOption;                               // 0x489b04
-extern unsigned int g_tbButtons[3];   // 0x48aa00 left button: 1 down, 2 pressed, 4 double, 8 held
-extern int g_tbKey;                   // 0x48aa14 virtual key of this frame
-extern int g_tbChar;                  // 0x48aa24 character of this frame
-extern int g_tbShift;                 // 0x48aa2c 1 ctrl, 2 alt, 4 shift
-extern TBCountDownTimer g_tbFrameTimer;     // 0x48b2a8 caret blink
-static HCURSOR s_tbEditCursor;              // 0x48b2d4 I-beam
-void __fastcall TBSound_Play(int id, int prio, int flags, int pan, int vol, int freq);  // 0x004411d0
+char* __fastcall TBPathExt(const char* path);
+char* __fastcall TBRelativePath(const char* base, const char* path);
+extern unsigned int g_tbBitmapOption;
+extern unsigned int g_tbButtons[3];   // left button: 1 down, 2 pressed, 4 double, 8 held
+extern int g_tbKey;                   // virtual key of this frame
+extern int g_tbChar;                  // character of this frame
+extern int g_tbShift;                 // 1 ctrl, 2 alt, 4 shift
+extern TBCountDownTimer g_tbFrameTimer;     // caret blink
+static HCURSOR s_tbEditCursor;              // I-beam
+void __fastcall TBSound_Play(int id, int prio, int flags, int pan, int vol, int freq);
 
 static inline unsigned int TimerGet(TBTimer* t, int reset) { return t->Get(reset); }
-// DECOMP: reading m_autoReset inside the inline (not as the caller's argument) picks ecx for it.
 static inline unsigned int TimerGetAuto(TBTimer* t) { return t->Get(t->m_autoReset); }
 static inline unsigned int TimerAdjust(TBTimer* t, int ms) { return t->Adjust(ms); }
 
 // Reads the edit-specific record after the TBIButton one: flags, style, max length, margins,
 // password char, 3 colour pairs, initial text and the font/bitmap-font file name.
-// FUNCTION: PINBALL 0x0043a350
 TBIEditButton::TBIEditButton(TBInterface* itf, int type, TBFile* file)
     : TBIButton(itf, type, file), m_text(5)
 {
@@ -92,13 +90,11 @@ TBIEditButton::TBIEditButton(TBInterface* itf, int type, TBFile* file)
     }
 }
 
-// FUNCTION: PINBALL 0x0043a660
 TBIEditButton::~TBIEditButton()
 {
     SetTextControl(0, 0);
 }
 
-// FUNCTION: PINBALL 0x0043a770
 void TBIEditButton::Reset()
 {
     memset(&m_textCtl, 0, 0x12 * sizeof(int));
@@ -118,7 +114,6 @@ void TBIEditButton::Reset()
 // shown (blinks with g_tbFrameTimer), bit 1 = word selected by a double click (swallows the
 // following button-down). Returns flags | 0x100 while it has the capture and the mouse is over
 // it, | 0x200 when it fires (focus gained / lost, Enter, or a change with style 0x20).
-// FUNCTION: PINBALL 0x0043aa30
 unsigned int TBIEditButton::OnEvent(unsigned int flags)
 {
     if (m_style & TBES_READONLY)
@@ -266,7 +261,6 @@ unsigned int TBIEditButton::OnEvent(unsigned int flags)
 }
 
 // Clips c to clip (x/y raised to clip's, w/h cut at its right/bottom edge).
-// DECOMP: an inline helper; the same code written in the caller evaluates the sums in another order.
 static inline void TBClipTo(TBRect* c, TBRect* clip)
 {
     if (clip->x > c->x) {
@@ -287,7 +281,6 @@ static inline void TBClipTo(TBRect* c, TBRect* clip)
 // interface's image behind the button when -1), the text (m_textColor.fore), the selection (background
 // m_selColor.back, text m_selColor.fore) one layout line at a time, and the caret '|' (m_caretColor.fore) when it is
 // in its visible blink phase.
-// FUNCTION: PINBALL 0x0043aeb0
 void TBIEditButton::Draw()
 {
     TBIButton::Draw();
@@ -387,13 +380,11 @@ void TBIEditButton::Draw()
 }
 
 // Retail build: diagnostics compiled out, only the condition survives.
-// FUNCTION: PINBALL 0x0043b3a0
 bool TBAssert(bool failed, const char* fmt, ...)
 {
     return failed;
 }
 
-// FUNCTION: PINBALL 0x0043b3b0
 bool TBIEditButton::Save(TBFile* file)
 {
     const char* path = 0;
@@ -464,7 +455,6 @@ bool TBIEditButton::Save(TBFile* file)
 // it the "activate" event (4). Otherwise tells the focus navigation whether the box keeps the
 // arrow key: -1 = consumed (Left/Right while editing; Up/Down while a multi-line box can still
 // move the caret or scroll), 0 = let the navigation move the focus.
-// FUNCTION: PINBALL 0x0043b660
 int TBIEditButton::OnFocus(int how)
 {
     if (how & 4) {
@@ -486,7 +476,7 @@ int TBIEditButton::OnFocus(int how)
         if (cap == this && (m_style & TBES_MULTILINE) && !(m_style & TBES_READONLY)) {
             int dir = g_tbKey == VK_UP ? -1 : 1;
             int page;
-            GetLines(&how, &page);   // DECOMP: total lines go into the dead `how` (its stack slot)
+            GetLines(&how, &page);
             TBPoint p = GetCharPos(m_selEnd, (unsigned int)-1, false);
             int lh = m_textCtl->CharHeight(' ');
             p.y += lh * dir;
@@ -503,7 +493,6 @@ int TBIEditButton::OnFocus(int how)
 // Replace the text control (deleting the old one and its font/table if we own them). With ctl = 0
 // a control is made from the extension of `name`: .tbf = TBFont, .tbb = bitmap font. The font is
 // then loaded from `name`, or from its bare file name if that fails.
-// FUNCTION: PINBALL 0x0043b7b0
 void TBIEditButton::SetTextControl(TBTextControl* ctl, const char* name)
 {
     if (m_textCtl) {
@@ -553,7 +542,6 @@ void TBIEditButton::SetTextControl(TBTextControl* ctl, const char* name)
 }
 
 // Rect inside the margins; local = relative to the button.
-// FUNCTION: PINBALL 0x0043b9f0
 void TBIEditButton::GetTextRect(TBRect* r, bool local)
 {
     if (!r)
@@ -571,7 +559,6 @@ void TBIEditButton::GetTextRect(TBRect* r, bool local)
 
 // Text position under pt (clamped into the text rect); *line gets the line and the result
 // becomes relative to it. The right 3/8 of a character counts as after it.
-// FUNCTION: PINBALL 0x0043baa0
 int TBIEditButton::PosFromPoint(TBPoint* pt, int* line)
 {
     int pos = -1;
@@ -634,7 +621,6 @@ int TBIEditButton::PosFromPoint(TBPoint* pt, int* line)
 }
 
 // Caret coordinates for text position pos (optionally on a given line).
-// FUNCTION: PINBALL 0x0043bd10
 TBPoint TBIEditButton::GetCharPos(int pos, unsigned int line, bool raw)
 {
     TBRect r;
@@ -688,7 +674,6 @@ TBPoint TBIEditButton::GetCharPos(int pos, unsigned int line, bool raw)
 }
 
 // Last text position that is still visible (single-line scrolling).
-// FUNCTION: PINBALL 0x0043bf10
 int TBIEditButton::GetVisibleEnd(bool exact)
 {
     int end = m_scrollX;
@@ -721,7 +706,6 @@ int TBIEditButton::GetVisibleEnd(bool exact)
     return end;
 }
 
-// FUNCTION: PINBALL 0x0043c070
 void TBIEditButton::SetText(const char* text, int len)
 {
     if (!text)
@@ -761,11 +745,10 @@ void TBIEditButton::SetText(const char* text, int len)
     free(buf);
 }
 
-static char* s_tbEditDisplay;   // 0x48b2b8
+static char* s_tbEditDisplay;
 
 // Text as displayed from the scroll position: password fields show m_passwordChar for every
 // character (from a shared static buffer).
-// FUNCTION: PINBALL 0x0043c1a0
 char* TBIEditButton::GetDisplayText()
 {
     char* p;
@@ -787,7 +770,6 @@ char* TBIEditButton::GetDisplayText()
     return p + m_scrollX;
 }
 
-// FUNCTION: PINBALL 0x0043c270
 int TBIEditButton::GetPageLines()
 {
     int total, page;
@@ -798,7 +780,6 @@ int TBIEditButton::GetPageLines()
 inline int TBMin(int a, int b) { return a < b ? a : b; }
 inline int TBMax(int a, int b) { return a > b ? a : b; }
 
-// FUNCTION: PINBALL 0x0043c290
 int TBIEditButton::SetMaxLength(int len)
 {
     if (len == -1 || len == m_maxLength) {
@@ -812,7 +793,6 @@ int TBIEditButton::SetMaxLength(int len)
     return len;
 }
 
-// FUNCTION: PINBALL 0x0043c4b0
 void TBIEditButton::SetMargins(int l, int t, int r, int b)
 {
     m_marginL = l;
@@ -823,7 +803,6 @@ void TBIEditButton::SetMargins(int l, int t, int r, int b)
 }
 
 // Map edit styles onto text control flags (alignment, wrapping, centring).
-// FUNCTION: PINBALL 0x0043c4f0
 unsigned int TBIEditButton::SetStyle(unsigned int style)
 {
     unsigned int old = m_style;
@@ -850,7 +829,6 @@ unsigned int TBIEditButton::SetStyle(unsigned int style)
     return old;
 }
 
-// FUNCTION: PINBALL 0x0043c580
 unsigned int TBIEditButton::ModifyStyle(unsigned int bits, int mode)
 {
     unsigned int old = m_style;
@@ -863,7 +841,6 @@ unsigned int TBIEditButton::ModifyStyle(unsigned int bits, int mode)
     return old;
 }
 
-// FUNCTION: PINBALL 0x0043c5e0
 void TBIEditButton::SetSelection(int start, int end)
 {
     if (start < 0)
@@ -884,8 +861,6 @@ void TBIEditButton::SetSelection(int start, int end)
     m_selStart = start;
 }
 
-// DECOMP: kept as an inline helper: with the block open-coded, Insert has enough inline budget to
-// open-code TBArray::Decrement in SetSize (the original calls it).
 static inline bool TBEditDeleteSel(TBIEditButton* e, int& len)
 {
     if (e->m_selStart >= 0 && e->m_selEnd >= 0 && e->m_selStart != e->m_selEnd) {
@@ -903,7 +878,6 @@ static inline bool TBEditDeleteSel(TBIEditButton* e, int& len)
 
 // Replace the selection with text (0 = just delete it) at the caret, up to the max length;
 // grows the buffer when unlimited.
-// FUNCTION: PINBALL 0x0043c660
 int TBIEditButton::Insert(const char* text)
 {
     int len = TBStrLen(m_text.m_count ? &m_text[0] : 0) + 1;
@@ -934,14 +908,13 @@ int TBIEditButton::Insert(const char* text)
         m_goalPos = -1;
         Select(false);
         m_modified = 1;
-        return n;   // DECOMP: own return in the changed block (keeps n in edi)
+        return n;
     }
     return n;
 }
 
 // Scroll so the caret is visible: single-line fields scroll m_scrollX (8 characters of lead
 // either way), multi-line ones move m_topLine one line at a time until the caret is on screen.
-// FUNCTION: PINBALL 0x0043c9c0
 void TBIEditButton::Select(bool restore)
 {
     if (m_selEnd == -1)
@@ -1014,7 +987,6 @@ void TBIEditButton::Select(bool restore)
                 m_topLine = t + 1;
                 continue;
             }
-            // DECOMP: the caret pointer is written out at each use, not kept in a local.
             if (wasEnd || m_textCtl->m_text + m_selEnd != e)
                 break;
             m_topLine = t + 1;
@@ -1028,7 +1000,6 @@ void TBIEditButton::Select(bool restore)
         m_caretAtLineEnd = wasEnd;
 }
 
-// FUNCTION: PINBALL 0x0043cd50
 bool TBIEditButton::IsCaretVisible()
 {
     bool found = false;
@@ -1049,7 +1020,6 @@ bool TBIEditButton::IsCaretVisible()
     return found;
 }
 
-// FUNCTION: PINBALL 0x0043ce70
 int TBIEditButton::SetTopLine(int line)
 {
     int old = m_topLine;
@@ -1068,7 +1038,6 @@ int TBIEditButton::SetTopLine(int line)
     return old;
 }
 
-// FUNCTION: PINBALL 0x0043cee0
 int TBIEditButton::GetLines(int* total, int* page)
 {
     int t = 1;
@@ -1094,7 +1063,6 @@ int TBIEditButton::GetLines(int* total, int* page)
     return m_topLine;
 }
 
-// FUNCTION: PINBALL 0x0043d000
 void TBIEditButton::ScrollBy(int delta)
 {
     if (!delta)
@@ -1131,7 +1099,6 @@ void TBIEditButton::ScrollBy(int delta)
 
 // While mouse-selecting outside the text rect, scroll at a rate that grows with the distance
 // (1000 / (d/8 + 4) ms per step).
-// FUNCTION: PINBALL 0x0043d0e0
 void TBIEditButton::AutoScroll()
 {
     static TBTimer s_timer((unsigned int)-1, 1);
@@ -1171,11 +1138,6 @@ void TBIEditButton::AutoScroll()
     TimerAdjust(&s_timer, t);
 }
 
-// atexit destructor of AutoScroll's s_timer (inlined ~TBTimer: vptr reset).
-// FUNCTION: PINBALL 0x0043d220
-// SYMBOL: _$E7
-
-// FUNCTION: PINBALL 0x0043d230
 int TBIEditButton::TrimToFit()
 {
     int removed = 0;
@@ -1207,9 +1169,7 @@ int TBIEditButton::TrimToFit()
 }
 
 // Clipboard file (toolbox2, include/toolbox2/tbbmp2.h): a TBBFile on a temp copy of the
-// clipboard contents. vtable 0x467930, size 0xa0.
-// DECOMP: (members grouped in a sub-struct: with them inline, SetMaxLength above loses its match - MSVC6
-// regalloc tie-break noise.)
+// clipboard contents., size 0xa0.
 struct TBClipboardInfo {
     bool m_write;           // +0x48 opened for writing
     char m_format[0x50];    // +0x49 clipboard format name ("TEXT" = CF_TEXT)
@@ -1217,15 +1177,14 @@ struct TBClipboardInfo {
 };
 class TBClipboard : public TBBFile {
 public:
-    bool Open(const char* format, const char* mode);   // 0x456a70
-    int Close();                                        // 0x456c20
+    bool Open(const char* format, const char* mode);
+    int Close();
     TBClipboardInfo m_info; // +0x48
 };
 
-extern TBCountDownTimer g_tbFrameTimer;     // 0x48b2a8
-extern char g_tbEmptyString[];              // 0x477f68
+extern TBCountDownTimer g_tbFrameTimer;
+extern char g_tbEmptyString[];
 
-// FUNCTION: PINBALL 0x0043d420
 // Keyboard input: vk = virtual key, ch = translated character, mods: 1 ctrl, 2 alt, 4 shift, 8.
 // Returns 0 unhandled, 1 changed, 2 caret moved, 3 deleted, 4 copied.
 unsigned int TBIEditButton::OnKey(int vk, unsigned int ch, unsigned int mods)
@@ -1480,7 +1439,6 @@ unsigned int TBIEditButton::OnKey(int vk, unsigned int ch, unsigned int mods)
     return handled;
 }
 
-// FUNCTION: PINBALL 0x0043ddc0
 const char* __fastcall TBIEditButton::GetTextById(unsigned int id)
 {
     TBIEditButton* b = dynamic_cast<TBIEditButton*>(TBButtonFind(id));
@@ -1493,7 +1451,6 @@ const char* __fastcall TBIEditButton::GetTextById(unsigned int id)
     return 0;
 }
 
-// FUNCTION: PINBALL 0x0043de20
 bool __fastcall TBIEditButton::SetTextById(unsigned int id, const char* text, int len)
 {
     TBIEditButton* b = dynamic_cast<TBIEditButton*>(TBButtonFind(id));
@@ -1502,19 +1459,16 @@ bool __fastcall TBIEditButton::SetTextById(unsigned int id, const char* text, in
     return b != 0;
 }
 
-// FUNCTION: PINBALL 0x0043de60
 void TBIEditButton::SetScrollPos(int pos)
 {
     SetTopLine(pos);
 }
 
-// FUNCTION: PINBALL 0x0043de80
 int TBIEditButton::GetScrollPos()
 {
     return m_topLine;
 }
 
-// FUNCTION: PINBALL 0x0043de90
 int TBIEditButton::GetScrollRange()
 {
     int total, page;
@@ -1522,13 +1476,11 @@ int TBIEditButton::GetScrollRange()
     return total - page;
 }
 
-// FUNCTION: PINBALL 0x0043dec0
 int TBIEditButton::GetPageSize()
 {
     return GetPageLines();
 }
 
-// FUNCTION: PINBALL 0x0043ded0
 void TBIEditButton::Resize(int dw, int dh)
 {
     if (dw > 0) {

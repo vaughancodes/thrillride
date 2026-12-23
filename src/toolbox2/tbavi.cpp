@@ -8,11 +8,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-static HPALETTE s_aviPalette;   // 0x004900c8 palette last realized for a video
-static int s_aviCount;          // 0x004900cc counter for unique MCI aliases
-static TBAvi* s_aviList;        // 0x004900d0
+static HPALETTE s_aviPalette;   // palette last realized for a video
+static int s_aviCount;          // counter for unique MCI aliases
+static TBAvi* s_aviList;
 
-// FUNCTION: PINBALL 0x0044db60
 TBAvi::~TBAvi()
 {
     Stop();
@@ -33,9 +32,6 @@ TBAvi::~TBAvi()
 //   1 = centre in parent (x/y ignored), 2 = play asynchronously (MCI notify goes to parent,
 //   returns at once), 4 / 8 = cursor changes. Otherwise it blocks until the clip ends or
 //   Esc/Space/Enter/a mouse button is pressed. Returns false if MCI or the window fails.
-// DECOMP: rc is filled with a struct copy, not four field stores: field stores fix the operand
-// DECOMP: order of the centring sums (the fields referenced first come last in the canonical order).
-// FUNCTION: PINBALL 0x0044dba0
 bool TBAvi::Play(HWND parent, const char* file, int x, int y, int w, int h, unsigned int flags)
 {
     int r[4];
@@ -127,7 +123,6 @@ bool TBAvi::Play(HWND parent, const char* file, int x, int y, int w, int h, unsi
 }
 
 // Destroys the window (unless it is already being destroyed) and closes the MCI device.
-// FUNCTION: PINBALL 0x0044e020
 void TBAvi::Stop()
 {
     char cmd[80];
@@ -146,7 +141,6 @@ void TBAvi::Stop()
     }
 }
 
-// FUNCTION: PINBALL 0x0044e0d0
 bool TBAvi::IsPlaying()
 {
     char cmd[80];
@@ -166,7 +160,6 @@ bool TBAvi::IsPlaying()
 
 // Selects the palette of the video playing in hwnd into the main window and repaints every
 // display. Any game palette in g_tbPalette is deleted first.
-// FUNCTION: PINBALL 0x0044e160
 void __fastcall TBAvi::RealizeVideoPalette(HWND hwnd)
 {
     TBAvi* avi = FindByHwnd(hwnd);
@@ -194,7 +187,6 @@ void __fastcall TBAvi::RealizeVideoPalette(HWND hwnd)
     }
 }
 
-// FUNCTION: PINBALL 0x0044e220
 TBAvi* __fastcall TBAvi::FindByHwnd(HWND hwnd)
 {
     TBAvi* p;
@@ -203,7 +195,6 @@ TBAvi* __fastcall TBAvi::FindByHwnd(HWND hwnd)
     return p;
 }
 
-// FUNCTION: PINBALL 0x0044e240
 LRESULT CALLBACK TBAvi::WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     char cmd[300];
@@ -231,7 +222,6 @@ LRESULT CALLBACK TBAvi::WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     return TBDefWindowProc(hwnd, msg, wp, lp);
 }
 
-// FUNCTION: PINBALL 0x0044e2f0
 void TBAvi::StopAll()
 {
     for (TBAvi* p = s_aviList; p; p = p->m_next)

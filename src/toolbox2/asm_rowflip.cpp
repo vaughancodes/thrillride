@@ -1,6 +1,4 @@
 // In-place vertical flip of a bitmap (the BMP reader uses it: BMP rows are stored bottom-up).
-// DECOMP: hand-written MASM in the original (no C prologue patterns, no 16-byte alignment),
-// reproduced as a naked function with MSVC inline asm; D_xxxxxxxx are absolute addresses.
 #define TB_NAKED __declspec(naked)
 
 extern "C" char D_0045814a[];
@@ -10,7 +8,6 @@ extern "C" char D_00458170[];
 // TBFlipRows(bits, rowBytes, rows, pitch), cdecl: swaps row i with row rows-1-i, a dword at a
 // time (rowBytes / 4 dwords per row, so a rowBytes remainder of 1..3 is left alone; the middle
 // row of an odd count stays). esi = top row, edi = bottom row, ebx = row pairs left.
-// FUNCTION: PINBALL 0x00458120
 extern "C" TB_NAKED void TBFlipRows()
 {
     __asm {

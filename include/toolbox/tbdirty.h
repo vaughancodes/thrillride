@@ -20,13 +20,13 @@ struct TBDirtyRect {
 // 8 = merge overlapping rects, 0x10 = trim new rects against existing ones, 0x20 = disabled.
 class TBDirty {
 public:
-    static int __fastcall Init(int count);  // 0x441db0: grow the pool, returns pool size
-    static void Reset();                    // 0x441e20: free the pool (all rects must be free)
-    void Copy(TBDirty* src, int* clip);     // 0x441ea0
-    void Add(int x, int y, int w, int h, int* clip); // 0x441f70 (clip = {x, y, w, h})
-    void AddLine(int* pts, int* clip);      // 0x4422e0 (pts = {x0, y0, x1, y1})
-    void Flush(TBBuffer* buf);              // 0x442490
-    void Clear();                           // 0x4425c0
+    static int __fastcall Init(int count);  // grow the pool, returns pool size
+    static void Reset();                    // free the pool (all rects must be free)
+    void Copy(TBDirty* src, int* clip);
+    void Add(int x, int y, int w, int h, int* clip); // clip = {x, y, w, h}
+    void AddLine(int* pts, int* clip);      // pts = {x0, y0, x1, y1}
+    void Flush(TBBuffer* buf);
+    void Clear();
 
     TBDirtyRect* m_first;  // +0x00
     int m_area;            // +0x04
@@ -36,9 +36,9 @@ public:
     int m_right;           // +0x14
     int m_bottom;          // +0x18
 
-    static int s_poolSize;           // 0x48daa0
-    static TBDirtyRect* s_freeList;  // 0x48daa4
-    static int s_depth;              // 0x48da9c AddLine recursion depth
+    static int s_poolSize;
+    static TBDirtyRect* s_freeList;
+    static int s_depth;              // AddLine recursion depth
 };
 
 #endif

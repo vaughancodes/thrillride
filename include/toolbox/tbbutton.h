@@ -1,6 +1,5 @@
 // TBRect / TBHotspot / TBIButton / TBIPushButton / TBIUserButton (Toolbox interface buttons).
-// DECOMP: owned by toolbox1 (fork F3). Member names are stable: add, don't rename.
-// Hotspot manager (list/find/flags, 0x438080-0x438380) is in the message-loop range; its
+// Hotspot manager (list/find/flags) is in the message-loop range; its
 // functions are declared at the bottom with provisional names.
 #ifndef TOOLBOX_TBBUTTON_H
 #define TOOLBOX_TBBUTTON_H
@@ -8,14 +7,12 @@
 #include <string.h>
 
 class TBBuffer;      // drawing buffer (pinball/tbbuffer.h); +0x3c/+0x40 window origin, vt[10] = HWND
-class TBAnim;        // animation (0x431620..)
+class TBAnim;        // animation
 class TBFile;
 class TBInterface;   // include/toolbox/tbinterface.h
 
 // size 0x10, no vtable (inline ctor zeroes, empty dtor). The same class as pinball/tbrect.h, which
-// a game TU may have included first. DECOMP: kept as two declarations because MSVC's codegen in
-// tbmsg.cpp / tbeditbtn.cpp moves when the game one's extra inline members (4-int ctor, Contains)
-// are visible.
+// a game TU may have included first.
 #ifndef TBRECT_DEFINED
 #define TBRECT_DEFINED
 class TBRect {
@@ -45,14 +42,14 @@ typedef int (__fastcall* TBHotspotFocusFn)(TBHotspot* h, int how);
 #define TBHS_BUTTON     0x100   // a TBIButton (owned by a TBInterface)
 #define TBHS_NOEVENT    0x400
 
-// vtable 0x4668c4, size 0x50. Base TBRect at +4.
+// size 0x50. Base TBRect at +4.
 class TBHotspot : public TBRect {
 public:
     TBHotspot() { memset(&m_next, 0, 15 * sizeof(int)); }
-    virtual void Draw() {}                                   // 0  (folded 0x424ef0)
-    virtual unsigned int OnEvent(unsigned int flags);        // 1  0x438a50
-    virtual unsigned int OnAction(unsigned int msg);         // 2  0x438a70
-    virtual int OnFocus(int how) { return 0; }               // 3  (folded 0x455270)
+    virtual void Draw() {}                                   // 0 (folded)
+    virtual unsigned int OnEvent(unsigned int flags);        // 1
+    virtual unsigned int OnAction(unsigned int msg);         // 2
+    virtual int OnFocus(int how) { return 0; }               // 3 (folded)
 
     TBHotspot* m_next;        // +0x14 global list (sorted by group desc, id)
     TBHotspot* m_prev;        // +0x18
@@ -71,22 +68,22 @@ public:
     TBHotspotFocusFn m_focusFn;   // +0x4c
 };
 
-// vtable 0x467810, size 0x84
+// size 0x84
 class TBIButton : public TBHotspot {
 public:
-    TBIButton(TBInterface* itf, int type, TBFile* file);     // 0x43fb90
-    virtual void Draw();                                     // 0  0x43fe20
-    virtual unsigned int OnEvent(unsigned int flags);        // 1  0x43ff10
-    virtual unsigned int OnAction(unsigned int msg);         // 2  0x43ff50
-    virtual ~TBIButton() {}                                  // 4  0x440600 (??_G)
-    virtual void Move(int dx, int dy, bool keepImage);       // 5  0x4403a0
-    virtual void Resize(int dw, int dh, bool keepImage);     // 6  0x4403e0
-    virtual bool GetFrameRect(unsigned int frame, TBRect* r); // 7  0x440400
-    virtual void Enable(int on) {}                           // 8  (folded 0x440440; TBIScrollBar: Enable)
-    virtual int GetInfo(int info) { return 0; }              // 9  (folded 0x455270; TBIScrollBar: GetInfo)
-    virtual bool Save(TBFile* file);                         // 10 0x43ffb0
-    virtual int GetColor(int i);                             // 11 0x440450 (also sound ids)
-    void SetOn(int on);                                      // 0x441130 (m_state, first/last frame)
+    TBIButton(TBInterface* itf, int type, TBFile* file);
+    virtual void Draw();                                     // 0
+    virtual unsigned int OnEvent(unsigned int flags);        // 1
+    virtual unsigned int OnAction(unsigned int msg);         // 2
+    virtual ~TBIButton() {}                                  // 4 (??_G)
+    virtual void Move(int dx, int dy, bool keepImage);       // 5
+    virtual void Resize(int dw, int dh, bool keepImage);     // 6
+    virtual bool GetFrameRect(unsigned int frame, TBRect* r); // 7
+    virtual void Enable(int on) {}                           // 8 (folded; TBIScrollBar: Enable)
+    virtual int GetInfo(int info) { return 0; }              // 9 (folded; TBIScrollBar: GetInfo)
+    virtual bool Save(TBFile* file);                         // 10
+    virtual int GetColor(int i);                             // 11 (also sound ids)
+    void SetOn(int on);                                      // m_state, first/last frame
 
     TBInterface* m_interface; // +0x50
     unsigned int m_anim;      // +0x54 animation sequence id
@@ -100,79 +97,78 @@ public:
     int m_colors[4];          // +0x74 (0: use interface's, then g_tbButtonColors)
 };
 
-// vtable 0x467790 (no overrides): type 0 / unknown types
+// (no overrides): type 0 / unknown types
 class TBIUserButton : public TBIButton {
 public:
     TBIUserButton(TBInterface* itf, int type, TBFile* file) : TBIButton(itf, type, file) {}
 };
 
 // +0x84 of TBIPushButton (zeroed by a memset in TBIPushButton's ctor body)
-// DECOMP: no ctor here: a memset ctor runs before the vptr store; the original stores the vptr first.
 struct TBIPushState {
     unsigned int style;       // +0x00 (0 push, 1 check, 8/9 radio, 0x18, 0x20, 0x48 default)
     int state;                // +0x04
     unsigned int mode;        // +0x08 highlight mode (0, 8, 0x10)
 };
 
-// vtable 0x467964, size 0x90 (types 1,2,3,5,6,7,0xc)
+// size 0x90 (types 1,2,3,5,6,7,0xc)
 class TBIPushButton : public TBIButton {
 public:
-    TBIPushButton(TBInterface* itf, int type, TBFile* file); // 0x440500
-    virtual unsigned int OnEvent(unsigned int flags);        // 1  0x440670
-    virtual bool Save(TBFile* file);                         // 10 0x440620
-    virtual int GetState();                                  // 12 0x4410f0 (m_state)
-    virtual int SetState(int state);                         // 13 0x440ef0
-    virtual unsigned int GetStyle();                         // 14 0x441100
-    virtual unsigned int SetStyle(unsigned int style);       // 15 0x441010
-    virtual unsigned int ModifyStyle(unsigned int bits, int how); // 16 0x441040 (1 set, 0 clear, -1 toggle)
-    virtual void UpdateFrame(bool over);                     // 17 0x440c70
+    TBIPushButton(TBInterface* itf, int type, TBFile* file);
+    virtual unsigned int OnEvent(unsigned int flags);        // 1
+    virtual bool Save(TBFile* file);                         // 10
+    virtual int GetState();                                  // 12 (m_state)
+    virtual int SetState(int state);                         // 13
+    virtual unsigned int GetStyle();                         // 14
+    virtual unsigned int SetStyle(unsigned int style);       // 15
+    virtual unsigned int ModifyStyle(unsigned int bits, int how); // 16 (1 set, 0 clear, -1 toggle)
+    virtual void UpdateFrame(bool over);                     // 17
 
     TBIPushState m_push;      // +0x84
 };
 
 // Hotspot manager globals
-extern TBHotspot* g_tbHotspotTail;   // 0x48aa5c
-extern int g_tbHotspotNew;           // 0x48aa60
-extern TBHotspot* g_tbHotspots;      // 0x48aa64 head
-extern int g_tbHotspotRemoved;       // 0x48aa6c (set when the current one is removed)
-extern TBHotspot* g_tbHotspotCapture;// 0x48aa70
-extern TBHotspot* g_tbHotspotCurrent;// 0x48aa74
-extern unsigned int g_tbFocus;       // 0x48aa58 focused hotspot id
-extern int g_tbButtonColors[4];      // 0x48aa78
+extern TBHotspot* g_tbHotspotTail;
+extern int g_tbHotspotNew;
+extern TBHotspot* g_tbHotspots;      // head
+extern int g_tbHotspotRemoved;       // set when the current one is removed
+extern TBHotspot* g_tbHotspotCapture;
+extern TBHotspot* g_tbHotspotCurrent;
+extern unsigned int g_tbFocus;       // focused hotspot id
+extern int g_tbButtonColors[4];
 
-// Hotspot manager (0x438080-0x438380, message-loop range)
-int __fastcall TBHotspotAdd(TBHotspot* h);                                 // 0x438080
-TBHotspot* __fastcall TBHotspotRemove(unsigned int id, unsigned int group);// 0x4381b0
-TBHotspot* __fastcall TBHotspotFind(unsigned int id, unsigned int group);  // 0x4382b0
-unsigned int __fastcall TBHotspotGetFlags(unsigned int id, unsigned int group); // 0x4382d0
-// 0x4383c0.. (this file)
-void __fastcall TBHotspotDispatch(unsigned int minGroup);                  // 0x4383c0
-unsigned int __fastcall TBHotspotSend(unsigned int id, unsigned int flags);// 0x438620
-void __fastcall TBHotspotSendLeave(unsigned int id, unsigned int group, unsigned int minGroup); // 0x438690
-void __fastcall TBHotspotSendUp(unsigned int id, unsigned int group, unsigned int minGroup);    // 0x4386e0
-int __fastcall TBHotspotRedraw(unsigned int id, unsigned int group);       // 0x438730
-TBHotspot* __fastcall TBHotspotNext(unsigned int id, unsigned int group);  // 0x438820
-TBHotspot* __fastcall TBHotspotCollect(TBHotspot* from, unsigned int group, unsigned int flags); // 0x438880
-TBHotspot* __fastcall TBHotspotAtMouse(TBHotspot* from);                   // 0x4388d0
-bool __fastcall TBHotspotCapture(unsigned int id, int arg);                // 0x438920
+// Hotspot manager (message-loop range)
+int __fastcall TBHotspotAdd(TBHotspot* h);
+TBHotspot* __fastcall TBHotspotRemove(unsigned int id, unsigned int group);
+TBHotspot* __fastcall TBHotspotFind(unsigned int id, unsigned int group);
+unsigned int __fastcall TBHotspotGetFlags(unsigned int id, unsigned int group);
+// this file
+void __fastcall TBHotspotDispatch(unsigned int minGroup);
+unsigned int __fastcall TBHotspotSend(unsigned int id, unsigned int flags);
+void __fastcall TBHotspotSendLeave(unsigned int id, unsigned int group, unsigned int minGroup);
+void __fastcall TBHotspotSendUp(unsigned int id, unsigned int group, unsigned int minGroup);
+int __fastcall TBHotspotRedraw(unsigned int id, unsigned int group);
+TBHotspot* __fastcall TBHotspotNext(unsigned int id, unsigned int group);
+TBHotspot* __fastcall TBHotspotCollect(TBHotspot* from, unsigned int group, unsigned int flags);
+TBHotspot* __fastcall TBHotspotAtMouse(TBHotspot* from);
+bool __fastcall TBHotspotCapture(unsigned int id, int arg);
 void __fastcall TBHotspotSetCallbacks(unsigned int id, TBHotspotDrawFn draw,
-                                      TBHotspotEventFn ev, TBHotspotActionFn act); // 0x438a20
+                                      TBHotspotEventFn ev, TBHotspotActionFn act);
 
-// Button helpers (0x43f1a0..)
-unsigned int __fastcall TBButtonSetFocus(unsigned int id, bool notify);    // 0x43f1a0
-void __fastcall TBButtonMoveMouse(unsigned int id, int x, int y);          // 0x43f280 (0x309 = center)
-void __fastcall TBButtonKey(int key, unsigned int flags);                  // 0x43f360
-TBHotspot* __fastcall TBButtonTabList(unsigned int group);                 // 0x43f720
-unsigned int __fastcall TBButtonNextTab(unsigned int group, unsigned int flags); // 0x43f7a0
-unsigned int __fastcall TBButtonNearest(unsigned int group, int dx, int dy, unsigned int flags); // 0x43f9b0
-TBIButton* __fastcall TBButtonFind(unsigned int id);                       // 0x43fe00
-void __fastcall TBButtonRedraw(unsigned int id);                           // 0x440100
-void __fastcall TBButtonRedrawGroup(unsigned int id, unsigned int group);  // 0x440120
-void __fastcall TBButtonRedrawRect(unsigned int id, TBRect* r, unsigned int group); // 0x440180
-bool __fastcall TBButtonGetRect(unsigned int id, TBRect* r);               // 0x440310
-TBAnim* __fastcall TBButtonGetAnim(unsigned int id);                       // 0x440490
-int __fastcall TBButtonSetFrame(unsigned int id, int frame);               // 0x4404b0
-int __fastcall TBButtonSetState(unsigned int id, int state);               // 0x4410b0 (-1: not a push button)
-void __fastcall TBButtonSetOn(unsigned int id, int on);                    // 0x441110
+// Button helpers
+unsigned int __fastcall TBButtonSetFocus(unsigned int id, bool notify);
+void __fastcall TBButtonMoveMouse(unsigned int id, int x, int y);          // 0x309 = center
+void __fastcall TBButtonKey(int key, unsigned int flags);
+TBHotspot* __fastcall TBButtonTabList(unsigned int group);
+unsigned int __fastcall TBButtonNextTab(unsigned int group, unsigned int flags);
+unsigned int __fastcall TBButtonNearest(unsigned int group, int dx, int dy, unsigned int flags);
+TBIButton* __fastcall TBButtonFind(unsigned int id);
+void __fastcall TBButtonRedraw(unsigned int id);
+void __fastcall TBButtonRedrawGroup(unsigned int id, unsigned int group);
+void __fastcall TBButtonRedrawRect(unsigned int id, TBRect* r, unsigned int group);
+bool __fastcall TBButtonGetRect(unsigned int id, TBRect* r);
+TBAnim* __fastcall TBButtonGetAnim(unsigned int id);
+int __fastcall TBButtonSetFrame(unsigned int id, int frame);
+int __fastcall TBButtonSetState(unsigned int id, int state);               // -1: not a push button
+void __fastcall TBButtonSetOn(unsigned int id, int on);
 
 #endif

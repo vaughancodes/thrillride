@@ -1,7 +1,5 @@
 // IMA ADPCM encoder for the sound code (the decoder is TBAdpcmDecodeBlock in tbadpcm.cpp; both
 // share the TBSoundDecoder state block, see include/toolbox2/tbsound.h).
-// DECOMP: hand-written MASM in the original (no C prologue patterns, no 16-byte alignment),
-// reproduced as a naked function with MSVC inline asm; D_xxxxxxxx are absolute addresses.
 #define TB_NAKED __declspec(naked)
 
 extern "C" char D_00456fcf[];
@@ -21,11 +19,11 @@ extern "C" char D_004570ba[];
 extern "C" char D_004570c6[];
 extern "C" char D_004570e9[];
 extern "C" char D_004570f6[];
-extern "C" char g_tbAdpcmIndexTable[]; // 0x00474bb0 step index adjust per code (short[16]: -1,-1,-1,-1,2,4,6,8 x2)
-extern "C" char g_tbAdpcmStepTable[]; // 0x00474bd0 IMA step table (short[89], 7, 8, 9, ...)
-extern "C" char g_tbAdpcmCount[];    // 0x00474c82 samples left
-extern "C" char g_tbAdpcmBytes[];    // 0x00474c86 byte count as passed in
-extern "C" char g_tbAdpcmTestStep[]; // 0x00474c8c step being tested in the code loop
+extern "C" char g_tbAdpcmIndexTable[]; // step index adjust per code (short[16]: -1,-1,-1,-1,2,4,6,8 x2)
+extern "C" char g_tbAdpcmStepTable[]; // IMA step table (short[89], 7, 8, 9, ...)
+extern "C" char g_tbAdpcmCount[];    // samples left
+extern "C" char g_tbAdpcmBytes[];    // byte count as passed in
+extern "C" char g_tbAdpcmTestStep[]; // step being tested in the code loop
 
 // TBAdpcmEncodeBlock(state, bytes), cdecl. Encodes bytes of PCM from state->src (+0) into 4-bit
 // codes at state->dst (+4). Input is 16-bit signed when state->bits (+0x24) is 16 (bytes is
@@ -34,7 +32,6 @@ extern "C" char g_tbAdpcmTestStep[]; // 0x00474c8c step being tested in the code
 // nibble). Predictor at +0x14 is clamped to 16 bits, step index at +0x22 to 0..88. src/dst are
 // written back; returns bytes / 4 (the output size for 16-bit input). No call or pointer to it
 // was found in Pinball.exe.
-// FUNCTION: PINBALL 0x00456fb3
 extern "C" TB_NAKED void TBAdpcmEncodeBlock()
 {
     __asm {

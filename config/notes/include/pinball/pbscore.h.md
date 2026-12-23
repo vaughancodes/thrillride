@@ -1,0 +1,66 @@
+# Matching notes: include/pinball/pbscore.h
+
+Moved out of the source (decompilation notes, not the original developers' comments).
+Addresses: config/symbols.csv.
+
+## (file scope)
+- address comment removed (0x00424fa0): `// pbscore.h: the scoreboard (Pinball.exe 0x0041c4a0-0x00424fa0): ScoreBoard and its boards,`
+- address comment removed (0x0041eb20, 0x0041eff0): `// ListIterator<T>). Instantiations: MessagePack*/TBRect* at 0x0041eb20-0x0041eff0 (bodies in`
+- address comment removed (0x004248e0, 0x00424ae0): `// pbscoreb.cpp), TextEffect* at 0x004248e0-0x00424ae0 (inline bodies in pbfx.cpp). Members are only`
+- address comment removed (0x00424260): `ListNode<T>* h = l->m_head;   // node temp: puts the next load in ecx (~EffectSequence 0x424260)`
+- address comment removed (0x0041eba0): `ListIterator<T>* GetIterator() { return new ListIter<T>(this); }   // 0x0041eba0`
+- address comment removed (0x00466b98): `// ---- ScoreBoard: base of every board (vtable 0x00466b98, size 0x1c) ----`
+- address comment removed (0x0041cfd0, 0x0041cfb0): `virtual ~ScoreBoard();                                 // +0x00 dtor 0x0041cfd0, sdd 0x0041cfb0`
+- address comment removed (0x0041d050): `virtual void SetRect(int x, int y, int w, int h);      // +0x20 0x0041d050`
+- address comment removed (0x0041cdd0): `virtual TBRect* GetRect();                             // +0x28 0x0041cdd0`
+- address comment removed (0x0041c9c0, 0x00466b20): `// ---- AnimationBoard (vtable 0x00466b20, size 0x4c; code 0x0041c4a0-0x0041c9c0) ----`
+- address comment removed (0x0041c510, 0x0041c4f0): `virtual ~AnimationBoard();                    // 0x0041c510, sdd 0x0041c4f0`
+- address comment removed (0x00466b5c): `// ---- SnackAnimation (vtable 0x00466b5c, size 0x58) ----`
+- address comment removed (0x0041cab0, 0x0041ca90): `virtual ~SnackAnimation();                    // 0x0041cab0, sdd 0x0041ca90`
+- address comment removed (0x00424800): `// ---- TextBoard and text effects (code 0x00422440-0x00424800, pbfx.cpp) ----`
+- address comment removed (0x004671b4): `class TextEffect                                           // vtbl 0x004671b4`
+- address comment removed (0x00422990): `virtual ~TextEffect() {}                               // ??_G 0x00422990`
+- address comment removed (0x0046717c): `class TextBoard : public ScoreBoard                        // vtbl 0x0046717c`
+- address comment removed (0x00422500): `virtual ~TextBoard();                                  // 0x00422500`
+- address comment removed (0x004227c0): `void SetFont(const char* name);                        // 0x004227c0`
+- address comment removed (0x004671d8): `class GlowEffect : public TextEffect                       // vtbl 0x004671d8`
+- address comment removed (0x00422ae0): `virtual ~GlowEffect();                                 // 0x00422ae0`
+- address comment removed (0x00467204): `class ShadowEffect : public TextEffect                     // vtbl 0x00467204`
+- address comment removed (0x00422af0): `virtual ~ShadowEffect();                               // 0x00422af0`
+- address comment removed (0x00467228): `class SweepEffect : public TextEffect                      // vtbl 0x00467228`
+- address comment removed (0x00423180): `virtual ~SweepEffect();                                // 0x00423180`
+- address comment removed (0x0046724c): `class SlideEffect : public TextEffect                      // vtbl 0x0046724c (size 0x88)`
+- address comment removed (0x004236c0): `virtual ~SlideEffect();                                // 0x004236c0`
+- address comment removed (0x00467270): `class EffectSequence : public TextEffect                   // vtbl 0x00467270`
+- address comment removed (0x00424260): `virtual ~EffectSequence();                             // 0x00424260`
+- address comment removed (0x0046733c): `// ---- TimerBoard (vtable 0x0046733c, 0x48 bytes; code 0x00424b00-0x00424f80) ----`
+- address comment removed (0x00424bb0): `virtual ~TimerBoard();                                 // 0x00424bb0`
+- address comment removed (0x00466e34): `// RTTI ScoreBoardMessage, vtable 0x00466e34.`
+- address comment removed (0x0041f210, 0x0041f240): `virtual ~ScoreBoardMessage() {}                         // 0x0041f210 / ??_G 0x0041f240`
+- address comment removed (0x0041f220): `virtual void Start(const char* a, const char* b, int c) {}  // +0x40 0x0041f220`
+- address comment removed (0x0041f230): `virtual int GetTimer() { return -1; }                   // +0x60 0x0041f230`
+- address comment removed (0x0041f230): `virtual int GetValue() { return -1; }                   // +0x68 0x0041f230`
+- address comment removed (0x00466dbc): `// RTTI NormalMessage, vtable 0x00466dbc, 0x34 bytes.`
+- address comment removed (0x0041f280): `virtual ~NormalMessage();                               // 0x0041f280`
+- address comment removed (0x00466eac): `// RTTI BigMessage, vtable 0x00466eac, 0x2c bytes.`
+- address comment removed (0x0041f870): `virtual ~BigMessage();                                  // 0x0041f870`
+- address comment removed (0x00466f24): `// RTTI DefaultMessage, vtable 0x00466f24, 0x30 bytes: player names / scores / balls-left line.`
+- address comment removed (0x0041fd30): `virtual ~DefaultMessage();                              // 0x0041fd30`
+- address comment removed (0x00466f9c): `// RTTI SnackMessage, vtable 0x00466f9c, 0x2c bytes.`
+- address comment removed (0x00420b80): `virtual ~SnackMessage();                                // 0x00420b80`
+- address comment removed (0x00467014): `// RTTI ModeMessage, vtable 0x00467014, 0x34 bytes.`
+- address comment removed (0x00420fd0): `virtual ~ModeMessage();                                 // 0x00420fd0`
+- address comment removed (0x0046708c): `// RTTI BumpModeMessage, vtable 0x0046708c, 0x44 bytes.`
+- address comment removed (0x00421900): `virtual ~BumpModeMessage();                             // 0x00421900`
+- address comment removed (0x00467104): `// RTTI PinWheelMessage, vtable 0x00467104, 0x38 bytes.`
+- address comment removed (0x00421fb0): `virtual ~PinWheelMessage();                             // 0x00421fb0`
+- address comment removed (0x00466bd0): `// ---- ScoreBoardContainer (vtable 0x00466bd0, size 0x110), at *0x00489438 ----`
+- address comment removed (0x0041d230, 0x0041d210): `virtual ~ScoreBoardContainer();                         // 0x0041d230, sdd 0x0041d210`
+- address comment removed (0x0041de00): `int time, int cb, int cbArg, unsigned int flags);           // +0x34 0x0041de00`
+- address comment removed (0x0041de50): `unsigned int flags);                                     // +0x38 0x0041de50`
+- address comment removed (0x0041df50): `int time, int cb, int cbArg, unsigned int flags);             // +0x48 0x0041df50`
+- address comment removed (0x0041dfa0): `unsigned int flags);                                       // +0x4c 0x0041dfa0`
+- address comment removed (0x0041d6c0): `int cb, int cbArg, unsigned int flags, MessagePack* mp); // 0x0041d6c0`
+- address comment removed (0x0041e9f0): `void AddDirty(int x, int y, int w, int h);              // 0x0041e9f0`
+- address comment removed (0x004161d0): `// Alias of 0x0041eb00 as PBDraw_Dirty (0x004161d0) sees it: the caller tests al, the body returns eax.`
+- address comment removed (0x0041cdf0, 0x0041cf60): `// TBRect globals with static initializers (0x0041cdf0-0x0041cf60)`

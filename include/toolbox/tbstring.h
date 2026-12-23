@@ -1,4 +1,4 @@
-// Toolbox memory and string helpers (all __fastcall), 0x4330c0-0x433370.
+// Toolbox memory and string helpers (all __fastcall).
 #ifndef TOOLBOX_TBSTRING_H
 #define TOOLBOX_TBSTRING_H
 

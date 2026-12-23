@@ -1,6 +1,6 @@
-// pbscoreb.cpp (name unknown): second half of the ScoreBoardContainer unit, 0x0041e000-0x0041f000.
-// The unit starts below 0x0041e000 (pbdrawA package); it ends with the List template
-// instantiations it uses (0x0041eb20-0x0041eff0).
+// pbscoreb.cpp (name unknown): second half of the ScoreBoardContainer unit.
+// The unit starts below (pbdrawA package); it ends with the List template
+// instantiations it uses.
 // Board slots: m_modes[0] is the wipe/snack animation behind the text, m_modes[1] the message on
 // screen. Messages run until their timer fires (TimerDone) or something outranks them (CanShow); then the
 // next queued pack is shown, else the current mode message, else the default (score) message.
@@ -9,20 +9,17 @@
 #include "pinball/pbdrawB.h"
 #include "pinball/pbdraw.h"
 
-// FUNCTION: PINBALL 0x0041e020
 void ScoreBoardContainer::Message4(int a, int b, int c, unsigned int flags)
 {
     AddMessage(a, b, -1, -1, -1, -1, -1, c, 0, 0, flags & 0xff81, 0);
 }
 
-// FUNCTION: PINBALL 0x0041e060
 void ScoreBoardContainer::Message5(int a, int b, int c, int d, unsigned int flags)
 {
     AddMessage(a, b, c, -1, -1, -1, -1, d, 0, 0, flags & 0xff93, 0);
 }
 
 // Types 2 and 3 (mode / bump mode): replaces any current mode message and flushes the queue.
-// FUNCTION: PINBALL 0x0041e0a0
 ScoreBoardMessage* ScoreBoardContainer::StartModeMessage(int type, const char* a, const char* b, int time, int text)
 {
     StopMessage(-1);
@@ -52,7 +49,6 @@ bad:
 // Per frame: restore dirty rects, retire finished boards and swap in the next message (restarting
 // the display timer from its pack's time, in seconds), then apply any SetPending* values to the
 // message now in slot 1.
-// FUNCTION: PINBALL 0x0041e150
 void ScoreBoardContainer::Update()
 {
     ListIterator<TBRect*>* it = m_dirty.GetIterator();
@@ -121,7 +117,6 @@ void ScoreBoardContainer::Update()
         SetMode(2);
 }
 
-// FUNCTION: PINBALL 0x0041e420
 void ScoreBoardContainer::Draw()
 {
     for (int i = 0; i < m_numModes; i++) {
@@ -137,7 +132,6 @@ void ScoreBoardContainer::Draw()
         delete it;
 }
 
-// FUNCTION: PINBALL 0x0041e4b0
 int ScoreBoardContainer::AddMode(ScoreBoard* m)
 {
     if (m && m_numModes < 10) {
@@ -148,7 +142,6 @@ int ScoreBoardContainer::AddMode(ScoreBoard* m)
     return 0;
 }
 
-// FUNCTION: PINBALL 0x0041e4e0
 void ScoreBoardContainer::RemoveMode(ScoreBoard* m)
 {
     int i;
@@ -159,7 +152,6 @@ void ScoreBoardContainer::RemoveMode(ScoreBoard* m)
     m_modes[i] = 0;
 }
 
-// FUNCTION: PINBALL 0x0041e510
 ScoreBoardMessage* ScoreBoardContainer::NextMessage()
 {
     ScoreBoardMessage* m = GetQueued();
@@ -172,7 +164,6 @@ ScoreBoardMessage* ScoreBoardContainer::NextMessage()
 }
 
 // which 0: type of the next message to show, 1: its display time (-1 = no timeout).
-// FUNCTION: PINBALL 0x0041e530
 int ScoreBoardContainer::GetTime(int which)
 {
     if (!m_queue.IsEmpty()) {
@@ -190,7 +181,6 @@ int ScoreBoardContainer::GetTime(int which)
 
 // True if the head of the queue may replace the message on screen: anything replaces types 0/1,
 // and mode messages (2/3) give way to normal message types (> 3) and type 0.
-// FUNCTION: PINBALL 0x0041e5a0
 bool ScoreBoardContainer::CanShow()
 {
     if (!m_queue.IsEmpty()) {
@@ -207,7 +197,6 @@ bool ScoreBoardContainer::CanShow()
 }
 
 // Picks the ball or car wipe animation for slot 0 at random.
-// FUNCTION: PINBALL 0x0041e5f0
 void ScoreBoardContainer::PickSnack()
 {
     if (m_modes[0] && !dynamic_cast<SnackMessage*>(m_modes[1]))
@@ -222,7 +211,6 @@ void ScoreBoardContainer::PickSnack()
 }
 
 // Display timer callback: ends the message on screen if it is still the one the timer was for.
-// FUNCTION: PINBALL 0x0041e650
 void ScoreBoardContainer::TimerDone(int type)
 {
     ScoreBoard* m = m_modes[1];
@@ -231,7 +219,6 @@ void ScoreBoardContainer::TimerDone(int type)
 }
 
 // Ends the message on screen and drops queued packs of type id (-1 = all).
-// FUNCTION: PINBALL 0x0041e670
 void ScoreBoardContainer::StopMessage(int id)
 {
     if (m_modes[1])
@@ -245,7 +232,6 @@ void ScoreBoardContainer::StopMessage(int id)
         delete it;
 }
 
-// FUNCTION: PINBALL 0x0041e6e0
 void ScoreBoardContainer::StopMode()
 {
     if (m_curMode)
@@ -255,7 +241,6 @@ void ScoreBoardContainer::StopMode()
 }
 
 // AnimationBoard flags (see AnimationBoard::Update) for each scoreboard animation string id.
-// FUNCTION: PINBALL 0x0041e710
 int ScoreBoardContainer::GetAnimationFlags(int id)
 {
     switch (id) {
@@ -286,21 +271,18 @@ int ScoreBoardContainer::GetAnimationFlags(int id)
 }
 
 // SetPending*: values applied to the current message on the next Update (-1 = unchanged).
-// FUNCTION: PINBALL 0x0041e7e0
 void ScoreBoardContainer::SetPendingTime(int v)
 {
     m_pending = true;
     m_pTime = v;
 }
 
-// FUNCTION: PINBALL 0x0041e800
 void ScoreBoardContainer::SetPendingText(int v, int)
 {
     m_pending = true;
     m_pText = v;
 }
 
-// FUNCTION: PINBALL 0x0041e820
 void ScoreBoardContainer::SetPendingLines(int a, int b, int c)
 {
     m_pLine1 = a;
@@ -309,35 +291,30 @@ void ScoreBoardContainer::SetPendingLines(int a, int b, int c)
     m_pending = true;
 }
 
-// FUNCTION: PINBALL 0x0041e850
 void ScoreBoardContainer::SetTimerValue(int v)
 {
     if (m_timerBoard)
         m_timerBoard->SetValue(v);
 }
 
-// FUNCTION: PINBALL 0x0041e870
 void ScoreBoardContainer::SetTimerId(int v)
 {
     if (m_timerBoard)
         m_timerBoard->SetTimer(v);
 }
 
-// FUNCTION: PINBALL 0x0041e890
 void ScoreBoardContainer::SetTimerVisible(bool v)
 {
     if (m_timerBoard)
         m_timerBoard->SetVisible(v);
 }
 
-// FUNCTION: PINBALL 0x0041e8b0
 void ScoreBoardContainer::SetTimerFrame(int v)
 {
     if (m_timerBoard)
         m_timerBoard->SetFrame(v);
 }
 
-// FUNCTION: PINBALL 0x0041e8d0
 void ScoreBoardContainer::MoveTimer(int x, int y)
 {
     if (m_timerBoard) {
@@ -346,7 +323,6 @@ void ScoreBoardContainer::MoveTimer(int x, int y)
     }
 }
 
-// FUNCTION: PINBALL 0x0041e910
 void ScoreBoardContainer::ResetTimer()
 {
     if (m_timerBoard) {
@@ -355,7 +331,6 @@ void ScoreBoardContainer::ResetTimer()
     }
 }
 
-// FUNCTION: PINBALL 0x0041e940
 void ScoreBoardContainer::SetPendingBumps(int a, int b, int c, int d)
 {
     m_pBump.v[0] = a;
@@ -365,7 +340,6 @@ void ScoreBoardContainer::SetPendingBumps(int a, int b, int c, int d)
     m_pending = true;
 }
 
-// FUNCTION: PINBALL 0x0041e980
 void ScoreBoardContainer::ClearPending()
 {
     m_pTime = -1;
@@ -381,22 +355,17 @@ void ScoreBoardContainer::ClearPending()
         m_pBump.v[i] = -1;
 }
 
-// FUNCTION: PINBALL 0x0041e9d0
-// SYMBOL: ?AddDirty@ScoreBoardContainer@@QAEXPAVTBRect@@@Z
 void ScoreBoardContainer::AddDirty(TBRect* r)
 {
     AddDirty(r->x, r->y, r->w, r->h);
 }
 
-// FUNCTION: PINBALL 0x0041e9f0
-// SYMBOL: ?AddDirty@ScoreBoardContainer@@QAEXHHHH@Z
 void ScoreBoardContainer::AddDirty(int x, int y, int w, int h)
 {
     m_dirty.Append(new TBRect(x, y, w, h));
 }
 
 // Seconds until the queue drains: current timer plus queued display times; -1 if any is open-ended.
-// FUNCTION: PINBALL 0x0041ea50
 int ScoreBoardContainer::TotalTime()
 {
     int t = 0;
@@ -416,13 +385,11 @@ int ScoreBoardContainer::TotalTime()
     return t;
 }
 
-// FUNCTION: PINBALL 0x0041eab0
 int ScoreBoardContainer::GetModeName()
 {
     return m_modeName;
 }
 
-// FUNCTION: PINBALL 0x0041eac0
 void ScoreBoardContainer::HideTimer()
 {
     if (m_timerBoard) {
@@ -433,7 +400,6 @@ void ScoreBoardContainer::HideTimer()
     }
 }
 
-// FUNCTION: PINBALL 0x0041eb00
 int ScoreBoardContainer::HasOverlay()
 {
     if (m_timerBoard && m_timerBoard->IsVisible())
@@ -443,33 +409,11 @@ int ScoreBoardContainer::HasOverlay()
 
 // ---- template instantiations (COMDAT, emitted at the end of the unit) ----
 
-// FUNCTION: PINBALL 0x0041eb20
-// SYMBOL: ??1?$List@PAUMessagePack@ScoreBoardContainer@@@@UAE@XZ
-
-// FUNCTION: PINBALL 0x0041eb30
-// SYMBOL: ??1?$List@PAVTBRect@@@@UAE@XZ
-
-// FUNCTION: PINBALL 0x0041eb40
-// SYMBOL: ??_G?$List@PAUMessagePack@ScoreBoardContainer@@@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x0041eb60
-// SYMBOL: ??_G?$List@PAVTBRect@@@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x0041eb80
-// SYMBOL: ?Contains@?$LinkedList@PAUMessagePack@ScoreBoardContainer@@@@UAE_NPAUMessagePack@ScoreBoardContainer@@@Z
 template <class T> bool LinkedList<T>::Contains(T v)
 {
     return IndexOf(v) != -1;
 }
 
-// FUNCTION: PINBALL 0x0041eba0
-// SYMBOL: ?GetIterator@?$LinkedList@PAUMessagePack@ScoreBoardContainer@@@@QAEPAV?$ListIterator@PAUMessagePack@ScoreBoardContainer@@@@XZ
-
-// FUNCTION: PINBALL 0x0041ebe0
-// SYMBOL: ??1?$LinkedList@PAUMessagePack@ScoreBoardContainer@@@@UAE@XZ
-
-// FUNCTION: PINBALL 0x0041ec40
-// SYMBOL: ?InsertAt@?$LinkedList@PAUMessagePack@ScoreBoardContainer@@@@UAEXHPAUMessagePack@ScoreBoardContainer@@@Z
 template <class T> void LinkedList<T>::InsertAt(int i, T v)
 {
     ListNode<T>* at = GetNode(i);
@@ -489,8 +433,6 @@ template <class T> void LinkedList<T>::InsertAt(int i, T v)
     m_count++;
 }
 
-// FUNCTION: PINBALL 0x0041ecd0
-// SYMBOL: ?Append@?$LinkedList@PAUMessagePack@ScoreBoardContainer@@@@UAEXPAUMessagePack@ScoreBoardContainer@@@Z
 template <class T> void LinkedList<T>::Append(T v)
 {
     ListNode<T>* n = new ListNode<T>;
@@ -502,8 +444,6 @@ template <class T> void LinkedList<T>::Append(T v)
     m_count++;
 }
 
-// FUNCTION: PINBALL 0x0041ed20
-// SYMBOL: ?Replace@?$LinkedList@PAUMessagePack@ScoreBoardContainer@@@@UAEPAUMessagePack@ScoreBoardContainer@@HPAU23@@Z
 template <class T> T LinkedList<T>::Replace(int i, T v)
 {
     T old = 0;
@@ -519,20 +459,6 @@ template <class T> T LinkedList<T>::Replace(int i, T v)
     return old;
 }
 
-// FUNCTION: PINBALL 0x0041ed60
-// SYMBOL: ?GetIterator@?$LinkedList@PAVTBRect@@@@QAEPAV?$ListIterator@PAVTBRect@@@@XZ
-
-// FUNCTION: PINBALL 0x0041eda0
-// SYMBOL: ??1?$LinkedList@PAVTBRect@@@@UAE@XZ
-
-// FUNCTION: PINBALL 0x0041ee00
-// SYMBOL: ??_G?$LinkedList@PAUMessagePack@ScoreBoardContainer@@@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x0041ee20
-// SYMBOL: ??_G?$LinkedList@PAVTBRect@@@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x0041ee40
-// SYMBOL: ?Prev@?$ListIter@PAUMessagePack@ScoreBoardContainer@@@@UAEPAUMessagePack@ScoreBoardContainer@@XZ
 template <class T> T ListIter<T>::Prev()
 {
     if (m_index == 0)
@@ -542,15 +468,11 @@ template <class T> T ListIter<T>::Prev()
     return m_cur->data;
 }
 
-// FUNCTION: PINBALL 0x0041ee60
-// SYMBOL: ?HasNext@?$ListIter@PAUMessagePack@ScoreBoardContainer@@@@UAE_NXZ
 template <class T> bool ListIter<T>::HasNext()
 {
     return m_index != m_list->Count();
 }
 
-// FUNCTION: PINBALL 0x0041ee80
-// SYMBOL: ?Next@?$ListIter@PAUMessagePack@ScoreBoardContainer@@@@UAEPAUMessagePack@ScoreBoardContainer@@XZ
 template <class T> T ListIter<T>::Next()
 {
     int i = m_index;
@@ -563,8 +485,6 @@ template <class T> T ListIter<T>::Next()
     return d;
 }
 
-// FUNCTION: PINBALL 0x0041eeb0
-// SYMBOL: ?Remove@?$ListIter@PAUMessagePack@ScoreBoardContainer@@@@UAEPAUMessagePack@ScoreBoardContainer@@XZ
 template <class T> T ListIter<T>::Remove()
 {
     T v = m_list->Remove(m_cur->data);
@@ -580,41 +500,20 @@ template <class T> T ListIter<T>::Remove()
     return v;
 }
 
-// FUNCTION: PINBALL 0x0041ef00
-// SYMBOL: ?Set@?$ListIter@PAUMessagePack@ScoreBoardContainer@@@@UAEXPAUMessagePack@ScoreBoardContainer@@@Z
 template <class T> void ListIter<T>::Set(T v)
 {
     m_list->Replace(m_list->IndexOf(m_cur->data), v);
 }
 
-// FUNCTION: PINBALL 0x0041ef30
-// SYMBOL: ?Insert@?$ListIter@PAUMessagePack@ScoreBoardContainer@@@@UAEXPAUMessagePack@ScoreBoardContainer@@@Z
 template <class T> void ListIter<T>::Insert(T v)
 {
     m_list->InsertAt(m_list->IndexOf(m_cur->data), v);
     m_index++;
 }
 
-// FUNCTION: PINBALL 0x0041ef60
-// SYMBOL: ??_G?$ListIter@PAUMessagePack@ScoreBoardContainer@@@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x0041ef80
-// SYMBOL: ??1?$ListIter@PAUMessagePack@ScoreBoardContainer@@@@UAE@XZ
 template <class T> ListIter<T>::~ListIter()
 {
 }
-
-// FUNCTION: PINBALL 0x0041ef90
-// SYMBOL: ??_G?$ListIterator@PAUMessagePack@ScoreBoardContainer@@@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x0041efb0
-// SYMBOL: ??_G?$ListIter@PAVTBRect@@@@UAEPAXI@Z
-
-// FUNCTION: PINBALL 0x0041efd0
-// SYMBOL: ??1?$ListIter@PAVTBRect@@@@UAE@XZ
-
-// FUNCTION: PINBALL 0x0041efe0
-// SYMBOL: ??_G?$ListIterator@PAVTBRect@@@@UAEPAXI@Z
 
 template class List<ScoreBoardContainer::MessagePack*>;
 template class List<TBRect*>;

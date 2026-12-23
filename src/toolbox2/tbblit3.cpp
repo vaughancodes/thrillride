@@ -1,4 +1,4 @@
-// Hand-written MASM blitter 0x44a541 (end of the blitter module, after toolbox2asm's asm_blit2.cpp):
+// Hand-written MASM blitter TBEllipseClipSpans (end of the blitter module, after toolbox2asm's asm_blit2.cpp):
 // reproduced as a naked function with MSVC inline asm (generator: toolbox2asm's gen.py).
 #define TB_NAKED __declspec(naked)
 
@@ -30,7 +30,6 @@ extern "C" char D_0044a7d1[];
 // walking +0x40) and bottom (esi, walking -0x40). For each row the record's span (+0xc start,
 // +0x38 length) is cut to the ellipse's x range: +4/+8 get the new ends and bits are ORed into +0
 // (4 = nothing left, 8 / 0x10 = cut on the left / right). Leading `add esp,-0x48` is MASM style.
-// FUNCTION: PINBALL 0x0044a541
 extern "C" TB_NAKED void TBEllipseClipSpans()
 {
     __asm {

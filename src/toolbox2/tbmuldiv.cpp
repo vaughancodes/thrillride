@@ -4,7 +4,6 @@
 #define TB_NAKED __declspec(naked)
 
 // Returns a * b / c with a 64-bit intermediate (signed imul/idiv), like Win32 MulDiv but truncating.
-// FUNCTION: PINBALL 0x00457f00
 extern "C" TB_NAKED int TBMulDiv(int a, int b, int c)
 {
     __asm {

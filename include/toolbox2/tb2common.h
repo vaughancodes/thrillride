@@ -1,4 +1,4 @@
-// Shared declarations used by the second half of the Toolbox library (0x445000-0x4592a0).
+// Shared declarations used by the second half of the Toolbox library.
 // Functions that live in the first half (owned by package toolbox1) are only declared here.
 #ifndef TB2COMMON_H
 #define TB2COMMON_H
@@ -8,34 +8,34 @@
 // The Toolbox was built without /GX (config/flags.json compiles src/toolbox2/ without it).
 
 // --- memory helpers (first half, __fastcall) ---
-void* __fastcall TBMemAlloc(unsigned int size, unsigned int flags);   // 0x004330c0 flags&1: zeroed
-void __fastcall TBMemFree(void* p);                       // 0x004330e0
+void* __fastcall TBMemAlloc(unsigned int size, unsigned int flags);   // flags&1: zeroed
+void __fastcall TBMemFree(void* p);
 
-extern int g_tbError;                                     // 0x0048da98
+extern int g_tbError;
 
 // --- string helpers (first half, __fastcall) ---
-char* __fastcall TBStrCpy(char* dst, const char* src);    // 0x00433110
-unsigned int __fastcall TBStrLen(const char* s);                   // 0x004330f0
-char* __fastcall TBStrChr(const char* s, char c);         // 0x00433310
-char* __fastcall TBStrRChr(const char* s, char c);        // 0x00433340
-char* __fastcall TBStrCat(char* dst, const char* src);          // 0x00433170
-int __fastcall TBStrCmp(const char* a, const char* b);           // 0x00433210
-int __fastcall TBStrNCmp(const char* a, const char* b, int n);   // 0x00433260
+char* __fastcall TBStrCpy(char* dst, const char* src);
+unsigned int __fastcall TBStrLen(const char* s);
+char* __fastcall TBStrChr(const char* s, char c);
+char* __fastcall TBStrRChr(const char* s, char c);
+char* __fastcall TBStrCat(char* dst, const char* src);
+int __fastcall TBStrCmp(const char* a, const char* b);
+int __fastcall TBStrNCmp(const char* a, const char* b, int n);
 
-extern HWND g_tbHwnd;                                     // 0x00489b28
-extern HGDIOBJ g_tbPalette;                               // 0x00489b0c
+extern HWND g_tbHwnd;
+extern HGDIOBJ g_tbPalette;
 
-HWND __fastcall TBCreateWindow(const char* title, WNDPROC proc, DWORD style, int x, int y, int w, int h);  // 0x00433d90
-int __fastcall TBPumpMessages(int a, int b);              // 0x00435ae0
-void TBIdle();                                            // 0x004375d0
-void __fastcall TBSetCursor(int a, int b);                // 0x00437980
-extern int g_tbMouseLeft;                                 // 0x0048aa00
-extern int g_tbMouseRight;                                  // 0x0048aa04
-extern int g_tbKeyChar;                                  // 0x0048aa24
-extern int g_tbKeyCode;                                    // 0x0048aa14
-extern int g_tbKeyMods;                                    // 0x0048aa2c
+HWND __fastcall TBCreateWindow(const char* title, WNDPROC proc, DWORD style, int x, int y, int w, int h);
+int __fastcall TBPumpMessages(int a, int b);
+void TBIdle();
+void __fastcall TBSetCursor(int a, int b);
+extern int g_tbMouseLeft;
+extern int g_tbMouseRight;
+extern int g_tbKeyChar;
+extern int g_tbKeyCode;
+extern int g_tbKeyMods;
 
-LRESULT CALLBACK TBDefWindowProc(HWND, UINT, WPARAM, LPARAM);   // 0x00434af0
+LRESULT CALLBACK TBDefWindowProc(HWND, UINT, WPARAM, LPARAM);
 
 
 
@@ -48,19 +48,19 @@ struct TBPalette {
     TBColor m_rgb[256];   // +0x400
 };
 
-// Dirty-rectangle list (first half; AddRect = 0x00441f70).
+// Dirty-rectangle list (first half; AddRect).
 class TBDirtyList {
 public:
     void AddRect(int x, int y, int w, int h, int* clip);
 };
 
-// The display/surface manager (global at 0x0047b120).
+// The display/surface manager (global at g_tbCurBuffer).
 struct TBBitmap;
 
 class TBDisplay {
 public:
-    void GetClip(RECT* r);              // 0x0041a950
-    void SetClip(RECT* r);              // 0x0041a980
+    void GetClip(RECT* r);
+    void SetClip(RECT* r);
     virtual ~TBDisplay();
     virtual void Invalidate();
     virtual void Lock();
@@ -83,5 +83,5 @@ public:
     unsigned int m_flags;   // +0x48
 };
 
-extern TBDisplay* g_tbCurBuffer;                            // 0x0047b120
+extern TBDisplay* g_tbCurBuffer;
 #endif

@@ -1,31 +1,28 @@
 // Span blenders for a 555 screen (not 8-bit, despite the file name): the 555 twins of
-// asm_blend16.cpp (plain alpha, 0x447920..0x447be0), and asm_blend16b.cpp's additive
-// (0x447cd0..0x448100) and tinted (0x448220..0x4485d0) sets, picked by TBSelectBlend (0x4486e0)
+// asm_blend16.cpp (plain alpha), and asm_blend16b.cpp's additive
+// and tinted sets, picked by TBSelectBlend
 // when the format is 555. Source art is 555 here too, so the plain copy at alpha 1 is a straight
-// word copy. They keep their own constants (0x474418..) and scratch (0x48daa8..).
-// DECOMP: C with inline __asm (__fastcall; MSVC homes ecx/edx into locals because the body uses
-// __asm). Generated from the original instruction stream and checked with verify.py.
+// word copy. They keep their own constants and scratch.
 // The homed copies of the ecx/edx params are the s/d locals (c/d in the fills).
 
 struct TBRGB { int r, g, b; };
-extern "C" int g_tbBlend555MaskB;    // 0x0048dac0 blue * alpha (mask blends)
-extern "C" int g_tbBlend555MaskR;    // 0x0048dab0 red * alpha (mask blends)
-extern "C" int g_tbBlend555MaskG;    // 0x0048daa8 green * alpha (mask blends)
-extern "C" float g_tbOne;            // 0x00466400 1.0f
-extern "C" int g_tbFixed555;         // 0x00474418 65536.0f (used as a float)
-extern "C" int g_tbAlphaScale555;    // 0x0047441c 257.0039f (used as a float): alpha byte 0..255 -> 16.16
-extern "C" int g_tbAddScale555;      // 0x00474420 58982 = 0.9 in 16.16, additive scale
-extern "C" int g_tbTintR;            // 0x00474428 tint colour r, g, b (0..255), shared with the 565 set
-extern "C" int g_tbTintG;            // 0x0047442c
-extern "C" int g_tbTintB;            // 0x00474430
-extern "C" int g_tbBlend555B;        // 0x0048daac colour blue >> 3
-extern "C" int g_tbBlend555G;        // 0x0048dab4 colour green >> 3
-extern "C" int g_tbBlend555R;        // 0x0048dab8 colour red >> 3
-extern "C" int g_tbBlend555Count;    // 0x0048dabc pixels left
-extern "C" int g_tbBlend555Factor;   // 0x0048dac4 alpha as 16.16
+extern "C" int g_tbBlend555MaskB;    // blue * alpha (mask blends)
+extern "C" int g_tbBlend555MaskR;    // red * alpha (mask blends)
+extern "C" int g_tbBlend555MaskG;    // green * alpha (mask blends)
+extern "C" float g_tbOne;            // 1.0f
+extern "C" int g_tbFixed555;         // 65536.0f (used as a float)
+extern "C" int g_tbAlphaScale555;    // 257.0039f (used as a float): alpha byte 0..255 -> 16.16
+extern "C" int g_tbAddScale555;      // 58982 = 0.9 in 16.16, additive scale
+extern "C" int g_tbTintR;            // tint colour r, g, b (0..255), shared with the 565 set
+extern "C" int g_tbTintG;
+extern "C" int g_tbTintB;
+extern "C" int g_tbBlend555B;        // colour blue >> 3
+extern "C" int g_tbBlend555G;        // colour green >> 3
+extern "C" int g_tbBlend555R;        // colour red >> 3
+extern "C" int g_tbBlend555Count;    // pixels left
+extern "C" int g_tbBlend555Factor;   // alpha as 16.16
 
 // Plain: n 555 pixels over 555 dst by alpha (word copy at alpha 1).
-// FUNCTION: PINBALL 0x00447920
 void __fastcall TBBlend555To555(void* src, void* dst, int n, float alpha)
 {
     void* s = src;
@@ -105,10 +102,8 @@ void __fastcall TBBlend555To555(void* src, void* dst, int n, float alpha)
 }
 
 // Plain fill: args dst, count, r, g, b (two pixels per dword at alpha 1).
-// FUNCTION: PINBALL 0x00447a00
 void __fastcall TBBlendFill555(void* dst, void* count, int r, int g, int b, float alpha)
 {
-    // DECOMP: esi used only inside __asm and not saved by the original prologue: emitted as raw bytes
     void* c = count;
     void* d = dst;
     if (alpha == g_tbOne) {
@@ -208,7 +203,6 @@ void __fastcall TBBlendFill555(void* dst, void* count, int r, int g, int b, floa
 }
 
 // Plain: 3-byte src pixels (555 + alpha byte), weighted by that byte * alpha.
-// FUNCTION: PINBALL 0x00447b10
 void __fastcall TBBlend555ATo555(void* src, void* dst, int n, float alpha)
 {
     void* s = src;
@@ -279,7 +273,6 @@ void __fastcall TBBlend555ATo555(void* src, void* dst, int n, float alpha)
 }
 
 // Plain mask: colour blended in by the 8-bit mask * alpha.
-// FUNCTION: PINBALL 0x00447be0
 void __fastcall TBBlendMaskFill555(void* src, void* dst, TBRGB color, int n, float alpha)
 {
     void* s = src;
@@ -355,7 +348,6 @@ void __fastcall TBBlendMaskFill555(void* src, void* dst, TBRGB color, int n, flo
 }
 
 // Additive: dst = min(31, (dst + src * alpha) * 0.9) per channel.
-// FUNCTION: PINBALL 0x00447cd0
 void __fastcall TBBlendAdd555To555(void* src, void* dst, int n, float alpha)
 {
     void* s = src;
@@ -496,7 +488,6 @@ void __fastcall TBBlendAdd555To555(void* src, void* dst, int n, float alpha)
 }
 
 // Additive fill: args dst, count, r, g, b.
-// FUNCTION: PINBALL 0x00447e80
 void __fastcall TBBlendAddFill555(void* dst, void* count, int r, int g, int b, float alpha)
 {
     void* c = count;
@@ -620,7 +611,6 @@ void __fastcall TBBlendAddFill555(void* dst, void* count, int r, int g, int b, f
 }
 
 // Additive: 3-byte src pixels (555 + alpha byte).
-// FUNCTION: PINBALL 0x00448000
 void __fastcall TBBlendAdd555ATo555(void* src, void* dst, int n, float alpha)
 {
     void* s = src;
@@ -704,7 +694,6 @@ void __fastcall TBBlendAdd555ATo555(void* src, void* dst, int n, float alpha)
 }
 
 // Additive mask: colour * mask * alpha added onto dst.
-// FUNCTION: PINBALL 0x00448100
 void __fastcall TBBlendAddMaskFill555(void* src, void* dst, TBRGB color, int n, float alpha)
 {
     void* s = src;
@@ -790,7 +779,6 @@ void __fastcall TBBlendAddMaskFill555(void* src, void* dst, TBRGB color, int n, 
 }
 
 // Tinted: src averaged with the tint colour, then blended over dst by alpha.
-// FUNCTION: PINBALL 0x00448220
 void __fastcall TBBlendTint555To555(void* src, void* dst, int n, float alpha)
 {
     void* s = src;
@@ -902,7 +890,6 @@ void __fastcall TBBlendTint555To555(void* src, void* dst, int n, float alpha)
 }
 
 // Tinted fill: args dst, count, r, g, b; fills with (colour + tint) / 2.
-// FUNCTION: PINBALL 0x00448380
 void __fastcall TBBlendTintFill555(void* dst, void* count, int r, int g, int b, float alpha)
 {
     void* c = count;
@@ -1009,7 +996,6 @@ void __fastcall TBBlendTintFill555(void* dst, void* count, int r, int g, int b, 
 }
 
 // Tinted: 3-byte src pixels (555 + alpha byte).
-// FUNCTION: PINBALL 0x004484e0
 void __fastcall TBBlendTint555ATo555(void* src, void* dst, int n, float alpha)
 {
     void* s = src;
@@ -1088,7 +1074,6 @@ void __fastcall TBBlendTint555ATo555(void* src, void* dst, int n, float alpha)
 }
 
 // Tinted mask: (colour + tint) / 2 blended in by mask * alpha.
-// FUNCTION: PINBALL 0x004485d0
 void __fastcall TBBlendTintMaskFill555(void* src, void* dst, TBRGB color, int n, float alpha)
 {
     void* s = src;

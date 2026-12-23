@@ -3,13 +3,13 @@
 #ifndef TOOLBOX_TBINI_H
 #define TOOLBOX_TBINI_H
 
-void TBIniInit();                                                              // 0x441b50
+void TBIniInit();
 char* __fastcall TBIniRead(const char* section, const char* key, const char* def,
-                           const char* file);                                  // 0x441c70
+                           const char* file);
 int __fastcall TBIniWrite(const char* section, const char* key, const char* value,
-                           const char* file);                                  // 0x441d50
+                           const char* file);
 
-extern char g_tbIniFile[300];     // 0x48c840
-extern char g_tbIniSection[300];  // 0x48d96c (exe base name)
+extern char g_tbIniFile[300];
+extern char g_tbIniSection[300];  // exe base name
 
 #endif

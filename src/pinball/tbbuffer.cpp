@@ -1,6 +1,6 @@
-// tbbuffer.cpp: TBBuffer (Toolbox drawing buffer), Pinball.exe 0x00418a30-0x0041bc10.
+// tbbuffer.cpp: TBBuffer (Toolbox drawing buffer), Pinball.exe.
 // Inside the game range, so built with the default flags (/GX). The drawing methods
-// 0x004191e0-0x0041a980 are in tbbuffer_draw.cpp (written in parallel; same TU originally).
+// are in tbbuffer_draw.cpp (written in parallel; same TU originally).
 //
 // A TBBuffer is a block of 8- or 16-bit pixels (8-bit buffers own a TBPalette) with a clip rect,
 // current colour, flags and an optional dirty-rect list.  All buffers sit on a circular list
@@ -13,25 +13,23 @@
 // different size (scale on Invalidate); any bit in 0xffff0000 locks the flags.
 #include "pinball/pbdraw_tb.h"   // TBRect, TBBuffer + helper types, TBMemAlloc/TBAssert
 
-// Toolbox message/view registry (0x4377d0): forgets a buffer that is being destroyed.
+// Toolbox message/view registry (TBMsg::Forget): forgets a buffer that is being destroyed.
 class TBMsg
 {
 public:
-    static void __fastcall Forget(TBBuffer* buf);   // 0x004377d0
+    static void __fastcall Forget(TBBuffer* buf);
 };
 
-void __cdecl TBError(const char* fmt, ...);   // 0x00402040 (compiled out)
+void __cdecl TBError(const char* fmt, ...);   // compiled out
 
-TBBuffer* g_tbCurBuffer;        // 0x0047b120
-int g_tbCurWidth;               // 0x0047b130
-int g_tbCurHeight;              // 0x0047b134
-unsigned int g_tbCurColor;      // 0x0047b138
-unsigned int g_tbCurFlags;      // 0x0047b13c
-TBBitmap g_tbBitmap;            // 0x0047b108  shared result of GetBitmap (one at a time)
+TBBuffer* g_tbCurBuffer;
+int g_tbCurWidth;
+int g_tbCurHeight;
+unsigned int g_tbCurColor;
+unsigned int g_tbCurFlags;
+TBBitmap g_tbBitmap;            // shared result of GetBitmap (one at a time)
 
 // depth is in bits (8/16); rows are padded to 4 bytes.  alloc: allocate pixels now.
-// FUNCTION: PINBALL 0x00418a30
-// SYMBOL: ??0TBBuffer@@QAE@HHHH@Z
 TBBuffer::TBBuffer(int w, int h, int depth, int alloc)
 {
     memset(&valid, 0, 0x5c);
@@ -54,12 +52,7 @@ TBBuffer::TBBuffer(int w, int h, int depth, int alloc)
         AllocateImage();
 }
 
-// FUNCTION: PINBALL 0x00418b10
-// SYMBOL: ??_GTBBuffer@@UAEPAXI@Z
-
 // Same size/format/colour/flags as src, linked to it.
-// FUNCTION: PINBALL 0x00418b30
-// SYMBOL: ??0TBBuffer@@QAE@PAV0@H@Z
 TBBuffer::TBBuffer(TBBuffer* src, int alloc)
 {
     if (!src) {                 // no source: object destroys itself
@@ -91,7 +84,6 @@ TBBuffer::TBBuffer(TBBuffer* src, int alloc)
         AllocateImage();
 }
 
-// FUNCTION: PINBALL 0x00418c40
 TBBuffer::~TBBuffer()
 {
     if (this == g_tbNullBuffer)   // the static null buffer is never torn down
@@ -113,7 +105,6 @@ TBBuffer::~TBBuffer()
     }
 }
 
-// FUNCTION: PINBALL 0x00418cf0
 void TBBuffer::AllocateImage()
 {
     if (pixels || !width || !height || !pitch)
@@ -127,7 +118,6 @@ void TBBuffer::AllocateImage()
 }
 
 // Make b the target of the drawing helpers; returns the previous current buffer.
-// FUNCTION: PINBALL 0x00418db0
 TBBuffer* __fastcall TBBuffer::SetCurrent(TBBuffer* b)
 {
     TBBuffer* old = g_tbCurBuffer;
@@ -139,13 +129,11 @@ TBBuffer* __fastcall TBBuffer::SetCurrent(TBBuffer* b)
     return old;
 }
 
-// FUNCTION: PINBALL 0x00418de0
 void TBBuffer::SetLinked(TBBuffer* b)
 {
     linked = b;
 }
 
-// FUNCTION: PINBALL 0x00418df0
 // Copies srcRect of this buffer to dstRect of dst (scaling when the sizes differ).
 void TBBuffer::Copy(TBRect* srcRect, TBBuffer* dst, TBRect* dstRect)
 {
@@ -191,7 +179,6 @@ void TBBuffer::Copy(TBRect* srcRect, TBBuffer* dst, TBRect* dstRect)
 
 // Push rect (clipped to this buffer) to the linked buffer, scaled when flag 0x40 is set and
 // shifted by the origin.
-// FUNCTION: PINBALL 0x00419010
 void TBBuffer::Invalidate(TBRect* rect)
 {
     TBRect r = *rect;
@@ -232,7 +219,6 @@ void TBBuffer::Invalidate(TBRect* rect)
 }
 
 // Describe this buffer as a TBBitmap so it can be drawn into another buffer.
-// FUNCTION: PINBALL 0x00419180
 TBBitmap* TBBuffer::GetBitmap()
 {
     g_tbBitmap.width = (short)width;
@@ -250,10 +236,9 @@ TBBitmap* TBBuffer::GetBitmap()
 
 struct TBRectPod { int x, y, w, h; };   // TBRect without its dtor (no EH state)
 
-// ---- 0x0041a980-0x0041bc10 (0x004191e0-0x0041a980 are in tbbuffer_draw.cpp) ----
+// ---- the rest of TBBuffer (the drawing primitives are in tbbuffer_draw.cpp) ----
 // Diagnostic format strings are relocated (masked), so they are abbreviated here.
 
-// FUNCTION: PINBALL 0x0041a980
 // Clip from edges: e is {left, top, right, bottom}, not x/y/w/h.  Clamps to the buffer and
 // complains (debug only) when it had to.
 // Note: the right-edge clamp stores x0 - width (a bug in the original, reproduced).
@@ -297,8 +282,6 @@ void TBBuffer::SetClipEdges(TBRect* e)
 }
 
 // Clamps *r to the buffer in place and makes it the clip rect.
-// FUNCTION: PINBALL 0x0041aa90
-// SYMBOL: ?SetClipRect@TBBuffer@@QAEXPAVTBRect@@@Z
 void TBBuffer::SetClipRect(TBRect* r)
 {
     int changed = 0;
@@ -352,8 +335,6 @@ void TBBuffer::SetClipRect(TBRect* r)
     clip.h = r->h;
 }
 
-// FUNCTION: PINBALL 0x0041abf0
-// SYMBOL: ?SetClipRect@TBBuffer@@QAEXHHHH@Z
 void TBBuffer::SetClipRect(int x, int y, int w, int h)
 {
     int changed = 0;
@@ -391,10 +372,9 @@ void TBBuffer::SetClipRect(int x, int y, int w, int h)
     clip.w = w;
 }
 
-extern unsigned char g_tbPalRGB[256][4];   // 0x0047acb0 current palette (r, g, b, flags)
+extern unsigned char g_tbPalRGB[256][4];   // current palette (r, g, b, flags)
 
 // Set the drawing colour (see the colour formats at the top); returns the previous colour.
-// FUNCTION: PINBALL 0x0041acc0
 unsigned int TBBuffer::SetColor(unsigned int c)
 {
     if (this == g_tbNullBuffer)
@@ -432,14 +412,12 @@ unsigned int TBBuffer::SetColor(unsigned int c)
     return old;
 }
 
-// FUNCTION: PINBALL 0x0041ae40
 void TBBuffer::SetPixelFormat(int v)
 {
     pixelFormat = v;
 }
 
 // OR flags in; returns which of f were already set.  Turning on 0x10 creates the dirty list.
-// FUNCTION: PINBALL 0x0041ae50
 unsigned int TBBuffer::SetFlags(unsigned int f)
 {
     unsigned int old = flags;
@@ -457,7 +435,6 @@ unsigned int TBBuffer::SetFlags(unsigned int f)
 }
 
 // Clear flags f; returns which of them were set (pass back to SetFlags to restore).
-// FUNCTION: PINBALL 0x0041aed0
 unsigned int TBBuffer::ClearFlags(unsigned int f)
 {
     if (f & 0xffff0000)
@@ -473,7 +450,6 @@ unsigned int TBBuffer::ClearFlags(unsigned int f)
     return ret;
 }
 
-// FUNCTION: PINBALL 0x0041af20
 int TBBuffer::SetF5c(int v)
 {
     if (this == g_tbNullBuffer)
@@ -484,7 +460,6 @@ int TBBuffer::SetF5c(int v)
 }
 
 // Offset subtracted from rects copied to the linked buffer (Invalidate).
-// FUNCTION: PINBALL 0x0041af40
 void TBBuffer::SetOrigin(int x, int y)
 {
     if (this != g_tbNullBuffer) {
@@ -494,7 +469,6 @@ void TBBuffer::SetOrigin(int x, int y)
 }
 
 // Palette index for 8-bit buffers, 0x10000 | 555 for 16-bit (the SetColor format); 0 off-buffer.
-// FUNCTION: PINBALL 0x0041af60
 unsigned int TBBuffer::GetPixel(int x, int y)
 {
     unsigned int v = 0;
@@ -507,7 +481,6 @@ unsigned int TBBuffer::GetPixel(int x, int y)
 }
 
 // Fill the whole buffer (as far as the clip rect allows) with colour c.
-// FUNCTION: PINBALL 0x0041afc0
 void TBBuffer::Clear(unsigned int c)
 {
     if (this == g_tbNullBuffer)
@@ -520,7 +493,6 @@ void TBBuffer::Clear(unsigned int c)
         ClearFlags(8);
 }
 
-// FUNCTION: PINBALL 0x0041b060
 // Tiles an image over the whole buffer, starting half an image up/left.
 void TBBuffer::DrawImage(void* img)
 {
@@ -537,7 +509,6 @@ void TBBuffer::DrawImage(void* img)
 }
 
 // Dirty rects collect in the TBDirtyList until Present; useClip clips them to the clip rect.
-// FUNCTION: PINBALL 0x0041b100
 void TBBuffer::AddDirty(int x, int y, int w, int h, bool useClip)
 {
     if (!surface)
@@ -546,7 +517,6 @@ void TBBuffer::AddDirty(int x, int y, int w, int h, bool useClip)
         surface->Add(x, y, w, h, useClip ? &clip : 0);
 }
 
-// FUNCTION: PINBALL 0x0041b170
 void TBBuffer::AddDirtyRect(TBRect* r, bool useClip)
 {
     if (!surface)
@@ -555,7 +525,6 @@ void TBBuffer::AddDirtyRect(TBRect* r, bool useClip)
         surface->Add(r->x, r->y, r->w, r->h, useClip ? &clip : 0);
 }
 
-// FUNCTION: PINBALL 0x0041b1e0
 void TBBuffer::RemoveDirty(TBRect* r, bool useClip)
 {
     if (!surface)
@@ -567,7 +536,6 @@ void TBBuffer::RemoveDirty(TBRect* r, bool useClip)
 }
 
 // Hand the dirty rects to TBDirtyList::Flush; clear = empty the list afterwards.
-// FUNCTION: PINBALL 0x0041b250
 void TBBuffer::Present(bool clear)
 {
     if (surface) {

@@ -9,14 +9,12 @@
 // each feature is painted in its own key colour), <table>Hint.tbt (texts, see HintParseLine).
 
 // Item proc for the hint screen: only consumes item notifications.
-// FUNCTION: PINBALL 0x0040c930
 int __stdcall HintProc(HWND hwnd, int msg, int id, int p4)
 {
     return msg == 0x2400;
 }
 
 // Runs the hint screen for table (file prefix) until a mouse button or key is pressed.
-// FUNCTION: PINBALL 0x0040c950
 void __fastcall HintScreen(const char* table)
 {
     int last = -999;            // feature drawn last time (-1 = none), forces the first draw
@@ -209,7 +207,6 @@ void __fastcall HintScreen(const char* table)
 
 // Parses a hint parameter line "x;y; minW;minH; maxW;maxH; music; r;g;b" into v[0..9].
 // Missing fields stay -1.
-// FUNCTION: PINBALL 0x0040d2a0
 void __fastcall HintParseLine(const char* line, int* v)
 {
     int extra = 12345678;
@@ -221,7 +218,6 @@ void __fastcall HintParseLine(const char* line, int* v)
 
 // Reads pixel (x,y) of the hit-map .bmp image in memory (24-bit, bottom-up, assumed 800x600).
 // Returns 0x100 in each channel when outside the image, which no key colour can match.
-// FUNCTION: PINBALL 0x0040d300
 void __fastcall HintGetPixel(BYTE* bmp, int x, int y, UINT* r, UINT* g, UINT* b)
 {
     bmp += sizeof(BITMAPFILEHEADER);
@@ -244,7 +240,6 @@ struct PixRGB {
 
 // Darkens a rectangle behind the caption. 16-bit: each RGB555 pixel scaled to 1/4 brightness.
 // 8-bit: fill with black using buffer flag 4 instead.
-// FUNCTION: PINBALL 0x0040d380
 void __fastcall HintDarken(TBBuffer* buf, int x, int y, int w, int h)
 {
     if (g_bitDepth == 8) {
@@ -270,7 +265,3 @@ void __fastcall HintDarken(TBBuffer* buf, int x, int y, int w, int h)
         }
     }
 }
-
-// atexit stub for HintScreen's function-local `static PBText s_text` (empty dtor, jmp 0x402040).
-// FUNCTION: PINBALL 0x0040d4e0
-// SYMBOL: _$E2

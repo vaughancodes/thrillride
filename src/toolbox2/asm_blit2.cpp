@@ -1,10 +1,8 @@
 // Toolbox software blitters, part 2: the span-blend selector, the rotated 8->8 blitters
-// (g_tbRotBlit8 0x474460, g_tbScaleRot8 0x4744e0), the rectangle fills (g_tbFill16 0x474560,
-// g_tbFill8 0x4745e0) and the span rasterizers behind TBBuffer::DrawLine / DrawEllipse.
+// (g_tbRotBlit8, g_tbScaleRot8), the rectangle fills (g_tbFill16
+// g_tbFill8) and the span rasterizers behind TBBuffer::DrawLine / DrawEllipse.
 // Table mode bits and the variants (key, remap, onto-0, checkerboard, XOR) are as described in
 // asm_blit1.cpp. All cdecl with an ebp frame, except the selector.
-// DECOMP: hand-written MASM in the original (no C prologue patterns, no 16-byte alignment),
-// reproduced as naked functions with MSVC inline asm; D_xxxxxxxx are absolute addresses.
 #define TB_NAKED __declspec(naked)
 
 extern "C" char D_00447920[];
@@ -225,24 +223,23 @@ extern "C" char D_00457a40[];
 extern "C" char D_00457ba0[];
 extern "C" char D_00457d00[];
 extern "C" char D_00457df0[];
-extern "C" char g_tbRemapTable[];    // 0x00474200 256-byte index remap (draw flag 0x100)
-extern "C" char g_tbScaleRotRowStepCarry[]; // 0x00474448 ScaleRot8 row step + one row
-extern "C" char g_tbScaleRotRowStep[]; // 0x0047444c ScaleRot8 row step
-extern "C" char g_tbLineStepCarry[]; // 0x0047466c TBLineSpans x step + one (error-term carry)
-extern "C" char g_tbLineStep[];      // 0x00474670 TBLineSpans x step per row
-extern "C" char g_tbLineRunCarry[];  // 0x00474674 TBLineSpans run length + one
-extern "C" char g_tbLineRun[];       // 0x00474678 TBLineSpans run length - 1
+extern "C" char g_tbRemapTable[];    // 256-byte index remap (draw flag 0x100)
+extern "C" char g_tbScaleRotRowStepCarry[]; // ScaleRot8 row step + one row
+extern "C" char g_tbScaleRotRowStep[]; // ScaleRot8 row step
+extern "C" char g_tbLineStepCarry[]; // TBLineSpans x step + one (error-term carry)
+extern "C" char g_tbLineStep[];      // TBLineSpans x step per row
+extern "C" char g_tbLineRunCarry[];  // TBLineSpans run length + one
+extern "C" char g_tbLineRun[];       // TBLineSpans run length - 1
 extern "C" char D_0048dac8[];
 extern "C" char D_0048dacc[];
 extern "C" char D_0048dad0[];
 extern "C" char D_0048dad4[];
 
 // TBSelectBlend (register args: ecx = buffer flags, edx = pixel format, 565 or 555 as decimal
-// numbers = 0x235 / 0x22b). Points the four span-blend slots (0x48dac8 16-bit copy, 0x48dacc
-// 16-bit + alpha byte copy, 0x48dad4 8-bit mask, 0x48dad0 solid fill) at the 565 blenders
+// numbers = 0x235 / 0x22b). Points the four span-blend slots (g_tbBlend16 16-bit copy, g_tbBlend24
+// 16-bit + alpha byte copy, g_tbBlendMask 8-bit mask, g_tbBlendFill solid fill) at the 565 blenders
 // (asm_blend16*.cpp) or the 555 ones (asm_blend8.cpp): flags 0x1000 = additive set,
 // 0x2000 = tinted set, else plain alpha. Any other format leaves the slots alone.
-// FUNCTION: PINBALL 0x004486e0
 extern "C" TB_NAKED void TBSelectBlend()
 {
     __asm {
@@ -302,7 +299,6 @@ L_448801:
 // dst row, 0x20 dst skip, 0x24 parity. DrawRotated passes +-image pitch as the pixel step, so
 // each dst row walks a source column.
 // Rotated 8->8, opaque. g_tbRotBlit8[0]
-// FUNCTION: PINBALL 0x00448810
 extern "C" TB_NAKED void TBRotBlit8()
 {
     __asm {
@@ -338,7 +334,6 @@ L_44882a:
 }
 
 // Rotated 8->8, 0 = transparent. g_tbRotBlit8[1]
-// FUNCTION: PINBALL 0x00448842
 extern "C" TB_NAKED void TBRotBlit8Keyed()
 {
     __asm {
@@ -376,8 +371,7 @@ L_448865:
     }
 }
 
-// Rotated 8->8, remapped through 0x474200. g_tbRotBlit8[2]
-// FUNCTION: PINBALL 0x00448879
+// Rotated 8->8, remapped through g_tbRemapTable. g_tbRotBlit8[2]
 extern "C" TB_NAKED void TBRotBlit8Remap()
 {
     __asm {
@@ -413,8 +407,7 @@ L_448893:
     }
 }
 
-// Rotated 8->8, remapped through 0x474200, 0 = transparent. g_tbRotBlit8[3]
-// FUNCTION: PINBALL 0x004488b1
+// Rotated 8->8, remapped through g_tbRemapTable, 0 = transparent. g_tbRotBlit8[3]
 extern "C" TB_NAKED void TBRotBlit8RemapKeyed()
 {
     __asm {
@@ -454,7 +447,6 @@ L_4488da:
 }
 
 // Rotated 8->8, 0 = transparent, only onto dst pixels that are 0. g_tbRotBlit8[4,5,20,21]
-// FUNCTION: PINBALL 0x004488ee
 extern "C" TB_NAKED void TBRotBlit8KeyedBehind()
 {
     __asm {
@@ -494,8 +486,7 @@ L_448916:
     }
 }
 
-// Rotated 8->8, remapped through 0x474200, 0 = transparent, only onto dst pixels that are 0. g_tbRotBlit8[6,7,22,23]
-// FUNCTION: PINBALL 0x0044892a
+// Rotated 8->8, remapped through g_tbRemapTable, 0 = transparent, only onto dst pixels that are 0. g_tbRotBlit8[6,7,22,23]
 extern "C" TB_NAKED void TBRotBlit8RemapKeyedBehind()
 {
     __asm {
@@ -537,7 +528,6 @@ L_448958:
 }
 
 // Rotated 8->8, checkerboard (every other pixel). g_tbRotBlit8[8]
-// FUNCTION: PINBALL 0x0044896c
 extern "C" TB_NAKED void TBRotBlit8Checker()
 {
     __asm {
@@ -584,7 +574,6 @@ L_44899d:
 }
 
 // Rotated 8->8, 0 = transparent, checkerboard (every other pixel). g_tbRotBlit8[9]
-// FUNCTION: PINBALL 0x004489b3
 extern "C" TB_NAKED void TBRotBlit8KeyedChecker()
 {
     __asm {
@@ -632,8 +621,7 @@ L_4489e9:
     }
 }
 
-// Rotated 8->8, remapped through 0x474200, checkerboard (every other pixel). g_tbRotBlit8[10]
-// FUNCTION: PINBALL 0x004489ff
+// Rotated 8->8, remapped through g_tbRemapTable, checkerboard (every other pixel). g_tbRotBlit8[10]
 extern "C" TB_NAKED void TBRotBlit8RemapChecker()
 {
     __asm {
@@ -680,8 +668,7 @@ L_448a36:
     }
 }
 
-// Rotated 8->8, remapped through 0x474200, 0 = transparent, checkerboard (every other pixel). g_tbRotBlit8[11]
-// FUNCTION: PINBALL 0x00448a4c
+// Rotated 8->8, remapped through g_tbRemapTable, 0 = transparent, checkerboard (every other pixel). g_tbRotBlit8[11]
 extern "C" TB_NAKED void TBRotBlit8RemapKeyedChecker()
 {
     __asm {
@@ -731,7 +718,6 @@ L_448a88:
 }
 
 // Rotated 8->8, 0 = transparent, only onto dst pixels that are 0, checkerboard (every other pixel). g_tbRotBlit8[12,13,28,29]
-// FUNCTION: PINBALL 0x00448a9e
 extern "C" TB_NAKED void TBRotBlit8KeyedBehindChecker()
 {
     __asm {
@@ -781,8 +767,7 @@ L_448ad9:
     }
 }
 
-// Rotated 8->8, remapped through 0x474200, 0 = transparent, only onto dst pixels that are 0, checkerboard (every other pixel). g_tbRotBlit8[14,15,30,31]
-// FUNCTION: PINBALL 0x00448aef
+// Rotated 8->8, remapped through g_tbRemapTable, 0 = transparent, only onto dst pixels that are 0, checkerboard (every other pixel). g_tbRotBlit8[14,15,30,31]
 extern "C" TB_NAKED void TBRotBlit8RemapKeyedBehindChecker()
 {
     __asm {
@@ -834,7 +819,6 @@ L_448b30:
 }
 
 // Rotated 8->8, 0 = transparent, XORed onto dst. g_tbRotBlit8[16,17]
-// FUNCTION: PINBALL 0x00448b46
 extern "C" TB_NAKED void TBRotBlit8KeyedXor()
 {
     __asm {
@@ -872,8 +856,7 @@ L_448b69:
     }
 }
 
-// Rotated 8->8, remapped through 0x474200, 0 = transparent, XORed onto dst. g_tbRotBlit8[18,19]
-// FUNCTION: PINBALL 0x00448b7d
+// Rotated 8->8, remapped through g_tbRemapTable, 0 = transparent, XORed onto dst. g_tbRotBlit8[18,19]
 extern "C" TB_NAKED void TBRotBlit8RemapKeyedXor()
 {
     __asm {
@@ -913,7 +896,6 @@ L_448ba6:
 }
 
 // Rotated 8->8, 0 = transparent, checkerboard (every other pixel), XORed onto dst. g_tbRotBlit8[24,25]
-// FUNCTION: PINBALL 0x00448bba
 extern "C" TB_NAKED void TBRotBlit8KeyedCheckerXor()
 {
     __asm {
@@ -961,8 +943,7 @@ L_448bf0:
     }
 }
 
-// Rotated 8->8, remapped through 0x474200, 0 = transparent, checkerboard (every other pixel), XORed onto dst. g_tbRotBlit8[26,27]
-// FUNCTION: PINBALL 0x00448c06
+// Rotated 8->8, remapped through g_tbRemapTable, 0 = transparent, checkerboard (every other pixel), XORed onto dst. g_tbRotBlit8[26,27]
 extern "C" TB_NAKED void TBRotBlit8RemapKeyedCheckerXor()
 {
     __asm {
@@ -1013,10 +994,9 @@ L_448c42:
 
 // ---- Scaled rotated 8->8 (g_tbScaleRot8) ----
 // Scaled-blit args (see asm_blit1.cpp), 0x40 bit 0 = dst steps -1 per pixel. Along a dst row
-// src moves by whole source rows (32.32 step; row steps in 0x47444c, one row more in 0x474448
+// src moves by whole source rows (32.32 step; row steps in g_tbScaleRotRowStep, one row more in g_tbScaleRotRowStepCarry
 // on fraction carry); each dst row moves src along by columns.
 // Scaled rotated 8->8, opaque. g_tbScaleRot8[0]
-// FUNCTION: PINBALL 0x00448c58
 extern "C" TB_NAKED void TBScaleRot8()
 {
     __asm {
@@ -1085,7 +1065,6 @@ L_448cd7:
 }
 
 // Scaled rotated 8->8, 0 = transparent. g_tbScaleRot8[1]
-// FUNCTION: PINBALL 0x00448d04
 extern "C" TB_NAKED void TBScaleRot8Keyed()
 {
     __asm {
@@ -1156,8 +1135,7 @@ L_448d8c:
     }
 }
 
-// Scaled rotated 8->8, remapped through 0x474200. g_tbScaleRot8[2]
-// FUNCTION: PINBALL 0x00448db5
+// Scaled rotated 8->8, remapped through g_tbRemapTable. g_tbScaleRot8[2]
 extern "C" TB_NAKED void TBScaleRot8Remap()
 {
     __asm {
@@ -1226,8 +1204,7 @@ L_448e34:
     }
 }
 
-// Scaled rotated 8->8, remapped through 0x474200, 0 = transparent. g_tbScaleRot8[3]
-// FUNCTION: PINBALL 0x00448e67
+// Scaled rotated 8->8, remapped through g_tbRemapTable, 0 = transparent. g_tbScaleRot8[3]
 extern "C" TB_NAKED void TBScaleRot8RemapKeyed()
 {
     __asm {
@@ -1300,7 +1277,6 @@ L_448ef5:
 }
 
 // Scaled rotated 8->8, 0 = transparent, only onto dst pixels that are 0. g_tbScaleRot8[4,5,20,21]
-// FUNCTION: PINBALL 0x00448f1e
 extern "C" TB_NAKED void TBScaleRot8KeyedBehind()
 {
     __asm {
@@ -1373,8 +1349,7 @@ L_448fab:
     }
 }
 
-// Scaled rotated 8->8, remapped through 0x474200, 0 = transparent, only onto dst pixels that are 0. g_tbScaleRot8[6,7,22,23]
-// FUNCTION: PINBALL 0x00448fd4
+// Scaled rotated 8->8, remapped through g_tbRemapTable, 0 = transparent, only onto dst pixels that are 0. g_tbScaleRot8[6,7,22,23]
 extern "C" TB_NAKED void TBScaleRot8RemapKeyedBehind()
 {
     __asm {
@@ -1449,7 +1424,6 @@ L_449067:
 }
 
 // Scaled rotated 8->8, checkerboard (every other pixel). g_tbScaleRot8[8]
-// FUNCTION: PINBALL 0x00449090
 extern "C" TB_NAKED void TBScaleRot8Checker()
 {
     __asm {
@@ -1526,7 +1500,6 @@ L_449129:
 }
 
 // Scaled rotated 8->8, 0 = transparent, checkerboard (every other pixel). g_tbScaleRot8[9]
-// FUNCTION: PINBALL 0x00449152
 extern "C" TB_NAKED void TBScaleRot8KeyedChecker()
 {
     __asm {
@@ -1604,8 +1577,7 @@ L_4491f0:
     }
 }
 
-// Scaled rotated 8->8, remapped through 0x474200, checkerboard (every other pixel). g_tbScaleRot8[10]
-// FUNCTION: PINBALL 0x00449219
+// Scaled rotated 8->8, remapped through g_tbRemapTable, checkerboard (every other pixel). g_tbScaleRot8[10]
 extern "C" TB_NAKED void TBScaleRot8RemapChecker()
 {
     __asm {
@@ -1682,8 +1654,7 @@ L_4492b8:
     }
 }
 
-// Scaled rotated 8->8, remapped through 0x474200, 0 = transparent, checkerboard (every other pixel). g_tbScaleRot8[11]
-// FUNCTION: PINBALL 0x004492e1
+// Scaled rotated 8->8, remapped through g_tbRemapTable, 0 = transparent, checkerboard (every other pixel). g_tbScaleRot8[11]
 extern "C" TB_NAKED void TBScaleRot8RemapKeyedChecker()
 {
     __asm {
@@ -1763,7 +1734,6 @@ L_449385:
 }
 
 // Scaled rotated 8->8, 0 = transparent, only onto dst pixels that are 0, checkerboard (every other pixel). g_tbScaleRot8[12,13,28,29]
-// FUNCTION: PINBALL 0x004493ae
 extern "C" TB_NAKED void TBScaleRot8KeyedBehindChecker()
 {
     __asm {
@@ -1843,8 +1813,7 @@ L_449451:
     }
 }
 
-// Scaled rotated 8->8, remapped through 0x474200, 0 = transparent, only onto dst pixels that are 0, checkerboard (every other pixel). g_tbScaleRot8[14,15,30,31]
-// FUNCTION: PINBALL 0x0044947a
+// Scaled rotated 8->8, remapped through g_tbRemapTable, 0 = transparent, only onto dst pixels that are 0, checkerboard (every other pixel). g_tbScaleRot8[14,15,30,31]
 extern "C" TB_NAKED void TBScaleRot8RemapKeyedBehindChecker()
 {
     __asm {
@@ -1926,7 +1895,6 @@ L_449523:
 }
 
 // Scaled rotated 8->8, 0 = transparent, XORed onto dst. g_tbScaleRot8[16,17]
-// FUNCTION: PINBALL 0x0044954c
 extern "C" TB_NAKED void TBScaleRot8KeyedXor()
 {
     __asm {
@@ -1997,8 +1965,7 @@ L_4495d4:
     }
 }
 
-// Scaled rotated 8->8, remapped through 0x474200, 0 = transparent, XORed onto dst. g_tbScaleRot8[18,19]
-// FUNCTION: PINBALL 0x004495fd
+// Scaled rotated 8->8, remapped through g_tbRemapTable, 0 = transparent, XORed onto dst. g_tbScaleRot8[18,19]
 extern "C" TB_NAKED void TBScaleRot8RemapKeyedXor()
 {
     __asm {
@@ -2071,7 +2038,6 @@ L_44968b:
 }
 
 // Scaled rotated 8->8, 0 = transparent, checkerboard (every other pixel), XORed onto dst. g_tbScaleRot8[24,25]
-// FUNCTION: PINBALL 0x004496b4
 extern "C" TB_NAKED void TBScaleRot8KeyedCheckerXor()
 {
     __asm {
@@ -2149,8 +2115,7 @@ L_449752:
     }
 }
 
-// Scaled rotated 8->8, remapped through 0x474200, 0 = transparent, checkerboard (every other pixel), XORed onto dst. g_tbScaleRot8[26,27]
-// FUNCTION: PINBALL 0x0044977b
+// Scaled rotated 8->8, remapped through g_tbRemapTable, 0 = transparent, checkerboard (every other pixel), XORed onto dst. g_tbScaleRot8[26,27]
 extern "C" TB_NAKED void TBScaleRot8RemapKeyedCheckerXor()
 {
     __asm {
@@ -2233,7 +2198,6 @@ L_44981f:
 // Args (ebp+): 8 dst, 0xc dst row skip, 0x10 w, 0x14 h, 0x18 colour, 0x1c parity. There is no
 // source, so mode bit 1 (key) does nothing, nor does bit 2 (remap) for 16-bit: those repeat.
 // 16-bit fill, opaque. g_tbFill16[0,1,2,3]
-// FUNCTION: PINBALL 0x00449850
 extern "C" TB_NAKED void TBFill16()
 {
     __asm {
@@ -2288,7 +2252,6 @@ L_44989a:
 }
 
 // 16-bit fill, only onto dst pixels that are 0. g_tbFill16[4,5,6,7]
-// FUNCTION: PINBALL 0x004498ab
 extern "C" TB_NAKED void TBFill16Behind()
 {
     __asm {
@@ -2329,7 +2292,6 @@ L_4498cc:
 }
 
 // 16-bit fill, checkerboard (every other pixel). g_tbFill16[8,9,10,11]
-// FUNCTION: PINBALL 0x004498e3
 extern "C" TB_NAKED void TBFill16Checker()
 {
     __asm {
@@ -2376,7 +2338,6 @@ L_449913:
 }
 
 // 16-bit fill, only onto dst pixels that are 0, checkerboard (every other pixel). g_tbFill16[12,13,14,15]
-// FUNCTION: PINBALL 0x00449927
 extern "C" TB_NAKED void TBFill16BehindChecker()
 {
     __asm {
@@ -2425,7 +2386,6 @@ L_44995d:
 }
 
 // 16-bit fill, XORed onto dst. g_tbFill16[16,17,18,19]
-// FUNCTION: PINBALL 0x00449971
 extern "C" TB_NAKED void TBFill16Xor()
 {
     __asm {
@@ -2463,7 +2423,6 @@ L_449989:
 }
 
 // 16-bit fill, only onto dst pixels that are 0, XORed onto dst. g_tbFill16[20,21,22,23]
-// FUNCTION: PINBALL 0x004499a3
 extern "C" TB_NAKED void TBFill16BehindXor()
 {
     __asm {
@@ -2504,7 +2463,6 @@ L_4499c4:
 }
 
 // 16-bit fill, checkerboard (every other pixel), XORed onto dst. g_tbFill16[24,25,26,27]
-// FUNCTION: PINBALL 0x004499db
 extern "C" TB_NAKED void TBFill16CheckerXor()
 {
     __asm {
@@ -2551,7 +2509,6 @@ L_449a0b:
 }
 
 // 16-bit fill, only onto dst pixels that are 0, checkerboard (every other pixel), XORed onto dst. g_tbFill16[28,29,30,31]
-// FUNCTION: PINBALL 0x00449a1f
 extern "C" TB_NAKED void TBFill16BehindCheckerXor()
 {
     __asm {
@@ -2600,7 +2557,6 @@ L_449a55:
 }
 
 // 8-bit fill, opaque. g_tbFill8[0,1]
-// FUNCTION: PINBALL 0x00449a70
 extern "C" TB_NAKED void TBFill8()
 {
     __asm {
@@ -2656,8 +2612,7 @@ L_449ab8:
     }
 }
 
-// 8-bit fill, colour remapped through 0x474200. g_tbFill8[2,3]
-// FUNCTION: PINBALL 0x00449ac9
+// 8-bit fill, colour remapped through g_tbRemapTable. g_tbFill8[2,3]
 extern "C" TB_NAKED void TBFill8Remap()
 {
     __asm {
@@ -2696,7 +2651,6 @@ L_449ae6:
 }
 
 // 8-bit fill, only onto dst pixels that are 0. g_tbFill8[4,5]
-// FUNCTION: PINBALL 0x00449afd
 extern "C" TB_NAKED void TBFill8Behind()
 {
     __asm {
@@ -2736,8 +2690,7 @@ L_449b1b:
     }
 }
 
-// 8-bit fill, colour remapped through 0x474200, only onto dst pixels that are 0. g_tbFill8[6,7]
-// FUNCTION: PINBALL 0x00449b30
+// 8-bit fill, colour remapped through g_tbRemapTable, only onto dst pixels that are 0. g_tbFill8[6,7]
 extern "C" TB_NAKED void TBFill8RemapBehind()
 {
     __asm {
@@ -2779,7 +2732,6 @@ L_449b54:
 }
 
 // 8-bit fill, checkerboard (every other pixel). g_tbFill8[8,9]
-// FUNCTION: PINBALL 0x00449b69
 extern "C" TB_NAKED void TBFill8Checker()
 {
     __asm {
@@ -2825,8 +2777,7 @@ L_449b97:
     }
 }
 
-// 8-bit fill, colour remapped through 0x474200, checkerboard (every other pixel). g_tbFill8[10,11]
-// FUNCTION: PINBALL 0x00449ba9
+// 8-bit fill, colour remapped through g_tbRemapTable, checkerboard (every other pixel). g_tbFill8[10,11]
 extern "C" TB_NAKED void TBFill8RemapChecker()
 {
     __asm {
@@ -2874,7 +2825,6 @@ L_449bdd:
 }
 
 // 8-bit fill, only onto dst pixels that are 0, checkerboard (every other pixel). g_tbFill8[12,13]
-// FUNCTION: PINBALL 0x00449bef
 extern "C" TB_NAKED void TBFill8BehindChecker()
 {
     __asm {
@@ -2922,8 +2872,7 @@ L_449c22:
     }
 }
 
-// 8-bit fill, colour remapped through 0x474200, only onto dst pixels that are 0, checkerboard (every other pixel). g_tbFill8[14,15]
-// FUNCTION: PINBALL 0x00449c34
+// 8-bit fill, colour remapped through g_tbRemapTable, only onto dst pixels that are 0, checkerboard (every other pixel). g_tbFill8[14,15]
 extern "C" TB_NAKED void TBFill8RemapBehindChecker()
 {
     __asm {
@@ -2973,7 +2922,6 @@ L_449c6d:
 }
 
 // 8-bit fill, XORed onto dst. g_tbFill8[16,17]
-// FUNCTION: PINBALL 0x00449c7f
 extern "C" TB_NAKED void TBFill8Xor()
 {
     __asm {
@@ -3010,8 +2958,7 @@ L_449c96:
     }
 }
 
-// 8-bit fill, colour remapped through 0x474200, XORed onto dst. g_tbFill8[18,19]
-// FUNCTION: PINBALL 0x00449cad
+// 8-bit fill, colour remapped through g_tbRemapTable, XORed onto dst. g_tbFill8[18,19]
 extern "C" TB_NAKED void TBFill8RemapXor()
 {
     __asm {
@@ -3050,7 +2997,6 @@ L_449cca:
 }
 
 // 8-bit fill, only onto dst pixels that are 0, XORed onto dst. g_tbFill8[20,21]
-// FUNCTION: PINBALL 0x00449ce1
 extern "C" TB_NAKED void TBFill8BehindXor()
 {
     __asm {
@@ -3090,8 +3036,7 @@ L_449cff:
     }
 }
 
-// 8-bit fill, colour remapped through 0x474200, only onto dst pixels that are 0, XORed onto dst. g_tbFill8[22,23]
-// FUNCTION: PINBALL 0x00449d14
+// 8-bit fill, colour remapped through g_tbRemapTable, only onto dst pixels that are 0, XORed onto dst. g_tbFill8[22,23]
 extern "C" TB_NAKED void TBFill8RemapBehindXor()
 {
     __asm {
@@ -3133,7 +3078,6 @@ L_449d38:
 }
 
 // 8-bit fill, checkerboard (every other pixel), XORed onto dst. g_tbFill8[24,25]
-// FUNCTION: PINBALL 0x00449d4d
 extern "C" TB_NAKED void TBFill8CheckerXor()
 {
     __asm {
@@ -3179,8 +3123,7 @@ L_449d7b:
     }
 }
 
-// 8-bit fill, colour remapped through 0x474200, checkerboard (every other pixel), XORed onto dst. g_tbFill8[26,27]
-// FUNCTION: PINBALL 0x00449d8d
+// 8-bit fill, colour remapped through g_tbRemapTable, checkerboard (every other pixel), XORed onto dst. g_tbFill8[26,27]
 extern "C" TB_NAKED void TBFill8RemapCheckerXor()
 {
     __asm {
@@ -3228,7 +3171,6 @@ L_449dc1:
 }
 
 // 8-bit fill, only onto dst pixels that are 0, checkerboard (every other pixel), XORed onto dst. g_tbFill8[28,29]
-// FUNCTION: PINBALL 0x00449dd3
 extern "C" TB_NAKED void TBFill8BehindCheckerXor()
 {
     __asm {
@@ -3276,8 +3218,7 @@ L_449e06:
     }
 }
 
-// 8-bit fill, colour remapped through 0x474200, only onto dst pixels that are 0, checkerboard (every other pixel), XORed onto dst. g_tbFill8[30,31]
-// FUNCTION: PINBALL 0x00449e18
+// 8-bit fill, colour remapped through g_tbRemapTable, only onto dst pixels that are 0, checkerboard (every other pixel), XORed onto dst. g_tbFill8[30,31]
 extern "C" TB_NAKED void TBFill8RemapBehindCheckerXor()
 {
     __asm {
@@ -3332,7 +3273,6 @@ L_449e51:
 // TBFillSpans8(pixels, pitch, spans, y, colour): draw the spans into an 8-bit buffer.
 // Bug: ecx is masked with ~3 after the byte loop has counted it down to 0, so the dword loop
 // never runs and only (length & 3) pixels of each span get drawn.
-// FUNCTION: PINBALL 0x00449e70
 extern "C" TB_NAKED void TBFillSpans8()
 {
     __asm {
@@ -3395,7 +3335,6 @@ L_449ecb:
 
 // TBFillSpans16(pixels, pitch, spans, y, colour): the same for a 16-bit buffer (pixels and pitch
 // are halved so [edi*2] addresses whole pixels).
-// FUNCTION: PINBALL 0x00449ed7
 extern "C" TB_NAKED void TBFillSpans16()
 {
     __asm {
@@ -3446,8 +3385,7 @@ L_449f25:
 
 // TBLineSpans(spans, a, b): build one span per row for the line a-b (endpoints swapped so it
 // runs top-down), run-sliced: whole run length per row = dx / rows, the remainder spread with
-// an error term (run tables at 0x47466c..0x474678).
-// FUNCTION: PINBALL 0x00449f34
+// an error term (run tables).
 extern "C" TB_NAKED void TBLineSpans()
 {
     __asm {
@@ -3611,7 +3549,6 @@ L_44a0c4:
 
 // TBFilledEllipseSpans(spans, box): spans for a filled ellipse in box (left, top, right, bottom,
 // inclusive), one per row.
-// FUNCTION: PINBALL 0x0044a0e0
 extern "C" TB_NAKED void TBFilledEllipseSpans()
 {
     __asm {
@@ -3792,7 +3729,6 @@ L_44a28c:
 }
 
 // TBEllipseSpans(spans, box): the same for the ellipse outline.
-// FUNCTION: PINBALL 0x0044a2b4
 extern "C" TB_NAKED void TBEllipseSpans()
 {
     __asm {
