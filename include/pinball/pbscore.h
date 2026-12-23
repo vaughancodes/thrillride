@@ -25,8 +25,8 @@ const char* __fastcall PBGetString(int id);              // 0x00429c80
 char* __fastcall TBStrCpy(char* dst, const char* src);   // 0x00433110
 int __fastcall TBSetBitmapOption(int value);             // 0x00433970 (returns previous)
 int __fastcall TBGetBitmapOption();                      // 0x00433980
-// 0x00428bd0 (pbtimer.cpp): timer calling cb(arg1, arg2)
-int __fastcall PBTimer_Set2(float secs, void (__cdecl* cb)(void*, int), void* arg1, int arg2);
+// 0x00428bd0 (pbtimer.cpp): timer calling cb(user, value)
+int __fastcall PBTimer_Set2(float secs, void (__cdecl* cb)(void*, int), void* user, int value);
 int __fastcall PBTimer_Remaining(int id);                 // 0x00428c30
 void __fastcall PBTimer_Free(int id);                     // 0x00428c90
 void __fastcall PBFormatNumber(int n, char* buf);        // 0x0042d310
@@ -165,19 +165,19 @@ public:
     virtual void Update();                                 // +0x08 0x00424ef0 (folded ret)
     virtual void Draw();                                   // +0x0c 0x00424ef0
     virtual void v10();                                    // +0x10 0x00424ef0
-    virtual void v14(int a);                               // +0x14 0x00440440 (folded ret 4)
-    virtual void v18(int a, int b);                        // +0x18 0x0041ca80 (folded ret 8)
+    virtual void TimerDone(int a);                               // +0x14 0x00440440 (folded ret 4)
+    virtual void Select(int a, int b);                        // +0x18 0x0041ca80 (folded ret 8)
     virtual void SetMode(int m);                           // +0x1c 0x0041d010
     // MSVC lays out overloaded virtuals in reverse declaration order
     virtual void SetRect(TBRect* r);                       // +0x24 0x00422800
     virtual void SetRect(int x, int y, int w, int h);      // +0x20 0x0041d050
     virtual void GetRect(TBRect* r);                       // +0x2c 0x0041d070 (copy rect out)
     virtual TBRect* GetRect();                             // +0x28 0x0041cdd0
-    virtual int v30(int a, int b);                         // +0x30 0x0041cde0 (returns 0)
+    virtual int GetDirtyRects(int a, int b);                         // +0x30 0x0041cde0 (returns 0)
 
     int mode;                   // +0x04 (1 after construction; 4 = done)
     TBRect rect;                // +0x08
-    int f18;                    // +0x18 message type (-1)
+    int type;                    // +0x18 message type (-1)
 };
 
 // ---- AnimationBoard (vtable 0x00466b20, size 0x4c; code 0x0041c4a0-0x0041c9c0) ----
@@ -215,7 +215,7 @@ public:
     SnackAnimation();                             // 0x0041c9d0
     virtual ~SnackAnimation();                    // 0x0041cab0, sdd 0x0041ca90
     virtual void Update();                        // +0x08 0x0041cbb0
-    virtual void v18(int id, int b);              // +0x18 0x0041cb30 (select snack)
+    virtual void Select(int id, int b);              // +0x18 0x0041cb30 (select snack)
     virtual void Load(const char* name, bool isAnim) {} // +0x34 0x0041ca80 (folded ret 8)
 
     SBAnim* m_all;          // +0x4c snackall.tba
@@ -245,7 +245,7 @@ public:
     int state;                  // +0x08
     int duration;               // +0x0c
     int endTime;                // +0x10
-    int f14;                    // +0x14
+    int type;                    // +0x14
 };
 
 class TextBoard : public ScoreBoard                        // vtbl 0x0046717c
@@ -363,7 +363,7 @@ public:
     TBRect* dest;               // +0x1c
     TBRect clip;                // +0x20
     FXPoint* speed;             // +0x30
-    int f34;
+    int pad34;
     int count;                  // +0x38
     int next;                   // +0x3c
     __int64 movX;               // +0x40
@@ -417,7 +417,7 @@ public:
     TBAnim* anim;               // +0x20 ScoreTime.tba
     bool visible;               // +0x24
     int timer;                  // +0x28
-    bool f2c;                   // +0x2c
+    bool unusedFlag;                   // +0x2c
     int frame;                  // +0x30
     int shown;                  // +0x34
     int tensBlink;              // +0x38
@@ -459,7 +459,7 @@ public:
     virtual void Layout();                                  // 0x0041f3c0
     virtual void Update();                                  // 0x0041f320
     virtual void Draw();                                    // 0x0041f370
-    virtual int v30(int a, int b);                          // 0x0041f5b0
+    virtual int GetDirtyRects(int a, int b);                          // 0x0041f5b0
     virtual void Start(const char* a, const char* b, int c); // 0x0041f3e0
     virtual void SetString1Effect(TextEffect* e);           // 0x0041f660
     virtual void SetAnim(int id, unsigned int flags);       // 0x0041f410
@@ -473,7 +473,7 @@ public:
     AnimationBoard* m_anim;     // +0x24
     TextBoard* m_line3;         // +0x28
     TimerBoard* m_timer;        // +0x2c
-    bool m_30;                  // +0x30
+    bool m_resetFlag;                  // +0x30
 };
 
 // RTTI BigMessage, vtable 0x00466eac, 0x2c bytes.
@@ -485,7 +485,7 @@ public:
     virtual void Layout();                                  // 0x0041f980
     virtual void Update();                                  // 0x0041f900
     virtual void Draw();                                    // 0x0041f940
-    virtual int v30(int a, int b);                          // 0x0041fb40
+    virtual int GetDirtyRects(int a, int b);                          // 0x0041fb40
     virtual void Start(const char* a, const char* b, int c); // 0x004221a0 (shared)
     virtual void SetString1Effect(TextEffect* e);           // 0x0041fbd0
     virtual void SetAnim(int id, unsigned int flags);       // 0x0041f9a0
@@ -512,7 +512,7 @@ public:
     virtual void Layout();                                  // 0x004201f0 (Init)
     virtual void Update();                                  // 0x0041fdb0
     virtual void Draw();                                    // 0x00420060
-    virtual int v30(int a, int b);                          // 0x00420880
+    virtual int GetDirtyRects(int a, int b);                          // 0x00420880
     void SetCurrent(int i);                                 // 0x00420910
 
     int m_count;                // +0x1c players laid out (-1 = not yet)
@@ -531,12 +531,12 @@ public:
     virtual void Layout();                                  // 0x00420c60
     virtual void Update();                                  // 0x00420c00
     virtual void Draw();                                    // 0x00420c30
-    virtual int v30(int a, int b);                          // 0x00420cb0
+    virtual int GetDirtyRects(int a, int b);                          // 0x00420cb0
     virtual void Start(const char* a, const char* b, int c); // 0x00420c80
     void SetSnack(int id);                                  // 0x00420d10
 
     SnackAnimation* m_anim;     // +0x1c
-    int m_20;                   // +0x20
+    int m_snackId;              // +0x20 zeroed by the ctor, never read
     TextBoard* m_line1;         // +0x24
     TextBoard* m_line2;         // +0x28
 };
@@ -551,7 +551,7 @@ public:
     virtual void Update();                                  // 0x00421080
     virtual void Draw();                                    // 0x00421150
     virtual void SetMode(int m);                            // 0x004215d0
-    virtual int v30(int a, int b);                          // 0x00421330
+    virtual int GetDirtyRects(int a, int b);                          // 0x00421330
     virtual void Start(const char* a, const char* b, int c); // 0x00421300
     virtual void SetAnim(int id, unsigned int flags);       // 0x00421430
     virtual void SetText(const char* s, TextEffect* e);     // 0x004214d0
@@ -580,7 +580,7 @@ public:
     virtual void Update();                                  // folded with NormalMessage::Update
     virtual void Draw();                                    // 0x004219c0
     virtual void SetMode(int m);                            // 0x00421cc0
-    virtual int v30(int a, int b);                          // 0x00421ac0
+    virtual int GetDirtyRects(int a, int b);                          // 0x00421ac0
     virtual void Start(const char* a, const char* b, int c); // 0x00421a90
     virtual void SetAnim(int id, unsigned int flags);       // 0x00421b20
     virtual void SetText(const char* s, TextEffect* e);     // 0x00421bc0
@@ -612,7 +612,7 @@ public:
     virtual void Layout();                                  // 0x00422180
     virtual void Update();                                  // 0x00422050
     virtual void Draw();                                    // 0x004220a0
-    virtual int v30(int a, int b);                          // 0x004222e0
+    virtual int GetDirtyRects(int a, int b);                          // 0x004222e0
     virtual void Start(const char* a, const char* b, int c); // 0x004221a0
     virtual void SetString1Effect(TextEffect* e);           // 0x00422370
     virtual void SetAnim(int id, unsigned int flags);       // 0x004221c0 (sets the lit masks)
@@ -633,7 +633,7 @@ public:
     bool m_blinkOn;             // +0x34
 };
 
-extern int g_47b75c;                              // 0x0047b75c (>= 0x4c: plain fonts)
+extern int g_detailLevel;                              // 0x0047b75c (>= 0x4c: plain fonts)
 extern char g_fontB18[100];                       // 0x0046e9a0
 extern char g_fontB20[100];                       // 0x0046ea04
 extern char g_fontB24[100];                       // 0x0046ea68
@@ -661,7 +661,7 @@ public:
     virtual void Layout();                                  // +0x04 0x0041d3a0 (init)
     virtual void Update();                                  // +0x08 0x0041e150
     virtual void Draw();                                    // +0x0c 0x0041e420
-    virtual void v14(int type);                             // +0x14 0x0041e650
+    virtual void TimerDone(int type);                             // +0x14 0x0041e650
     virtual void Interrupt(int type, int s1, int s2, int s3, int s4, int anim, int text,
                            int time, int cb, int cbArg, unsigned int flags);           // +0x34 0x0041de00
     virtual void Interrupt3T(int type, int s1, int s2, int s3, int anim, int text, int time,
@@ -690,9 +690,9 @@ public:
     virtual void MoveTimer(int x, int y);                   // +0x88 0x0041e8d0
     virtual void ResetTimer();                              // +0x8c 0x0041e910
     virtual void SetPendingBumps(int a, int b, int c, int d); // +0x90 0x0041e940
-    virtual int Get108();                                   // +0x94 0x0041eab0
+    virtual int GetModeName();                                   // +0x94 0x0041eab0
 
-    void ResetTimer104();                                   // 0x0041d6b0
+    void ClearTimer();                                   // 0x0041d6b0
     void AddMessage(int type, int s1, int s2, int s3, int s4, int anim, int text, int time,
                     int cb, int cbArg, unsigned int flags, MessagePack* mp); // 0x0041d6c0
     ScoreBoardMessage* GetQueued();                         // 0x0041d820
@@ -716,30 +716,30 @@ public:
     ScoreBoard* m_modes[10];             // +0x48 ([0] = snack wipe, [1] = current message)
     int m_numModes;                      // +0x70
     LinkedList<MessagePack*> m_queue;    // +0x74
-    LinkedList<TBRect*> m_list84;        // +0x84
+    LinkedList<TBRect*> m_unusedRects;        // +0x84
     LinkedList<TBRect*> m_dirty;         // +0x94
     DefaultMessage* m_default;           // +0xa4
-    NormalMessage* m_a8;                 // +0xa8
+    NormalMessage* m_normalMsg;                 // +0xa8
     AnimationBoard* m_wipeBall;          // +0xac wipe_ball.tba
     AnimationBoard* m_wipeCar;           // +0xb0 wipe_car.tba
-    BigMessage* m_b4;                    // +0xb4
-    SnackMessage* m_b8;                  // +0xb8
+    BigMessage* m_bigMsg;                    // +0xb4
+    SnackMessage* m_snackMsg;                  // +0xb8
     ScoreBoardMessage* m_curMode;        // +0xbc
     ModeMessage* m_mode2;                // +0xc0
     BumpModeMessage* m_mode3;            // +0xc4
-    PinWheelMessage* m_c8;               // +0xc8
+    PinWheelMessage* m_pinWheelMsg;               // +0xc8
     bool m_pending;                      // +0xcc
     int m_pTime;                         // +0xd0
     int m_pText;                         // +0xd4
     int m_pLine1, m_pLine2, m_pLine3;    // +0xd8
-    int m_p5c;                           // +0xe4
-    int m_p64;                           // +0xe8
-    int m_p6c;                           // +0xec
-    int m_pf0;                           // +0xf0
+    int m_pTimer;                           // +0xe4
+    int m_pValue;                           // +0xe8
+    int m_pTimerVisible;                           // +0xec
+    int m_pUnused;                           // +0xf0
     struct Quad { int v[4]; void Set(int a, int b, int c, int d) { v[0] = a; v[1] = b; v[2] = c; v[3] = d; } };
     Quad m_pBump;                        // +0xf4
     int m_timer;                         // +0x104
-    int m_108;                           // +0x108
+    int m_modeName;                           // +0x108
     TimerBoard* m_timerBoard;            // +0x10c
 };
 

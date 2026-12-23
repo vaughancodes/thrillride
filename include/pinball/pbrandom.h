@@ -3,10 +3,11 @@
 #ifndef PINBALL_PBRANDOM_H
 #define PINBALL_PBRANDOM_H
 
-class TBRandom {                     // g_489a18
+class TBRandom {                     // g_random
 public:
-    unsigned int Next(int range);    // 0x00433440 (TBRandom::Rand)
-    unsigned short NextShort();      // 0x00433500
+    void Warmup(unsigned int n);     // 0x00433410
+    unsigned int Rand(unsigned int n);   // 0x00433440 0..n-1
+    unsigned int Next();             // 0x00433500 (TBRandomAdditive::Next)
     int Range(int lo, int hi);       // 0x00433470
 };
 extern TBRandom g_random;            // 0x00489a18

@@ -188,7 +188,7 @@ TBWaveHeader* __fastcall TBSoundDecompress(TBWaveHeader* src)
     d.bits = bits;
     d.size = hdr.dataSize;
     d.src = src + 1;        // sample data follows the 0x2c-byte header in both blocks
-    d.type = 7;
+    d.step = 7;
     d.dst = dst + 1;
     TBWaveDecode(&d, hdr.dataSize);
     TBMemFree(src);
@@ -244,6 +244,6 @@ int TBSoundDevice::SetVolume(unsigned int, int)
 
 int TBSoundDevice::SetPan(unsigned int, int) { return 0; }
 int TBSoundDevice::SetFreq(unsigned int, int) { return 0; }
-int TBSoundDevice::v12(int) { return 0; }
+int TBSoundDevice::Reserved(int) { return 0; }
 void TBSoundDevice::Notify(int) {}
 const char* TBSoundDevice::GetName(unsigned int) { return 0; }

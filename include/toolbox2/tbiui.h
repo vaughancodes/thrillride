@@ -18,25 +18,27 @@ extern int g_tbError;   // 0x0048da98 (4: write failed)
 // Toolbox drawing buffer (game range 0x418a30..); only the members used here.
 class TBIBuffer {
 public:
-    virtual void V00();
+    virtual ~TBIBuffer();
     virtual void Update(void* r);           // +0x04
-    virtual void V08();
-    virtual void V0c();
-    virtual void V10();
+    virtual void Lock();                    // +0x08
+    virtual void Unlock();                  // +0x0c
+    virtual void RealizePalette();          // +0x10
     virtual void SetPalette(void* pal);     // +0x14
-    virtual void V18();
+    virtual void DrawBitmap();              // +0x18
     virtual void FillRect(void* r);         // +0x1c
-    virtual void V20();
-    virtual void V24();
+    virtual void GetDC();                   // +0x20
+    virtual void ReleaseDC();               // +0x24
     virtual HWND GetHwnd();                 // +0x28
     unsigned int SetColor(unsigned int c);  // 0x0041acc0
     unsigned int SetFlags(unsigned int f);  // 0x0041ae50
     unsigned int ClearFlags(unsigned int f);// 0x0041aed0
-    int m_04;
-    int m_08;
+    int m_type;             // +0x04
+    int m_next;             // +0x08 TBBuffer* ring
     unsigned char* m_bits;  // +0x0c
     struct TBIPalette* m_palette; // +0x10
-    int m_14[6];
+    int m_linked;           // +0x14
+    int m_dirty;            // +0x18
+    int m_clip[4];          // +0x1c
     int m_pitch;            // +0x2c
     int m_width;            // +0x30
     int m_height;           // +0x34
@@ -45,8 +47,10 @@ public:
     int m_originY;          // +0x40
     unsigned int m_color;   // +0x44
     unsigned int m_flags;   // +0x48
-    int m_4c[5];
-    int m_60;               // +0x60 (TBWinBuffer: window mode)
+    int m_rgb[3];           // +0x4c
+    int m_pixelFormat;      // +0x58
+    int m_font;             // +0x5c
+    int m_wnd;              // +0x60 (TBWinBuffer: its window, 0 for an off-screen buffer)
 };
 
 
@@ -65,14 +69,14 @@ struct TBIRect {
     int x, y, w, h;
 };
 
-// Filled by TBIButton::GetInfo (slot 9).
+// Filled by TBIButton::GetInfo (slot 9): a PROPSHEETPAGE for the button's properties page.
 struct TBIClassInfo {
-    int m_00, m_04, m_08;
-    const char* name;       // +0x0c
-    const char* name2;      // +0x10
-    int m_14;
-    void* dlgProc;          // +0x18
-    void* obj;              // +0x1c
+    int dwSize, dwFlags, hInstance;
+    const char* pszTemplate; // +0x0c dialog resource name
+    const char* pszIcon;     // +0x10
+    int pszTitle;            // +0x14
+    void* pfnDlgProc;        // +0x18
+    void* lParam;            // +0x1c the button
 };
 
 class TBIButton;
@@ -88,12 +92,12 @@ public:
     virtual void Draw();                                // 0
     virtual unsigned int Handle(unsigned int flags);    // 1
     virtual LRESULT Notify(LPARAM l);                   // 2
-    virtual int V0c(int a);                             // 3
+    virtual int OnFocus(int how);                       // 3
 };
 
 class TBIButton : public TBHotspot {
 public:
-    TBIButton(int a, int b, TBBFile* f);                // 0x0043fb90
+    TBIButton(int itf, int type, TBBFile* f);                // 0x0043fb90
     virtual ~TBIButton() {}                             // 4
     virtual void Move(int dx, int dy, bool keepImage);  // 5 0x004403a0
     virtual void Resize(int dw, int dh, bool keepImage);                // 6 0x004403e0
@@ -107,35 +111,36 @@ public:
     bool BaseSave(TBBFile* f);                          // 0x0043ffb0
 
     TBIButton* m_next;      // +0x14
-    int m_18[2];
+    int m_prev;             // +0x18
+    int m_link;             // +0x1c
     int m_id;               // +0x20
     int m_type;             // +0x24 (4: edit)
     int m_group;            // +0x28
-    int m_2c;
+    int m_cursor;           // +0x2c
     unsigned int m_flags;   // +0x30 (4 hidden, 0x100 ?, 0x80000000 notify on change)
     int m_dirty;            // +0x34
-    int m_38;
+    int m_tabOrder;         // +0x38
     TBIBuffer* m_buffer;    // +0x3c
     void* m_draw;           // +0x40
     TBIButtonFn m_click;    // +0x44
     TBIButtonIdFn m_release; // +0x48
-    int m_4c;
+    int m_focusFn;          // +0x4c
     void* m_bg;             // +0x50
-    int m_54;
+    int m_anim;             // +0x54 animation sequence id
     int m_frameBase;        // +0x58
     unsigned int m_frames;  // +0x5c
-    int m_frame;            // +0x60
-    int m_64;
+    int m_drawnFrame;       // +0x60 (-1 = none)
+    int m_frame;            // +0x64
     int m_imageX;           // +0x68
     int m_imageY;           // +0x6c
     int m_created;          // +0x70
-    int m_74[4];
+    int m_colors[4];        // +0x74
 };
 
 // vtable 0x00467a9c: a Win32 EDIT control placed over the interface.
 class TBIWinEditButton : public TBIButton {
 public:
-    TBIWinEditButton(int a, int b, TBBFile* f);         // 0x0044f240
+    TBIWinEditButton(int itf, int type, TBBFile* f);         // 0x0044f240
     ~TBIWinEditButton();                                // 0x0044f330
     void Create();                                      // 0x0044f350
     virtual void Draw();                                // 0x0044f520
@@ -175,7 +180,7 @@ struct TBIScrollPart {
     int m_frameBase;        // +0x04
     int m_frame;            // +0x08
     int m_frames;           // +0x0c
-    int m_10;               // +0x10
+    int m_drawnFrame;       // +0x10 frame last drawn for this part (-1 = redraw)
     int m_offset;           // +0x14 along the bar
     int m_length;           // +0x18
 };
@@ -183,13 +188,13 @@ struct TBIScrollPart {
 // vtable 0x00467ad4
 class TBIScrollBar : public TBIButton {
 public:
-    TBIScrollBar(int a, int b, TBBFile* f);             // 0x00450a00
+    TBIScrollBar(int itf, int type, TBBFile* f);             // 0x00450a00
     ~TBIScrollBar();                                    // 0x00450ad0
     void Init();                                        // 0x00450af0
     virtual unsigned int Handle(unsigned int flags);    // 0x00450b60
     virtual void Draw();                                // 0x00450f80
     virtual bool Save(TBBFile* f);                      // 0x00451110
-    virtual int V0c(int flags);                         // 0x004511d0
+    virtual int OnFocus(int how);                       // 0x004511d0
     int HitPart(int part);                              // 0x00451220
     virtual void SetImage(unsigned int frame, TBIRect* r); // 0x004515c0
     virtual void Resize(int dw, int dh, bool keepImage);                // 0x004517a0
@@ -210,14 +215,14 @@ public:
     int m_buddyId;          // +0x84
     TBIScrollBarBuddy* m_buddy; // +0x88
     float m_pos;            // +0x8c
-    int m_90;
+    int m_pad90;
     int m_min;              // +0x94
     int m_max;              // +0x98
     int m_page;             // +0x9c
     union {
         unsigned int m_sbFlags; // +0xa0 2 smooth thumb (no rounding), 4 horizontal, 8 relative drag, 0x10 disable when empty, 0x20 move buddy
         struct {
-            unsigned int m_sb0 : 1, m_sb1 : 1, m_horiz : 1;
+            unsigned int m_sbBit0 : 1, m_smooth : 1, m_horiz : 1;
         };
     };
     int m_repeat;           // +0xa4 auto-repeat rate (per second)

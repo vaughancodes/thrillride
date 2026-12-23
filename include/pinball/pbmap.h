@@ -1,5 +1,5 @@
 // Overhead debug map of the loaded table (Pinball.exe 0x0042ebf0..0x00430340, src/pinball/pbmap.cpp).
-// One instance (0x10 bytes) lives at g_map (0x0048974c, other headers call it g_options/g_48974c);
+// One instance (0x10 bytes) lives at g_map (0x0048974c, other headers call it g_map/g_map);
 // while m_enabled the normal playfield drawing is skipped and the table's wire geometry, flipper
 // outlines and balls are drawn instead; arrows + Ctrl/Alt/T zoom, pan and move the camera target.
 #ifndef PBMAP_H

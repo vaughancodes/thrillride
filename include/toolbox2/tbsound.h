@@ -28,7 +28,7 @@ public:
     virtual int SetVolume(unsigned int id, int vol);   // 9
     virtual int SetPan(unsigned int id, int pan);      // 10
     virtual int SetFreq(unsigned int id, int freq);    // 11
-    virtual int v12(int);                              // 12 (base & derived: folded `return 0`)
+    virtual int Reserved(int);                         // 12 (base & derived: folded `return 0`; never called)
     virtual void Notify(int what);                     // 13
     virtual const char* GetName(unsigned int id);      // 14
 

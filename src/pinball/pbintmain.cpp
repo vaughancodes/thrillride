@@ -20,7 +20,7 @@ TBFont* g_mainFont18;           // 0x00477fc8
 int g_mainHover;                // 0x00477f9c last button hovered (for the hover sound)
 int g_mainAnim[4];              // 0x00477fa4 hover anim frame per button, -1 = idle
 bool g_inMainMenu;              // 0x00477fd0
-bool g_477fd1;                  // 0x00477fd1
+bool g_mainMenuShown;                  // 0x00477fd1
 bool g_firstMainMenu = true;    // 0x0046db2c
 
 // Runs the main menu. Returns 0 quit, 1 play, 2 options, 3 high scores, 4 vault.
@@ -41,7 +41,7 @@ int __fastcall MainMenu()
     g_mainIfc = new TBInterface;
     if (!g_mainIfc->Load("MainMenu.TBI", 0))
         TBError(false, true, "D:\\PB\\GAME\\SOURCE\\pbintmain.cpp", 367, 0);
-    g_winBuffer->SetWindow(0);
+    g_backBuf->SetWindow(0);
     g_mainIfc->Show();
     g_mainIfc->SetPos((800 - g_mainIfc->m_width) / 2, (600 - g_mainIfc->m_height) / 4);
     TBGetItemRect(10000, &r);           // banner position = background item 10000
@@ -58,13 +58,13 @@ int __fastcall MainMenu()
     g_mainFont24 = TBLoadFont("VerdanaB24.TBF");
     g_mainFont18 = TBLoadFont("VerdanaB18.TBF");
     CreateButton(0x2716, "EXIT", g_mainFont24, 10000, 0);
-    CreateButton(0x2717, "WELCOME TO", g_btnFont, 10000, 0);
-    CreateButton(0x2718, "ENJOY YOUR STAY", g_uiFont, 10000, 0);
+    CreateButton(0x2717, "WELCOME TO", g_font24, 10000, 0);
+    CreateButton(0x2718, "ENJOY YOUR STAY", g_font20, 10000, 0);
     BuildMainMarquee();
     if (g_firstMainMenu) {              // first time: fade in from black
         g_firstMainMenu = false;
         g_mainBuffer->Clear(TBMapColor(g_mainBuffer, 0x1000000));
-        SetCursorImage(1, (TBResource*)g_mainBuffer);
+        SetFadeImage(1, (TBResource*)g_mainBuffer);
     }
     TBAnimRes* banner = TBLoadAnim("bannerXX.tba", 0);
     if (banner)
@@ -72,7 +72,7 @@ int __fastcall MainMenu()
     SetFocus(g_hwnd);
     TBFlushInput();
     TBHotspotDispatch(0);
-    TB_438730(0, 0);
+    TBHotspotRedraw(0, 0);
     TBAnimRes* a = (TBAnimRes*)g_mainIfc->m_10;
     // rest frames of the four button anims, and the first frame of the start-game anim (seq 6)
     a->Draw(a->FindSequence(7), 0, 0, 0);
@@ -80,38 +80,38 @@ int __fastcall MainMenu()
     a->Draw(a->FindSequence(9), 0, 0, 0);
     a->Draw(a->FindSequence(10), 0, 0, 0);
     a->Draw(a->FindSequence(6) + 1, 0, 0, 0);
-    int oldProc = Set4783d8((int)MainMenuProc);
-    g_47c054 = 0;
+    int oldProc = SetScreenHook((int)MainMenuProc);
+    g_demoTime = 0;
     g_mainChoice = 0;
     bool shown = false;
     TBPoint last = g_mouse;
     while (!g_mainChoice) {
         if (!TBEndDialog(-0x22, 1))
             break;
-        if (g_4893f8 == 1) {
+        if (g_exitCode == 1) {
             g_mainChoice = -1;
             break;
         }
         // exit codes left by the last game: 3 = go straight back into a game, 6 = load a saved game
-        if (g_4893f8 == 3) {
+        if (g_exitCode == 3) {
             g_mainChoice = 0x2711;
-            g_4893f8 = 0;
-        } else if (g_4893f8 == 6) {
+            g_exitCode = 0;
+        } else if (g_exitCode == 6) {
             if (PBLoadGame())
                 g_mainChoice = 0x2711;
             else
-                g_4893f8 = 0;
+                g_exitCode = 0;
         }
-        // left alone for 55s without the mouse moving: start a game with g_47c052 set (the
+        // left alone for 55s without the mouse moving: start a game with g_demoMode set (the
         // generic message boxes auto-close in that mode)
-        if (g_47c054 && last.x == g_mouse.x && last.y == g_mouse.y) {
-            if (g_47c054 < timeGetTime() && !g_46f69b) {
-                g_47c052 = true;
+        if (g_demoTime && last.x == g_mouse.x && last.y == g_mouse.y) {
+            if (g_demoTime < timeGetTime() && !g_noAttract) {
+                g_demoMode = true;
                 g_mainChoice = 0x2711;
                 break;
             }
         } else {
-            g_47c054 = timeGetTime() + 55000;
+            g_demoTime = timeGetTime() + 55000;
             last.x = g_mouse.x;
             last.y = g_mouse.y;
         }
@@ -157,25 +157,25 @@ int __fastcall MainMenu()
         TBFlushInput();
         HandleDialogKeys();
         TBHotspotDispatch(0);
-        TB_438730(0, 0);
+        TBHotspotRedraw(0, 0);
         UpdateMainMarquee();
         if (!shown) {
             shown = true;
-            SetCursorImage(2, (TBResource*)g_mainBuffer);
+            SetFadeImage(2, (TBResource*)g_mainBuffer);
             PBFadeScreen(g_mainBuffer, false, 0.0f);
         }
         g_mainBuffer->V48(1);
-        PBTimer_4296c0(false);
-        PBInit_427b20();
-        g_477fd1 = true;
+        PBReadControls(false);
+        PBInit_UpdateSound();
+        g_mainMenuShown = true;
         if (!PBCheckCD("THRILLRIDE", true))     // game CD missing: exit
             g_mainChoice = 0x2716;
-        if (g_47b741)
+        if (g_fullScreen)
             UpdateMenuBar();
         TBSetCursor(-1, -1);
         TBSetCursor(0, 0);
     }
-    g_47c054 = 0;
+    g_demoTime = 0;
     if (g_mainChoice == 0x2711) {       // play the start-game anim (seq 6) once
         TBAnimRes* anim = (TBAnimRes*)g_mainIfc->m_10;
         float t = 0;
@@ -193,17 +193,17 @@ int __fastcall MainMenu()
             if (f > n + 1)
                 break;
             g_mainBuffer->V48(1);
-            PBInit_427b20();
+            PBInit_UpdateSound();
             TBSetCursor(-1, -1);
             TBSetCursor(0, 0);
         }
     }
-    g_winBuffer->SetWindow(g_hwnd);
+    g_backBuf->SetWindow(g_hwnd);
     g_overlayBuf = 0;
-    SetCursorImage(1, (TBResource*)g_mainBuffer);
+    SetFadeImage(1, (TBResource*)g_mainBuffer);
     if (g_mainChoice == 0x2716) {       // exit: fade to black
         g_mainBuffer->Clear(TBMapColor(g_mainBuffer, 0x1000000));
-        SetCursorImage(2, (TBResource*)g_mainBuffer);
+        SetFadeImage(2, (TBResource*)g_mainBuffer);
         PBFadeScreen(g_mainBuffer, false, 0.0f);
         g_mainChoice = -1;
     }
@@ -219,7 +219,7 @@ int __fastcall MainMenu()
     g_mainBuffer = 0;
     g_mainIfc = 0;
     SetMainMarquee(0, 0);
-    Set4783d8(oldProc);
+    SetScreenHook(oldProc);
     TBSetCursor(0, -1);
     SetFocus(g_tbHwnd);
     g_inMainMenu = false;
@@ -294,8 +294,8 @@ void __fastcall SetMainMarquee(const char* text, const char* font)
     }
 }
 
-bool g_46db80;                  // 0x0046db80
-int g_numPlayers;               // 0x00477fec
+bool g_playerButtonsDirty;                  // 0x0046db80
+int g_menuNumPlayers;           // 0x00477fec 1-4 players picked on the main menu
 TBItemBg* g_playerImg;          // 0x00477fd4
 
 TBBuffer* g_mainBuffer;         // 0x00477fb8 (declared above)
@@ -312,7 +312,7 @@ void __fastcall BuildMainMarquee()
     memset(buf, 0, 3000);
     TBLoadText(12000, "MARQUEE.TBT", 0);
     int last = -1;
-    char* s = TBGetText(g_random.Random(10) + 12001);
+    char* s = TBGetText(g_random.Rand(10) + 12001);
     if (strlen(g_loginName)) {
         strcat(buf, g_loginName);
         strcat(buf, g_mainMarqueeSep);
@@ -320,20 +320,20 @@ void __fastcall BuildMainMarquee()
     strcat(buf, s);
     strcat(buf, g_mainMarqueeSep);
     while (strlen(buf) < 0xab8) {
-        int r = g_random.Random(15);
+        int r = g_random.Rand(15);
         while (r == last)
-            r = g_random.Random(15);
+            r = g_random.Rand(15);
         last = r;
-        int n = g_random.Random(18);
+        int n = g_random.Rand(18);
         if (n >= 0 && n <= 6) {         // 7 in 18: a score line (GetScoreLine index)
             if (GetScoreLine(0, 0, n)) {
-                s = TBGetText(g_random.Random(3) + n * 3 + 0x2eec);
+                s = TBGetText(g_random.Rand(3) + n * 3 + 0x2eec);
                 strcat(buf, s);
                 GetScoreLine(buf, 0, n);
                 strcat(buf, g_mainMarqueeSep);
             }
         } else {
-            s = TBGetText(g_random.Random(TBTextCount(12000) - 0x22) + 0x2f02);
+            s = TBGetText(g_random.Rand(TBTextCount(12000) - 0x22) + 0x2f02);
             strcat(buf, s);
             strcat(buf, g_mainMarqueeSep);
         }
@@ -379,12 +379,12 @@ void __fastcall UpdateMainMarquee()
 }
 
 extern int g_tableLoadMode;      // 0x0047bb6c (-1 none, 1 saved game, 2 new)
-extern int g_47bb70;            // 0x0047bb70
+extern int g_tableStartParam;            // 0x0047bb70
 extern int g_ngResult;          // 0x00477ff0 0x2af9 PLAY, 0x2afa CANCEL, -1 quit
 void __fastcall PBInit_StopMusic();     // 0x00427e50
 void UpdatePlayerButtons();             // 0x0040e630
 
-// Item hook of the new game / player sign-in screen (installed with Set4783d8 by NewGame).
+// Item hook of the new game / player sign-in screen (installed with SetScreenHook by NewGame).
 // Enter/Escape (WM_COMMAND IDOK/IDCANCEL) become PLAY/CANCEL item notifications; PLAY starts a
 // new table load, CANCEL stops the music and leaves attract mode; the 1-4 player buttons are
 // radio buttons that set the player count; the name boxes click when activated (p4 bit 2).
@@ -412,20 +412,20 @@ int __stdcall NewGameKeyProc(HWND hwnd, int msg, int id, int p4)
             TBSetItemOn(0x2afe, 0);
             TBSetItemOn(0x2aff, 0);
             TBSetItemOn(id, 1);
-            g_numPlayers = id - 0x2afb;
+            g_menuNumPlayers = id - 0x2afb;
             UpdatePlayerButtons();
             TBPlaySound(0xbcb, 0, 100, false, false, -1);
             break;
         case 0x2afa:    // CANCEL
-            g_47c052 = false;
-            g_47c054 = 0;
+            g_demoMode = false;
+            g_demoTime = 0;
             PBInit_StopMusic();
             g_ngResult = 0x2afa;
             g_tableLoadMode = -1;
             break;
         case 0x2af9:    // PLAY
             g_tableLoadMode = 2;
-            g_47bb70 = 0;
+            g_tableStartParam = 0;
             g_ngResult = 0x2af9;
             break;
         }
@@ -442,24 +442,24 @@ int __stdcall NewGameKeyProc(HWND hwnd, int msg, int id, int p4)
     return 0;
 }
 
-// Syncs the 1-4 player buttons (0x2afc..0x2aff) with g_numPlayers, draws a player image frame
+// Syncs the 1-4 player buttons (0x2afc..0x2aff) with g_menuNumPlayers, draws a player image frame
 // per player and turns off (flags 0xc) the name boxes 0x2b0c..0x2b0e of absent players.
 // FUNCTION: PINBALL 0x0040e630
 void UpdatePlayerButtons()
 {
-    g_46db80 = true;
-    TBSetItemOn(0x2afc, g_numPlayers == 1);
-    TBSetItemOn(0x2afd, g_numPlayers == 2);
-    TBSetItemOn(0x2afe, g_numPlayers == 3);
-    TBSetItemOn(0x2aff, g_numPlayers == 4);
-    for (int i = 0; i < g_numPlayers; i++)
+    g_playerButtonsDirty = true;
+    TBSetItemOn(0x2afc, g_menuNumPlayers == 1);
+    TBSetItemOn(0x2afd, g_menuNumPlayers == 2);
+    TBSetItemOn(0x2afe, g_menuNumPlayers == 3);
+    TBSetItemOn(0x2aff, g_menuNumPlayers == 4);
+    for (int i = 0; i < g_menuNumPlayers; i++)
         g_playerImg->image->Draw(i + 1, 0, 0, 0);
     int id;
     for (id = 0x2af9; id <= 0x2b0e; id++)
         TBSetItemDirty(1, id, 0);
     for (id = 0x2b0b; id <= 0x2b0e; id++)
         TBClearItemFlags(0xc, id, 0);
-    switch (g_numPlayers) {             // falls through on purpose
+    switch (g_menuNumPlayers) {             // falls through on purpose
     case 1:
         TBSetItemFlags(0xc, 0x2b0c, 0);
     case 2:

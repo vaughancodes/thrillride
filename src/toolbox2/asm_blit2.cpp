@@ -225,13 +225,13 @@ extern "C" char D_00457a40[];
 extern "C" char D_00457ba0[];
 extern "C" char D_00457d00[];
 extern "C" char D_00457df0[];
-extern "C" char D_00474200[];
-extern "C" char D_00474448[];
-extern "C" char D_0047444c[];
-extern "C" char D_0047466c[];
-extern "C" char D_00474670[];
-extern "C" char D_00474674[];
-extern "C" char D_00474678[];
+extern "C" char g_tbRemapTable[];    // 0x00474200 256-byte index remap (draw flag 0x100)
+extern "C" char g_tbScaleRotRowStepCarry[]; // 0x00474448 ScaleRot8 row step + one row
+extern "C" char g_tbScaleRotRowStep[]; // 0x0047444c ScaleRot8 row step
+extern "C" char g_tbLineStepCarry[]; // 0x0047466c TBLineSpans x step + one (error-term carry)
+extern "C" char g_tbLineStep[];      // 0x00474670 TBLineSpans x step per row
+extern "C" char g_tbLineRunCarry[];  // 0x00474674 TBLineSpans run length + one
+extern "C" char g_tbLineRun[];       // 0x00474678 TBLineSpans run length - 1
 extern "C" char D_0048dac8[];
 extern "C" char D_0048dacc[];
 extern "C" char D_0048dad0[];
@@ -243,7 +243,7 @@ extern "C" char D_0048dad4[];
 // (asm_blend16*.cpp) or the 555 ones (asm_blend8.cpp): flags 0x1000 = additive set,
 // 0x2000 = tinted set, else plain alpha. Any other format leaves the slots alone.
 // FUNCTION: PINBALL 0x004486e0
-extern "C" TB_NAKED void TBBlit_4486e0()
+extern "C" TB_NAKED void TBSelectBlend()
 {
     __asm {
         cmp edx, 0x235
@@ -303,7 +303,7 @@ L_448801:
 // each dst row walks a source column.
 // Rotated 8->8, opaque. g_tbRotBlit8[0]
 // FUNCTION: PINBALL 0x00448810
-extern "C" TB_NAKED void TBBlit_448810()
+extern "C" TB_NAKED void TBRotBlit8()
 {
     __asm {
         push ebp
@@ -339,7 +339,7 @@ L_44882a:
 
 // Rotated 8->8, 0 = transparent. g_tbRotBlit8[1]
 // FUNCTION: PINBALL 0x00448842
-extern "C" TB_NAKED void TBBlit_448842()
+extern "C" TB_NAKED void TBRotBlit8Keyed()
 {
     __asm {
         push ebp
@@ -378,7 +378,7 @@ L_448865:
 
 // Rotated 8->8, remapped through 0x474200. g_tbRotBlit8[2]
 // FUNCTION: PINBALL 0x00448879
-extern "C" TB_NAKED void TBBlit_448879()
+extern "C" TB_NAKED void TBRotBlit8Remap()
 {
     __asm {
         push ebp
@@ -395,7 +395,7 @@ L_448890:
         mov ecx, dword ptr [ebp + 0x10]
 L_448893:
         mov bl, byte ptr [esi]
-        mov bl, byte ptr [ebx + D_00474200]
+        mov bl, byte ptr [ebx + g_tbRemapTable]
         mov byte ptr [edi], bl
         add esi, eax
         inc edi
@@ -415,7 +415,7 @@ L_448893:
 
 // Rotated 8->8, remapped through 0x474200, 0 = transparent. g_tbRotBlit8[3]
 // FUNCTION: PINBALL 0x004488b1
-extern "C" TB_NAKED void TBBlit_4488b1()
+extern "C" TB_NAKED void TBRotBlit8RemapKeyed()
 {
     __asm {
         push ebp
@@ -432,7 +432,7 @@ L_4488c8:
         mov ecx, dword ptr [ebp + 0x10]
 L_4488cb:
         mov bl, byte ptr [esi]
-        mov bl, byte ptr [ebx + D_00474200]
+        mov bl, byte ptr [ebx + g_tbRemapTable]
         cmp bl, 0
         je short L_4488da
         mov byte ptr [edi], bl
@@ -455,7 +455,7 @@ L_4488da:
 
 // Rotated 8->8, 0 = transparent, only onto dst pixels that are 0. g_tbRotBlit8[4,5,20,21]
 // FUNCTION: PINBALL 0x004488ee
-extern "C" TB_NAKED void TBBlit_4488ee()
+extern "C" TB_NAKED void TBRotBlit8KeyedBehind()
 {
     __asm {
         push ebp
@@ -496,7 +496,7 @@ L_448916:
 
 // Rotated 8->8, remapped through 0x474200, 0 = transparent, only onto dst pixels that are 0. g_tbRotBlit8[6,7,22,23]
 // FUNCTION: PINBALL 0x0044892a
-extern "C" TB_NAKED void TBBlit_44892a()
+extern "C" TB_NAKED void TBRotBlit8RemapKeyedBehind()
 {
     __asm {
         push ebp
@@ -515,7 +515,7 @@ L_448944:
         cmp byte ptr [edi], 0
         jne short L_448958
         mov bl, byte ptr [esi]
-        mov bl, byte ptr [ebx + D_00474200]
+        mov bl, byte ptr [ebx + g_tbRemapTable]
         cmp bl, 0
         je short L_448958
         mov byte ptr [edi], bl
@@ -538,7 +538,7 @@ L_448958:
 
 // Rotated 8->8, checkerboard (every other pixel). g_tbRotBlit8[8]
 // FUNCTION: PINBALL 0x0044896c
-extern "C" TB_NAKED void TBBlit_44896c()
+extern "C" TB_NAKED void TBRotBlit8Checker()
 {
     __asm {
         push ebp
@@ -585,7 +585,7 @@ L_44899d:
 
 // Rotated 8->8, 0 = transparent, checkerboard (every other pixel). g_tbRotBlit8[9]
 // FUNCTION: PINBALL 0x004489b3
-extern "C" TB_NAKED void TBBlit_4489b3()
+extern "C" TB_NAKED void TBRotBlit8KeyedChecker()
 {
     __asm {
         push ebp
@@ -634,7 +634,7 @@ L_4489e9:
 
 // Rotated 8->8, remapped through 0x474200, checkerboard (every other pixel). g_tbRotBlit8[10]
 // FUNCTION: PINBALL 0x004489ff
-extern "C" TB_NAKED void TBBlit_4489ff()
+extern "C" TB_NAKED void TBRotBlit8RemapChecker()
 {
     __asm {
         push ebp
@@ -659,7 +659,7 @@ L_448a27:
         xor bh, 1
         jne short L_448a36
         mov bl, byte ptr [esi]
-        mov bl, byte ptr [ebx + D_00474200]
+        mov bl, byte ptr [ebx + g_tbRemapTable]
         mov byte ptr [edi], bl
 L_448a36:
         add esi, eax
@@ -682,7 +682,7 @@ L_448a36:
 
 // Rotated 8->8, remapped through 0x474200, 0 = transparent, checkerboard (every other pixel). g_tbRotBlit8[11]
 // FUNCTION: PINBALL 0x00448a4c
-extern "C" TB_NAKED void TBBlit_448a4c()
+extern "C" TB_NAKED void TBRotBlit8RemapKeyedChecker()
 {
     __asm {
         push ebp
@@ -707,7 +707,7 @@ L_448a74:
         xor bh, 1
         jne short L_448a88
         mov bl, byte ptr [esi]
-        mov bl, byte ptr [ebx + D_00474200]
+        mov bl, byte ptr [ebx + g_tbRemapTable]
         cmp bl, 0
         je short L_448a88
         mov byte ptr [edi], bl
@@ -732,7 +732,7 @@ L_448a88:
 
 // Rotated 8->8, 0 = transparent, only onto dst pixels that are 0, checkerboard (every other pixel). g_tbRotBlit8[12,13,28,29]
 // FUNCTION: PINBALL 0x00448a9e
-extern "C" TB_NAKED void TBBlit_448a9e()
+extern "C" TB_NAKED void TBRotBlit8KeyedBehindChecker()
 {
     __asm {
         push ebp
@@ -783,7 +783,7 @@ L_448ad9:
 
 // Rotated 8->8, remapped through 0x474200, 0 = transparent, only onto dst pixels that are 0, checkerboard (every other pixel). g_tbRotBlit8[14,15,30,31]
 // FUNCTION: PINBALL 0x00448aef
-extern "C" TB_NAKED void TBBlit_448aef()
+extern "C" TB_NAKED void TBRotBlit8RemapKeyedBehindChecker()
 {
     __asm {
         push ebp
@@ -810,7 +810,7 @@ L_448b17:
         cmp byte ptr [edi], 0
         jne short L_448b30
         mov bl, byte ptr [esi]
-        mov bl, byte ptr [ebx + D_00474200]
+        mov bl, byte ptr [ebx + g_tbRemapTable]
         cmp bl, 0
         je short L_448b30
         mov byte ptr [edi], bl
@@ -835,7 +835,7 @@ L_448b30:
 
 // Rotated 8->8, 0 = transparent, XORed onto dst. g_tbRotBlit8[16,17]
 // FUNCTION: PINBALL 0x00448b46
-extern "C" TB_NAKED void TBBlit_448b46()
+extern "C" TB_NAKED void TBRotBlit8KeyedXor()
 {
     __asm {
         push ebp
@@ -874,7 +874,7 @@ L_448b69:
 
 // Rotated 8->8, remapped through 0x474200, 0 = transparent, XORed onto dst. g_tbRotBlit8[18,19]
 // FUNCTION: PINBALL 0x00448b7d
-extern "C" TB_NAKED void TBBlit_448b7d()
+extern "C" TB_NAKED void TBRotBlit8RemapKeyedXor()
 {
     __asm {
         push ebp
@@ -891,7 +891,7 @@ L_448b94:
         mov ecx, dword ptr [ebp + 0x10]
 L_448b97:
         mov bl, byte ptr [esi]
-        mov bl, byte ptr [ebx + D_00474200]
+        mov bl, byte ptr [ebx + g_tbRemapTable]
         cmp bl, 0
         je short L_448ba6
         xor byte ptr [edi], bl
@@ -914,7 +914,7 @@ L_448ba6:
 
 // Rotated 8->8, 0 = transparent, checkerboard (every other pixel), XORed onto dst. g_tbRotBlit8[24,25]
 // FUNCTION: PINBALL 0x00448bba
-extern "C" TB_NAKED void TBBlit_448bba()
+extern "C" TB_NAKED void TBRotBlit8KeyedCheckerXor()
 {
     __asm {
         push ebp
@@ -963,7 +963,7 @@ L_448bf0:
 
 // Rotated 8->8, remapped through 0x474200, 0 = transparent, checkerboard (every other pixel), XORed onto dst. g_tbRotBlit8[26,27]
 // FUNCTION: PINBALL 0x00448c06
-extern "C" TB_NAKED void TBBlit_448c06()
+extern "C" TB_NAKED void TBRotBlit8RemapKeyedCheckerXor()
 {
     __asm {
         push ebp
@@ -988,7 +988,7 @@ L_448c2e:
         xor bh, 1
         jne short L_448c42
         mov bl, byte ptr [esi]
-        mov bl, byte ptr [ebx + D_00474200]
+        mov bl, byte ptr [ebx + g_tbRemapTable]
         cmp bl, 0
         je short L_448c42
         xor byte ptr [edi], bl
@@ -1017,7 +1017,7 @@ L_448c42:
 // on fraction carry); each dst row moves src along by columns.
 // Scaled rotated 8->8, opaque. g_tbScaleRot8[0]
 // FUNCTION: PINBALL 0x00448c58
-extern "C" TB_NAKED void TBBlit_448c58()
+extern "C" TB_NAKED void TBScaleRot8()
 {
     __asm {
         push ebp
@@ -1032,9 +1032,9 @@ extern "C" TB_NAKED void TBBlit_448c58()
         mov ebx, dword ptr [ebp + 0xc]
         push edx
         mul ebx
-        mov dword ptr [D_00474448], eax
-        add dword ptr [D_00474448], ebx
-        mov dword ptr [D_0047444c], eax
+        mov dword ptr [g_tbScaleRotRowStepCarry], eax
+        add dword ptr [g_tbScaleRotRowStepCarry], ebx
+        mov dword ptr [g_tbScaleRotRowStep], eax
         mov eax, 0
         pop edx
         div dword ptr [ebp + 0x30]
@@ -1065,7 +1065,7 @@ L_448cd7:
         mov byte ptr [edi], bl
         add edx, dword ptr [ebp - 8]
         sbb eax, eax
-        add esi, dword ptr [eax*4 + D_0047444c]
+        add esi, dword ptr [eax*4 + g_tbScaleRotRowStep]
         add edi, dword ptr [ebp - 0x14]
         dec ecx
         jne short L_448cd7
@@ -1086,7 +1086,7 @@ L_448cd7:
 
 // Scaled rotated 8->8, 0 = transparent. g_tbScaleRot8[1]
 // FUNCTION: PINBALL 0x00448d04
-extern "C" TB_NAKED void TBBlit_448d04()
+extern "C" TB_NAKED void TBScaleRot8Keyed()
 {
     __asm {
         push ebp
@@ -1101,9 +1101,9 @@ extern "C" TB_NAKED void TBBlit_448d04()
         mov ebx, dword ptr [ebp + 0xc]
         push edx
         mul ebx
-        mov dword ptr [D_00474448], eax
-        add dword ptr [D_00474448], ebx
-        mov dword ptr [D_0047444c], eax
+        mov dword ptr [g_tbScaleRotRowStepCarry], eax
+        add dword ptr [g_tbScaleRotRowStepCarry], ebx
+        mov dword ptr [g_tbScaleRotRowStep], eax
         mov eax, 0
         pop edx
         div dword ptr [ebp + 0x30]
@@ -1137,7 +1137,7 @@ L_448d83:
 L_448d8c:
         add edx, dword ptr [ebp - 8]
         sbb eax, eax
-        add esi, dword ptr [eax*4 + D_0047444c]
+        add esi, dword ptr [eax*4 + g_tbScaleRotRowStep]
         add edi, dword ptr [ebp - 0x14]
         dec ecx
         jne short L_448d83
@@ -1158,7 +1158,7 @@ L_448d8c:
 
 // Scaled rotated 8->8, remapped through 0x474200. g_tbScaleRot8[2]
 // FUNCTION: PINBALL 0x00448db5
-extern "C" TB_NAKED void TBBlit_448db5()
+extern "C" TB_NAKED void TBScaleRot8Remap()
 {
     __asm {
         push ebp
@@ -1173,9 +1173,9 @@ extern "C" TB_NAKED void TBBlit_448db5()
         mov ebx, dword ptr [ebp + 0xc]
         push edx
         mul ebx
-        mov dword ptr [D_00474448], eax
-        add dword ptr [D_00474448], ebx
-        mov dword ptr [D_0047444c], eax
+        mov dword ptr [g_tbScaleRotRowStepCarry], eax
+        add dword ptr [g_tbScaleRotRowStepCarry], ebx
+        mov dword ptr [g_tbScaleRotRowStep], eax
         mov eax, 0
         pop edx
         div dword ptr [ebp + 0x30]
@@ -1203,11 +1203,11 @@ L_448e2d:
         push esi
 L_448e34:
         mov bl, byte ptr [esi]
-        mov bl, byte ptr [ebx + D_00474200]
+        mov bl, byte ptr [ebx + g_tbRemapTable]
         mov byte ptr [edi], bl
         add edx, dword ptr [ebp - 8]
         sbb eax, eax
-        add esi, dword ptr [eax*4 + D_0047444c]
+        add esi, dword ptr [eax*4 + g_tbScaleRotRowStep]
         add edi, dword ptr [ebp - 0x14]
         dec ecx
         jne short L_448e34
@@ -1228,7 +1228,7 @@ L_448e34:
 
 // Scaled rotated 8->8, remapped through 0x474200, 0 = transparent. g_tbScaleRot8[3]
 // FUNCTION: PINBALL 0x00448e67
-extern "C" TB_NAKED void TBBlit_448e67()
+extern "C" TB_NAKED void TBScaleRot8RemapKeyed()
 {
     __asm {
         push ebp
@@ -1243,9 +1243,9 @@ extern "C" TB_NAKED void TBBlit_448e67()
         mov ebx, dword ptr [ebp + 0xc]
         push edx
         mul ebx
-        mov dword ptr [D_00474448], eax
-        add dword ptr [D_00474448], ebx
-        mov dword ptr [D_0047444c], eax
+        mov dword ptr [g_tbScaleRotRowStepCarry], eax
+        add dword ptr [g_tbScaleRotRowStepCarry], ebx
+        mov dword ptr [g_tbScaleRotRowStep], eax
         mov eax, 0
         pop edx
         div dword ptr [ebp + 0x30]
@@ -1273,14 +1273,14 @@ L_448edf:
         push esi
 L_448ee6:
         mov bl, byte ptr [esi]
-        mov bl, byte ptr [ebx + D_00474200]
+        mov bl, byte ptr [ebx + g_tbRemapTable]
         cmp bl, 0
         je short L_448ef5
         mov byte ptr [edi], bl
 L_448ef5:
         add edx, dword ptr [ebp - 8]
         sbb eax, eax
-        add esi, dword ptr [eax*4 + D_0047444c]
+        add esi, dword ptr [eax*4 + g_tbScaleRotRowStep]
         add edi, dword ptr [ebp - 0x14]
         dec ecx
         jne short L_448ee6
@@ -1301,7 +1301,7 @@ L_448ef5:
 
 // Scaled rotated 8->8, 0 = transparent, only onto dst pixels that are 0. g_tbScaleRot8[4,5,20,21]
 // FUNCTION: PINBALL 0x00448f1e
-extern "C" TB_NAKED void TBBlit_448f1e()
+extern "C" TB_NAKED void TBScaleRot8KeyedBehind()
 {
     __asm {
         push ebp
@@ -1316,9 +1316,9 @@ extern "C" TB_NAKED void TBBlit_448f1e()
         mov ebx, dword ptr [ebp + 0xc]
         push edx
         mul ebx
-        mov dword ptr [D_00474448], eax
-        add dword ptr [D_00474448], ebx
-        mov dword ptr [D_0047444c], eax
+        mov dword ptr [g_tbScaleRotRowStepCarry], eax
+        add dword ptr [g_tbScaleRotRowStepCarry], ebx
+        mov dword ptr [g_tbScaleRotRowStep], eax
         mov eax, 0
         pop edx
         div dword ptr [ebp + 0x30]
@@ -1354,7 +1354,7 @@ L_448f9d:
 L_448fab:
         add edx, dword ptr [ebp - 8]
         sbb eax, eax
-        add esi, dword ptr [eax*4 + D_0047444c]
+        add esi, dword ptr [eax*4 + g_tbScaleRotRowStep]
         add edi, dword ptr [ebp - 0x14]
         dec ecx
         jne short L_448f9d
@@ -1375,7 +1375,7 @@ L_448fab:
 
 // Scaled rotated 8->8, remapped through 0x474200, 0 = transparent, only onto dst pixels that are 0. g_tbScaleRot8[6,7,22,23]
 // FUNCTION: PINBALL 0x00448fd4
-extern "C" TB_NAKED void TBBlit_448fd4()
+extern "C" TB_NAKED void TBScaleRot8RemapKeyedBehind()
 {
     __asm {
         push ebp
@@ -1390,9 +1390,9 @@ extern "C" TB_NAKED void TBBlit_448fd4()
         mov ebx, dword ptr [ebp + 0xc]
         push edx
         mul ebx
-        mov dword ptr [D_00474448], eax
-        add dword ptr [D_00474448], ebx
-        mov dword ptr [D_0047444c], eax
+        mov dword ptr [g_tbScaleRotRowStepCarry], eax
+        add dword ptr [g_tbScaleRotRowStepCarry], ebx
+        mov dword ptr [g_tbScaleRotRowStep], eax
         mov eax, 0
         pop edx
         div dword ptr [ebp + 0x30]
@@ -1422,14 +1422,14 @@ L_449053:
         cmp byte ptr [edi], 0
         jne short L_449067
         mov bl, byte ptr [esi]
-        mov bl, byte ptr [ebx + D_00474200]
+        mov bl, byte ptr [ebx + g_tbRemapTable]
         cmp bl, 0
         je short L_449067
         mov byte ptr [edi], bl
 L_449067:
         add edx, dword ptr [ebp - 8]
         sbb eax, eax
-        add esi, dword ptr [eax*4 + D_0047444c]
+        add esi, dword ptr [eax*4 + g_tbScaleRotRowStep]
         add edi, dword ptr [ebp - 0x14]
         dec ecx
         jne short L_449053
@@ -1450,7 +1450,7 @@ L_449067:
 
 // Scaled rotated 8->8, checkerboard (every other pixel). g_tbScaleRot8[8]
 // FUNCTION: PINBALL 0x00449090
-extern "C" TB_NAKED void TBBlit_449090()
+extern "C" TB_NAKED void TBScaleRot8Checker()
 {
     __asm {
         push ebp
@@ -1467,9 +1467,9 @@ extern "C" TB_NAKED void TBBlit_449090()
         mov ebx, dword ptr [ebp + 0xc]
         push edx
         mul ebx
-        mov dword ptr [D_00474448], eax
-        add dword ptr [D_00474448], ebx
-        mov dword ptr [D_0047444c], eax
+        mov dword ptr [g_tbScaleRotRowStepCarry], eax
+        add dword ptr [g_tbScaleRotRowStepCarry], ebx
+        mov dword ptr [g_tbScaleRotRowStep], eax
         mov eax, 0
         pop edx
         div dword ptr [ebp + 0x30]
@@ -1506,7 +1506,7 @@ L_449120:
 L_449129:
         add edx, dword ptr [ebp - 8]
         sbb eax, eax
-        add esi, dword ptr [eax*4 + D_0047444c]
+        add esi, dword ptr [eax*4 + g_tbScaleRotRowStep]
         add edi, dword ptr [ebp - 0x14]
         dec ecx
         jne short L_449120
@@ -1527,7 +1527,7 @@ L_449129:
 
 // Scaled rotated 8->8, 0 = transparent, checkerboard (every other pixel). g_tbScaleRot8[9]
 // FUNCTION: PINBALL 0x00449152
-extern "C" TB_NAKED void TBBlit_449152()
+extern "C" TB_NAKED void TBScaleRot8KeyedChecker()
 {
     __asm {
         push ebp
@@ -1544,9 +1544,9 @@ extern "C" TB_NAKED void TBBlit_449152()
         mov ebx, dword ptr [ebp + 0xc]
         push edx
         mul ebx
-        mov dword ptr [D_00474448], eax
-        add dword ptr [D_00474448], ebx
-        mov dword ptr [D_0047444c], eax
+        mov dword ptr [g_tbScaleRotRowStepCarry], eax
+        add dword ptr [g_tbScaleRotRowStepCarry], ebx
+        mov dword ptr [g_tbScaleRotRowStep], eax
         mov eax, 0
         pop edx
         div dword ptr [ebp + 0x30]
@@ -1585,7 +1585,7 @@ L_4491e2:
 L_4491f0:
         add edx, dword ptr [ebp - 8]
         sbb eax, eax
-        add esi, dword ptr [eax*4 + D_0047444c]
+        add esi, dword ptr [eax*4 + g_tbScaleRotRowStep]
         add edi, dword ptr [ebp - 0x14]
         dec ecx
         jne short L_4491e2
@@ -1606,7 +1606,7 @@ L_4491f0:
 
 // Scaled rotated 8->8, remapped through 0x474200, checkerboard (every other pixel). g_tbScaleRot8[10]
 // FUNCTION: PINBALL 0x00449219
-extern "C" TB_NAKED void TBBlit_449219()
+extern "C" TB_NAKED void TBScaleRot8RemapChecker()
 {
     __asm {
         push ebp
@@ -1623,9 +1623,9 @@ extern "C" TB_NAKED void TBBlit_449219()
         mov ebx, dword ptr [ebp + 0xc]
         push edx
         mul ebx
-        mov dword ptr [D_00474448], eax
-        add dword ptr [D_00474448], ebx
-        mov dword ptr [D_0047444c], eax
+        mov dword ptr [g_tbScaleRotRowStepCarry], eax
+        add dword ptr [g_tbScaleRotRowStepCarry], ebx
+        mov dword ptr [g_tbScaleRotRowStep], eax
         mov eax, 0
         pop edx
         div dword ptr [ebp + 0x30]
@@ -1658,12 +1658,12 @@ L_4492a9:
         xor bh, 1
         jne short L_4492b8
         mov bl, byte ptr [esi]
-        mov bl, byte ptr [ebx + D_00474200]
+        mov bl, byte ptr [ebx + g_tbRemapTable]
         mov byte ptr [edi], bl
 L_4492b8:
         add edx, dword ptr [ebp - 8]
         sbb eax, eax
-        add esi, dword ptr [eax*4 + D_0047444c]
+        add esi, dword ptr [eax*4 + g_tbScaleRotRowStep]
         add edi, dword ptr [ebp - 0x14]
         dec ecx
         jne short L_4492a9
@@ -1684,7 +1684,7 @@ L_4492b8:
 
 // Scaled rotated 8->8, remapped through 0x474200, 0 = transparent, checkerboard (every other pixel). g_tbScaleRot8[11]
 // FUNCTION: PINBALL 0x004492e1
-extern "C" TB_NAKED void TBBlit_4492e1()
+extern "C" TB_NAKED void TBScaleRot8RemapKeyedChecker()
 {
     __asm {
         push ebp
@@ -1701,9 +1701,9 @@ extern "C" TB_NAKED void TBBlit_4492e1()
         mov ebx, dword ptr [ebp + 0xc]
         push edx
         mul ebx
-        mov dword ptr [D_00474448], eax
-        add dword ptr [D_00474448], ebx
-        mov dword ptr [D_0047444c], eax
+        mov dword ptr [g_tbScaleRotRowStepCarry], eax
+        add dword ptr [g_tbScaleRotRowStepCarry], ebx
+        mov dword ptr [g_tbScaleRotRowStep], eax
         mov eax, 0
         pop edx
         div dword ptr [ebp + 0x30]
@@ -1736,14 +1736,14 @@ L_449371:
         xor bh, 1
         jne short L_449385
         mov bl, byte ptr [esi]
-        mov bl, byte ptr [ebx + D_00474200]
+        mov bl, byte ptr [ebx + g_tbRemapTable]
         cmp bl, 0
         je short L_449385
         mov byte ptr [edi], bl
 L_449385:
         add edx, dword ptr [ebp - 8]
         sbb eax, eax
-        add esi, dword ptr [eax*4 + D_0047444c]
+        add esi, dword ptr [eax*4 + g_tbScaleRotRowStep]
         add edi, dword ptr [ebp - 0x14]
         dec ecx
         jne short L_449371
@@ -1764,7 +1764,7 @@ L_449385:
 
 // Scaled rotated 8->8, 0 = transparent, only onto dst pixels that are 0, checkerboard (every other pixel). g_tbScaleRot8[12,13,28,29]
 // FUNCTION: PINBALL 0x004493ae
-extern "C" TB_NAKED void TBBlit_4493ae()
+extern "C" TB_NAKED void TBScaleRot8KeyedBehindChecker()
 {
     __asm {
         push ebp
@@ -1781,9 +1781,9 @@ extern "C" TB_NAKED void TBBlit_4493ae()
         mov ebx, dword ptr [ebp + 0xc]
         push edx
         mul ebx
-        mov dword ptr [D_00474448], eax
-        add dword ptr [D_00474448], ebx
-        mov dword ptr [D_0047444c], eax
+        mov dword ptr [g_tbScaleRotRowStepCarry], eax
+        add dword ptr [g_tbScaleRotRowStepCarry], ebx
+        mov dword ptr [g_tbScaleRotRowStep], eax
         mov eax, 0
         pop edx
         div dword ptr [ebp + 0x30]
@@ -1824,7 +1824,7 @@ L_44943e:
 L_449451:
         add edx, dword ptr [ebp - 8]
         sbb eax, eax
-        add esi, dword ptr [eax*4 + D_0047444c]
+        add esi, dword ptr [eax*4 + g_tbScaleRotRowStep]
         add edi, dword ptr [ebp - 0x14]
         dec ecx
         jne short L_44943e
@@ -1845,7 +1845,7 @@ L_449451:
 
 // Scaled rotated 8->8, remapped through 0x474200, 0 = transparent, only onto dst pixels that are 0, checkerboard (every other pixel). g_tbScaleRot8[14,15,30,31]
 // FUNCTION: PINBALL 0x0044947a
-extern "C" TB_NAKED void TBBlit_44947a()
+extern "C" TB_NAKED void TBScaleRot8RemapKeyedBehindChecker()
 {
     __asm {
         push ebp
@@ -1862,9 +1862,9 @@ extern "C" TB_NAKED void TBBlit_44947a()
         mov ebx, dword ptr [ebp + 0xc]
         push edx
         mul ebx
-        mov dword ptr [D_00474448], eax
-        add dword ptr [D_00474448], ebx
-        mov dword ptr [D_0047444c], eax
+        mov dword ptr [g_tbScaleRotRowStepCarry], eax
+        add dword ptr [g_tbScaleRotRowStepCarry], ebx
+        mov dword ptr [g_tbScaleRotRowStep], eax
         mov eax, 0
         pop edx
         div dword ptr [ebp + 0x30]
@@ -1899,14 +1899,14 @@ L_44950a:
         cmp byte ptr [edi], 0
         jne short L_449523
         mov bl, byte ptr [esi]
-        mov bl, byte ptr [ebx + D_00474200]
+        mov bl, byte ptr [ebx + g_tbRemapTable]
         cmp bl, 0
         je short L_449523
         mov byte ptr [edi], bl
 L_449523:
         add edx, dword ptr [ebp - 8]
         sbb eax, eax
-        add esi, dword ptr [eax*4 + D_0047444c]
+        add esi, dword ptr [eax*4 + g_tbScaleRotRowStep]
         add edi, dword ptr [ebp - 0x14]
         dec ecx
         jne short L_44950a
@@ -1927,7 +1927,7 @@ L_449523:
 
 // Scaled rotated 8->8, 0 = transparent, XORed onto dst. g_tbScaleRot8[16,17]
 // FUNCTION: PINBALL 0x0044954c
-extern "C" TB_NAKED void TBBlit_44954c()
+extern "C" TB_NAKED void TBScaleRot8KeyedXor()
 {
     __asm {
         push ebp
@@ -1942,9 +1942,9 @@ extern "C" TB_NAKED void TBBlit_44954c()
         mov ebx, dword ptr [ebp + 0xc]
         push edx
         mul ebx
-        mov dword ptr [D_00474448], eax
-        add dword ptr [D_00474448], ebx
-        mov dword ptr [D_0047444c], eax
+        mov dword ptr [g_tbScaleRotRowStepCarry], eax
+        add dword ptr [g_tbScaleRotRowStepCarry], ebx
+        mov dword ptr [g_tbScaleRotRowStep], eax
         mov eax, 0
         pop edx
         div dword ptr [ebp + 0x30]
@@ -1978,7 +1978,7 @@ L_4495cb:
 L_4495d4:
         add edx, dword ptr [ebp - 8]
         sbb eax, eax
-        add esi, dword ptr [eax*4 + D_0047444c]
+        add esi, dword ptr [eax*4 + g_tbScaleRotRowStep]
         add edi, dword ptr [ebp - 0x14]
         dec ecx
         jne short L_4495cb
@@ -1999,7 +1999,7 @@ L_4495d4:
 
 // Scaled rotated 8->8, remapped through 0x474200, 0 = transparent, XORed onto dst. g_tbScaleRot8[18,19]
 // FUNCTION: PINBALL 0x004495fd
-extern "C" TB_NAKED void TBBlit_4495fd()
+extern "C" TB_NAKED void TBScaleRot8RemapKeyedXor()
 {
     __asm {
         push ebp
@@ -2014,9 +2014,9 @@ extern "C" TB_NAKED void TBBlit_4495fd()
         mov ebx, dword ptr [ebp + 0xc]
         push edx
         mul ebx
-        mov dword ptr [D_00474448], eax
-        add dword ptr [D_00474448], ebx
-        mov dword ptr [D_0047444c], eax
+        mov dword ptr [g_tbScaleRotRowStepCarry], eax
+        add dword ptr [g_tbScaleRotRowStepCarry], ebx
+        mov dword ptr [g_tbScaleRotRowStep], eax
         mov eax, 0
         pop edx
         div dword ptr [ebp + 0x30]
@@ -2044,14 +2044,14 @@ L_449675:
         push esi
 L_44967c:
         mov bl, byte ptr [esi]
-        mov bl, byte ptr [ebx + D_00474200]
+        mov bl, byte ptr [ebx + g_tbRemapTable]
         cmp bl, 0
         je short L_44968b
         xor byte ptr [edi], bl
 L_44968b:
         add edx, dword ptr [ebp - 8]
         sbb eax, eax
-        add esi, dword ptr [eax*4 + D_0047444c]
+        add esi, dword ptr [eax*4 + g_tbScaleRotRowStep]
         add edi, dword ptr [ebp - 0x14]
         dec ecx
         jne short L_44967c
@@ -2072,7 +2072,7 @@ L_44968b:
 
 // Scaled rotated 8->8, 0 = transparent, checkerboard (every other pixel), XORed onto dst. g_tbScaleRot8[24,25]
 // FUNCTION: PINBALL 0x004496b4
-extern "C" TB_NAKED void TBBlit_4496b4()
+extern "C" TB_NAKED void TBScaleRot8KeyedCheckerXor()
 {
     __asm {
         push ebp
@@ -2089,9 +2089,9 @@ extern "C" TB_NAKED void TBBlit_4496b4()
         mov ebx, dword ptr [ebp + 0xc]
         push edx
         mul ebx
-        mov dword ptr [D_00474448], eax
-        add dword ptr [D_00474448], ebx
-        mov dword ptr [D_0047444c], eax
+        mov dword ptr [g_tbScaleRotRowStepCarry], eax
+        add dword ptr [g_tbScaleRotRowStepCarry], ebx
+        mov dword ptr [g_tbScaleRotRowStep], eax
         mov eax, 0
         pop edx
         div dword ptr [ebp + 0x30]
@@ -2130,7 +2130,7 @@ L_449744:
 L_449752:
         add edx, dword ptr [ebp - 8]
         sbb eax, eax
-        add esi, dword ptr [eax*4 + D_0047444c]
+        add esi, dword ptr [eax*4 + g_tbScaleRotRowStep]
         add edi, dword ptr [ebp - 0x14]
         dec ecx
         jne short L_449744
@@ -2151,7 +2151,7 @@ L_449752:
 
 // Scaled rotated 8->8, remapped through 0x474200, 0 = transparent, checkerboard (every other pixel), XORed onto dst. g_tbScaleRot8[26,27]
 // FUNCTION: PINBALL 0x0044977b
-extern "C" TB_NAKED void TBBlit_44977b()
+extern "C" TB_NAKED void TBScaleRot8RemapKeyedCheckerXor()
 {
     __asm {
         push ebp
@@ -2168,9 +2168,9 @@ extern "C" TB_NAKED void TBBlit_44977b()
         mov ebx, dword ptr [ebp + 0xc]
         push edx
         mul ebx
-        mov dword ptr [D_00474448], eax
-        add dword ptr [D_00474448], ebx
-        mov dword ptr [D_0047444c], eax
+        mov dword ptr [g_tbScaleRotRowStepCarry], eax
+        add dword ptr [g_tbScaleRotRowStepCarry], ebx
+        mov dword ptr [g_tbScaleRotRowStep], eax
         mov eax, 0
         pop edx
         div dword ptr [ebp + 0x30]
@@ -2203,14 +2203,14 @@ L_44980b:
         xor bh, 1
         jne short L_44981f
         mov bl, byte ptr [esi]
-        mov bl, byte ptr [ebx + D_00474200]
+        mov bl, byte ptr [ebx + g_tbRemapTable]
         cmp bl, 0
         je short L_44981f
         xor byte ptr [edi], bl
 L_44981f:
         add edx, dword ptr [ebp - 8]
         sbb eax, eax
-        add esi, dword ptr [eax*4 + D_0047444c]
+        add esi, dword ptr [eax*4 + g_tbScaleRotRowStep]
         add edi, dword ptr [ebp - 0x14]
         dec ecx
         jne short L_44980b
@@ -2234,7 +2234,7 @@ L_44981f:
 // source, so mode bit 1 (key) does nothing, nor does bit 2 (remap) for 16-bit: those repeat.
 // 16-bit fill, opaque. g_tbFill16[0,1,2,3]
 // FUNCTION: PINBALL 0x00449850
-extern "C" TB_NAKED void TBBlit_449850()
+extern "C" TB_NAKED void TBFill16()
 {
     __asm {
         push ebp
@@ -2289,7 +2289,7 @@ L_44989a:
 
 // 16-bit fill, only onto dst pixels that are 0. g_tbFill16[4,5,6,7]
 // FUNCTION: PINBALL 0x004498ab
-extern "C" TB_NAKED void TBBlit_4498ab()
+extern "C" TB_NAKED void TBFill16Behind()
 {
     __asm {
         push ebp
@@ -2330,7 +2330,7 @@ L_4498cc:
 
 // 16-bit fill, checkerboard (every other pixel). g_tbFill16[8,9,10,11]
 // FUNCTION: PINBALL 0x004498e3
-extern "C" TB_NAKED void TBBlit_4498e3()
+extern "C" TB_NAKED void TBFill16Checker()
 {
     __asm {
         push ebp
@@ -2377,7 +2377,7 @@ L_449913:
 
 // 16-bit fill, only onto dst pixels that are 0, checkerboard (every other pixel). g_tbFill16[12,13,14,15]
 // FUNCTION: PINBALL 0x00449927
-extern "C" TB_NAKED void TBBlit_449927()
+extern "C" TB_NAKED void TBFill16BehindChecker()
 {
     __asm {
         push ebp
@@ -2426,7 +2426,7 @@ L_44995d:
 
 // 16-bit fill, XORed onto dst. g_tbFill16[16,17,18,19]
 // FUNCTION: PINBALL 0x00449971
-extern "C" TB_NAKED void TBBlit_449971()
+extern "C" TB_NAKED void TBFill16Xor()
 {
     __asm {
         push ebp
@@ -2464,7 +2464,7 @@ L_449989:
 
 // 16-bit fill, only onto dst pixels that are 0, XORed onto dst. g_tbFill16[20,21,22,23]
 // FUNCTION: PINBALL 0x004499a3
-extern "C" TB_NAKED void TBBlit_4499a3()
+extern "C" TB_NAKED void TBFill16BehindXor()
 {
     __asm {
         push ebp
@@ -2505,7 +2505,7 @@ L_4499c4:
 
 // 16-bit fill, checkerboard (every other pixel), XORed onto dst. g_tbFill16[24,25,26,27]
 // FUNCTION: PINBALL 0x004499db
-extern "C" TB_NAKED void TBBlit_4499db()
+extern "C" TB_NAKED void TBFill16CheckerXor()
 {
     __asm {
         push ebp
@@ -2552,7 +2552,7 @@ L_449a0b:
 
 // 16-bit fill, only onto dst pixels that are 0, checkerboard (every other pixel), XORed onto dst. g_tbFill16[28,29,30,31]
 // FUNCTION: PINBALL 0x00449a1f
-extern "C" TB_NAKED void TBBlit_449a1f()
+extern "C" TB_NAKED void TBFill16BehindCheckerXor()
 {
     __asm {
         push ebp
@@ -2601,7 +2601,7 @@ L_449a55:
 
 // 8-bit fill, opaque. g_tbFill8[0,1]
 // FUNCTION: PINBALL 0x00449a70
-extern "C" TB_NAKED void TBBlit_449a70()
+extern "C" TB_NAKED void TBFill8()
 {
     __asm {
         push ebp
@@ -2658,7 +2658,7 @@ L_449ab8:
 
 // 8-bit fill, colour remapped through 0x474200. g_tbFill8[2,3]
 // FUNCTION: PINBALL 0x00449ac9
-extern "C" TB_NAKED void TBBlit_449ac9()
+extern "C" TB_NAKED void TBFill8Remap()
 {
     __asm {
         push ebp
@@ -2674,7 +2674,7 @@ extern "C" TB_NAKED void TBBlit_449ac9()
         mov edx, dword ptr [ebp + 0x14]
         mov al, byte ptr [ebp + 0x18]
         mov ecx, dword ptr [ebp + 0x10]
-        mov al, byte ptr [eax + D_00474200]
+        mov al, byte ptr [eax + g_tbRemapTable]
 L_449ae6:
         mov byte ptr [edi], al
         inc edi
@@ -2697,7 +2697,7 @@ L_449ae6:
 
 // 8-bit fill, only onto dst pixels that are 0. g_tbFill8[4,5]
 // FUNCTION: PINBALL 0x00449afd
-extern "C" TB_NAKED void TBBlit_449afd()
+extern "C" TB_NAKED void TBFill8Behind()
 {
     __asm {
         push ebp
@@ -2738,7 +2738,7 @@ L_449b1b:
 
 // 8-bit fill, colour remapped through 0x474200, only onto dst pixels that are 0. g_tbFill8[6,7]
 // FUNCTION: PINBALL 0x00449b30
-extern "C" TB_NAKED void TBBlit_449b30()
+extern "C" TB_NAKED void TBFill8RemapBehind()
 {
     __asm {
         push ebp
@@ -2754,7 +2754,7 @@ extern "C" TB_NAKED void TBBlit_449b30()
         mov edx, dword ptr [ebp + 0x14]
         mov al, byte ptr [ebp + 0x18]
         mov ecx, dword ptr [ebp + 0x10]
-        mov al, byte ptr [eax + D_00474200]
+        mov al, byte ptr [eax + g_tbRemapTable]
 L_449b4d:
         cmp byte ptr [edi], 0
         jne short L_449b54
@@ -2780,7 +2780,7 @@ L_449b54:
 
 // 8-bit fill, checkerboard (every other pixel). g_tbFill8[8,9]
 // FUNCTION: PINBALL 0x00449b69
-extern "C" TB_NAKED void TBBlit_449b69()
+extern "C" TB_NAKED void TBFill8Checker()
 {
     __asm {
         push ebp
@@ -2827,7 +2827,7 @@ L_449b97:
 
 // 8-bit fill, colour remapped through 0x474200, checkerboard (every other pixel). g_tbFill8[10,11]
 // FUNCTION: PINBALL 0x00449ba9
-extern "C" TB_NAKED void TBBlit_449ba9()
+extern "C" TB_NAKED void TBFill8RemapChecker()
 {
     __asm {
         push ebp
@@ -2845,7 +2845,7 @@ extern "C" TB_NAKED void TBBlit_449ba9()
         xor ebx, 1
         mov edx, dword ptr [ebp + 0x14]
         mov al, byte ptr [ebp + 0x18]
-        mov al, byte ptr [eax + D_00474200]
+        mov al, byte ptr [eax + g_tbRemapTable]
         mov bh, bl
 L_449bce:
         xor bh, 1
@@ -2875,7 +2875,7 @@ L_449bdd:
 
 // 8-bit fill, only onto dst pixels that are 0, checkerboard (every other pixel). g_tbFill8[12,13]
 // FUNCTION: PINBALL 0x00449bef
-extern "C" TB_NAKED void TBBlit_449bef()
+extern "C" TB_NAKED void TBFill8BehindChecker()
 {
     __asm {
         push ebp
@@ -2924,7 +2924,7 @@ L_449c22:
 
 // 8-bit fill, colour remapped through 0x474200, only onto dst pixels that are 0, checkerboard (every other pixel). g_tbFill8[14,15]
 // FUNCTION: PINBALL 0x00449c34
-extern "C" TB_NAKED void TBBlit_449c34()
+extern "C" TB_NAKED void TBFill8RemapBehindChecker()
 {
     __asm {
         push ebp
@@ -2942,7 +2942,7 @@ extern "C" TB_NAKED void TBBlit_449c34()
         xor ebx, 1
         mov edx, dword ptr [ebp + 0x14]
         mov al, byte ptr [ebp + 0x18]
-        mov al, byte ptr [eax + D_00474200]
+        mov al, byte ptr [eax + g_tbRemapTable]
         mov bh, bl
 L_449c59:
         xor bh, 1
@@ -2974,7 +2974,7 @@ L_449c6d:
 
 // 8-bit fill, XORed onto dst. g_tbFill8[16,17]
 // FUNCTION: PINBALL 0x00449c7f
-extern "C" TB_NAKED void TBBlit_449c7f()
+extern "C" TB_NAKED void TBFill8Xor()
 {
     __asm {
         push ebp
@@ -3012,7 +3012,7 @@ L_449c96:
 
 // 8-bit fill, colour remapped through 0x474200, XORed onto dst. g_tbFill8[18,19]
 // FUNCTION: PINBALL 0x00449cad
-extern "C" TB_NAKED void TBBlit_449cad()
+extern "C" TB_NAKED void TBFill8RemapXor()
 {
     __asm {
         push ebp
@@ -3028,7 +3028,7 @@ extern "C" TB_NAKED void TBBlit_449cad()
         mov edx, dword ptr [ebp + 0x14]
         mov al, byte ptr [ebp + 0x18]
         mov ecx, dword ptr [ebp + 0x10]
-        mov al, byte ptr [eax + D_00474200]
+        mov al, byte ptr [eax + g_tbRemapTable]
 L_449cca:
         xor byte ptr [edi], al
         inc edi
@@ -3051,7 +3051,7 @@ L_449cca:
 
 // 8-bit fill, only onto dst pixels that are 0, XORed onto dst. g_tbFill8[20,21]
 // FUNCTION: PINBALL 0x00449ce1
-extern "C" TB_NAKED void TBBlit_449ce1()
+extern "C" TB_NAKED void TBFill8BehindXor()
 {
     __asm {
         push ebp
@@ -3092,7 +3092,7 @@ L_449cff:
 
 // 8-bit fill, colour remapped through 0x474200, only onto dst pixels that are 0, XORed onto dst. g_tbFill8[22,23]
 // FUNCTION: PINBALL 0x00449d14
-extern "C" TB_NAKED void TBBlit_449d14()
+extern "C" TB_NAKED void TBFill8RemapBehindXor()
 {
     __asm {
         push ebp
@@ -3108,7 +3108,7 @@ extern "C" TB_NAKED void TBBlit_449d14()
         mov edx, dword ptr [ebp + 0x14]
         mov al, byte ptr [ebp + 0x18]
         mov ecx, dword ptr [ebp + 0x10]
-        mov al, byte ptr [eax + D_00474200]
+        mov al, byte ptr [eax + g_tbRemapTable]
 L_449d31:
         cmp byte ptr [edi], 0
         jne short L_449d38
@@ -3134,7 +3134,7 @@ L_449d38:
 
 // 8-bit fill, checkerboard (every other pixel), XORed onto dst. g_tbFill8[24,25]
 // FUNCTION: PINBALL 0x00449d4d
-extern "C" TB_NAKED void TBBlit_449d4d()
+extern "C" TB_NAKED void TBFill8CheckerXor()
 {
     __asm {
         push ebp
@@ -3181,7 +3181,7 @@ L_449d7b:
 
 // 8-bit fill, colour remapped through 0x474200, checkerboard (every other pixel), XORed onto dst. g_tbFill8[26,27]
 // FUNCTION: PINBALL 0x00449d8d
-extern "C" TB_NAKED void TBBlit_449d8d()
+extern "C" TB_NAKED void TBFill8RemapCheckerXor()
 {
     __asm {
         push ebp
@@ -3199,7 +3199,7 @@ extern "C" TB_NAKED void TBBlit_449d8d()
         xor ebx, 1
         mov edx, dword ptr [ebp + 0x14]
         mov al, byte ptr [ebp + 0x18]
-        mov al, byte ptr [eax + D_00474200]
+        mov al, byte ptr [eax + g_tbRemapTable]
         mov bh, bl
 L_449db2:
         xor bh, 1
@@ -3229,7 +3229,7 @@ L_449dc1:
 
 // 8-bit fill, only onto dst pixels that are 0, checkerboard (every other pixel), XORed onto dst. g_tbFill8[28,29]
 // FUNCTION: PINBALL 0x00449dd3
-extern "C" TB_NAKED void TBBlit_449dd3()
+extern "C" TB_NAKED void TBFill8BehindCheckerXor()
 {
     __asm {
         push ebp
@@ -3278,7 +3278,7 @@ L_449e06:
 
 // 8-bit fill, colour remapped through 0x474200, only onto dst pixels that are 0, checkerboard (every other pixel), XORed onto dst. g_tbFill8[30,31]
 // FUNCTION: PINBALL 0x00449e18
-extern "C" TB_NAKED void TBBlit_449e18()
+extern "C" TB_NAKED void TBFill8RemapBehindCheckerXor()
 {
     __asm {
         push ebp
@@ -3296,7 +3296,7 @@ extern "C" TB_NAKED void TBBlit_449e18()
         xor ebx, 1
         mov edx, dword ptr [ebp + 0x14]
         mov al, byte ptr [ebp + 0x18]
-        mov al, byte ptr [eax + D_00474200]
+        mov al, byte ptr [eax + g_tbRemapTable]
         mov bh, bl
 L_449e3d:
         xor bh, 1
@@ -3329,11 +3329,11 @@ L_449e51:
 // ---- Span rasterizers (TBBuffer::DrawLine / DrawEllipse) ----
 // Span list: 0x40-byte entries, +0 flags (0x20: move down a row first, 4: hidden), +0xc x,
 // +0x38 length - 1, +0x3c next.
-// TBBlit_449e70(pixels, pitch, spans, y, colour): draw the spans into an 8-bit buffer.
+// TBFillSpans8(pixels, pitch, spans, y, colour): draw the spans into an 8-bit buffer.
 // Bug: ecx is masked with ~3 after the byte loop has counted it down to 0, so the dword loop
 // never runs and only (length & 3) pixels of each span get drawn.
 // FUNCTION: PINBALL 0x00449e70
-extern "C" TB_NAKED void TBBlit_449e70()
+extern "C" TB_NAKED void TBFillSpans8()
 {
     __asm {
         push ebp
@@ -3393,10 +3393,10 @@ L_449ecb:
     }
 }
 
-// TBBlit_449ed7(pixels, pitch, spans, y, colour): the same for a 16-bit buffer (pixels and pitch
+// TBFillSpans16(pixels, pitch, spans, y, colour): the same for a 16-bit buffer (pixels and pitch
 // are halved so [edi*2] addresses whole pixels).
 // FUNCTION: PINBALL 0x00449ed7
-extern "C" TB_NAKED void TBBlit_449ed7()
+extern "C" TB_NAKED void TBFillSpans16()
 {
     __asm {
         push ebp
@@ -3444,11 +3444,11 @@ L_449f25:
     }
 }
 
-// TBBlit_449f34(spans, a, b): build one span per row for the line a-b (endpoints swapped so it
+// TBLineSpans(spans, a, b): build one span per row for the line a-b (endpoints swapped so it
 // runs top-down), run-sliced: whole run length per row = dx / rows, the remainder spread with
 // an error term (run tables at 0x47466c..0x474678).
 // FUNCTION: PINBALL 0x00449f34
-extern "C" TB_NAKED void TBBlit_449f34()
+extern "C" TB_NAKED void TBLineSpans()
 {
     __asm {
         push ebp
@@ -3496,27 +3496,27 @@ L_449f92:
         mov dword ptr [ebp - 0x20], eax
         cmp eax, 0
         je short L_449fd5
-        mov dword ptr [D_00474670], eax
-        mov dword ptr [D_0047466c], eax
+        mov dword ptr [g_tbLineStep], eax
+        mov dword ptr [g_tbLineStepCarry], eax
         cmp dword ptr [ebp - 0x24], 0
         jge short L_449fb4
         neg eax
 L_449fb4:
         dec eax
-        mov dword ptr [D_00474678], eax
-        mov dword ptr [D_00474674], eax
+        mov dword ptr [g_tbLineRun], eax
+        mov dword ptr [g_tbLineRunCarry], eax
         cmp edx, 0
         je short L_449fec
         mov eax, dword ptr [ebp - 0x24]
-        add dword ptr [D_0047466c], eax
-        inc dword ptr [D_00474674]
+        add dword ptr [g_tbLineStepCarry], eax
+        inc dword ptr [g_tbLineRunCarry]
         jmp short L_449fec
 L_449fd5:
-        mov dword ptr [D_00474678], eax
-        mov dword ptr [D_00474674], eax
-        mov dword ptr [D_00474670], eax
+        mov dword ptr [g_tbLineRun], eax
+        mov dword ptr [g_tbLineRunCarry], eax
+        mov dword ptr [g_tbLineStep], eax
         mov eax, dword ptr [ebp - 0x24]
-        mov dword ptr [D_0047466c], eax
+        mov dword ptr [g_tbLineStepCarry], eax
 L_449fec:
         mov eax, 0
         cmp edx, 0
@@ -3526,7 +3526,7 @@ L_449ff8:
         div ecx
         bt eax, 0x1f
         sbb ebx, ebx
-        mov esi, dword ptr [ebx*4 + D_00474678]
+        mov esi, dword ptr [ebx*4 + g_tbLineRun]
         inc eax
         mov dword ptr [ebp - 0x14], eax
         cmp dword ptr [ebp - 0x20], 0
@@ -3560,13 +3560,13 @@ L_44a04c:
         mov edx, dword ptr [ebp - 4]
         cmp dword ptr [ebp - 0x24], 0
         jg short L_44a09a
-        add edx, dword ptr [ebx*4 + D_00474670]
+        add edx, dword ptr [ebx*4 + g_tbLineStep]
         inc edx
         cmp dword ptr [ebp - 0x20], 0
         jne short L_44a06e
         dec edx
         sub eax, dword ptr [ebp - 0x14]
-        sub edx, dword ptr [ebx*4 + D_00474670]
+        sub edx, dword ptr [ebx*4 + g_tbLineStep]
 L_44a06e:
         mov dword ptr [edi + 0xc], edx
         mov dword ptr [edi + 0x38], esi
@@ -3576,8 +3576,8 @@ L_44a06e:
         mov edi, esi
         add eax, dword ptr [ebp - 0x14]
         sbb ebx, ebx
-        add edx, dword ptr [ebx*4 + D_00474670]
-        mov esi, dword ptr [ebx*4 + D_00474678]
+        add edx, dword ptr [ebx*4 + g_tbLineStep]
+        mov esi, dword ptr [ebx*4 + g_tbLineRun]
         dec ecx
         jne short L_44a06e
         jmp short L_44a0c4
@@ -3588,10 +3588,10 @@ L_44a09a:
         lea esi, [edi + 0x40]
         mov dword ptr [edi + 0x3c], esi
         mov edi, esi
-        add edx, dword ptr [ebx*4 + D_00474670]
+        add edx, dword ptr [ebx*4 + g_tbLineStep]
         add eax, dword ptr [ebp - 0x14]
         sbb ebx, ebx
-        mov esi, dword ptr [ebx*4 + D_00474678]
+        mov esi, dword ptr [ebx*4 + g_tbLineRun]
         dec ecx
         jne short L_44a09a
 L_44a0c4:
@@ -3609,10 +3609,10 @@ L_44a0c4:
     }
 }
 
-// TBBlit_44a0e0(spans, box): spans for a filled ellipse in box (left, top, right, bottom,
+// TBFilledEllipseSpans(spans, box): spans for a filled ellipse in box (left, top, right, bottom,
 // inclusive), one per row.
 // FUNCTION: PINBALL 0x0044a0e0
-extern "C" TB_NAKED void TBBlit_44a0e0()
+extern "C" TB_NAKED void TBFilledEllipseSpans()
 {
     __asm {
         push ebp
@@ -3791,9 +3791,9 @@ L_44a28c:
     }
 }
 
-// TBBlit_44a2b4(spans, box): the same for the ellipse outline.
+// TBEllipseSpans(spans, box): the same for the ellipse outline.
 // FUNCTION: PINBALL 0x0044a2b4
-extern "C" TB_NAKED void TBBlit_44a2b4()
+extern "C" TB_NAKED void TBEllipseSpans()
 {
     __asm {
         push ebp

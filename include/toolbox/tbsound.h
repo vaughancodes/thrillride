@@ -26,11 +26,15 @@ struct TBWaveDecoder {
     void* dst;           // +0x04
     int samples;         // +0x08 dataSize / (bits / 4)
     int size;            // +0x0c output bytes
-    int unk10[4];        // +0x10
-    short type;          // +0x20 (7)
-    short unk22;
+    int nibble;          // +0x10 nibble index (odd: high nibble of the saved byte)
+    int predictor;       // +0x14
+    int diff;            // +0x18
+    short srcByte;       // +0x1c saved source byte
+    short code;          // +0x1e current 4-bit code
+    short step;          // +0x20 IMA step (starts at 7)
+    short stepIndex;     // +0x22 0..88
     short bits;          // +0x24
-    short unk26;
+    short pad26;
 };
 
 void TBWaveDecode(TBWaveDecoder* d, int size);                       // 0x456e90 (cdecl)

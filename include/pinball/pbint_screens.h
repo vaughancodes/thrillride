@@ -28,22 +28,22 @@ TBAnimRes* __fastcall TBLoadAnim(const char* name, void* unused); // 0x00431100
 void PBPauseTimers();                                          // 0x00429570
 void __fastcall TBSetCursor(int a, int b);                     // 0x00437980
 void __fastcall TBHotspotDispatch(UINT minGroup);              // 0x004383c0
-void __fastcall TB_438730(int a, int b);                       // 0x00438730
+void __fastcall TBHotspotRedraw(int a, int b);                       // 0x00438730
 void __fastcall DrawWallpaper(TBInterface* ifc);               // 0x004139f0
 void __fastcall HandleDialogKeys();                                       // 0x00413960
-int __fastcall Set4783d8(int v);                               // 0x004149c0
+int __fastcall SetScreenHook(int v);                               // 0x004149c0
 void UpdateMenuBar();                                          // 0x00414fe0
 void __fastcall CreateButton(int id, const char* text, TBFont* font, int palette, UINT x); // 0x00413ff0
 void __fastcall BuildMarquee(int net);                         // 0x0040b190
 void __fastcall SetMarquee(const char* text, const char* font); // 0x0040b290
 void __fastcall PBFadeScreen(TBBuffer* buf, bool out, float speed); // 0x0042cb90
-void __fastcall PBTimer_4296c0(bool a);                        // 0x004296c0
-void __fastcall PBInit_427b20();                               // 0x00427b20
+void __fastcall PBReadControls(bool a);                        // 0x004296c0
+void __fastcall PBInit_UpdateSound();                               // 0x00427b20
 void __fastcall PBQuit();                                      // 0x00429130
-extern int g_4893f8;            // 0x004893f8
-extern bool g_47b741;           // 0x0047b741 (full screen)
+extern int g_exitCode;            // 0x004893f8
+extern bool g_fullScreen;           // 0x0047b741 (full screen)
 extern HWND g_hwnd;             // 0x0048941c
-extern TBWinBuffer* g_winBuffer; // 0x00489428
+extern TBWinBuffer* g_backBuf; // 0x00489428
 extern TBBuffer* g_overlayBuf;  // 0x00489430
 extern TBPalette* g_shellPal;   // 0x00489448
 
@@ -65,12 +65,12 @@ void __fastcall ResFree(void* p);                              // 0x0042c1c0
 TBBuffer* __fastcall TBGetLiveMouse(int* x, int* y);           // 0x004378e0
 void __fastcall PBFixDecimalPoint(char* s);                    // 0x0042e6a0
 void __fastcall PBWaitForSounds();                             // 0x0042e6d0
-void __fastcall PB_427ea0();                                   // 0x00427ea0
+void __fastcall PBInit_FlushMusic();                                   // 0x00427ea0
 void __fastcall PBQueueMusic(int a, int b, int c);             // 0x00427ec0
 void __fastcall HintParseLine(const char* line, int* v);       // 0x0040d2a0
 void __fastcall HintGetPixel(BYTE* bmp, int x, int y, UINT* r, UINT* g, UINT* b); // 0x0040d300
 void __fastcall HintDarken(TBBuffer* buf, int x, int y, int w, int h); // 0x0040d380
-extern int g_47c054;            // 0x0047c054
+extern int g_demoTime;            // 0x0047c054
 extern HWND g_tbHwnd;           // 0x00489b28
 
 // ---- main menu (pbintmain.cpp) ----
@@ -80,9 +80,9 @@ bool __fastcall PBCheckCD(const char* volume, bool ask);       // 0x0042ea90
 void __fastcall BuildMainMarquee();                                     // 0x0040e040
 void __fastcall UpdateMainMarquee();                                    // 0x0040e2b0
 extern TBPoint g_mouse;         // 0x0048a9d0
-extern bool g_47c052;           // 0x0047c052
-extern bool g_46f69b;           // 0x0046f69b
-extern TBFont* g_uiFont;        // 0x004783b8
-extern TBFont* g_btnFont;       // 0x004783c0
+extern bool g_demoMode;           // 0x0047c052
+extern bool g_noAttract;           // 0x0046f69b
+extern TBFont* g_font20;        // 0x004783b8
+extern TBFont* g_font24;       // 0x004783c0
 
 #endif

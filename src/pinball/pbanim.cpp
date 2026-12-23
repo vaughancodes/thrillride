@@ -197,10 +197,10 @@ int __fastcall PBAnim_StartEx(TBAnim* anim, int seq, int fps, int loops, unsigne
         flags |= 0x6000000;
     } else {
         switch ((int)anim) {
-        case 1: anim = g_anim47bb74; break;
-        case 2: anim = g_anim47bb80; break;
-        case 3: anim = g_anim47bb7c; break;
-        case 4: anim = g_anim47bb78; break;
+        case 1: anim = g_obstructionAnim; break;
+        case 2: anim = g_flipperAnim; break;
+        case 3: anim = g_lightAnim; break;
+        case 4: anim = g_ambientAnim; break;
         }
     }
     if (!anim)
@@ -325,7 +325,7 @@ void __fastcall PBSparkle_UpdateAll()
     for (int i = 0; i < 6; i++) {
         PBSparkle* p = &g_sparkles[i];
         if (g_sparkles[i].nextTime) {
-            if (p->endTime < now || g_flag47bb95) {
+            if (p->endTime < now || g_tilted) {
                 PBDraw_Frame(p->baseFrame + p->frame, g_sparkleAnim, 0x50, p->x, p->y, 0);
                 p->nextTime = 0;
             } else {
@@ -345,7 +345,7 @@ void __fastcall PBSparkle_UpdateAll()
 // FUNCTION: PINBALL 0x004159a0
 int __fastcall PBSparkle_Start(int x, int y, int duration, int delay)
 {
-    if (!g_sparklesOn || g_flag47bb95)
+    if (!g_sparklesOn || g_tilted)
         return -1;
     int i;
     for (i = 0; i < 6; i++) {

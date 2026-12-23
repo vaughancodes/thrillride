@@ -66,7 +66,7 @@ void TBBitmapTextControl::DrawString(const char* s, int x, int y, unsigned int l
                 if (ch && ul && s[1] != '&') {
                     RECT clip;
                     RECT r;
-                    g_tbDisplay->GetClip(&clip);
+                    g_tbCurBuffer->GetClip(&clip);
                     r = clip;
                     // clip the underline glyph to the character's width; narrow characters get
                     // one extra pixel and the underline starts a pixel to the left
@@ -74,9 +74,9 @@ void TBBitmapTextControl::DrawString(const char* s, int x, int y, unsigned int l
                     if (ch->width <= ul->width - 2)
                         r.right++;
                     if (r.right >= r.left) {
-                        g_tbDisplay->SetClip(&r);
-                        g_tbDisplay->Blit(ul, x - (ch->width <= ul->width - 2), y, 0);
-                        g_tbDisplay->SetClip(&clip);
+                        g_tbCurBuffer->SetClip(&r);
+                        g_tbCurBuffer->Blit(ul, x - (ch->width <= ul->width - 2), y, 0);
+                        g_tbCurBuffer->SetClip(&clip);
                     }
                 }
                 s++;
@@ -85,7 +85,7 @@ void TBBitmapTextControl::DrawString(const char* s, int x, int y, unsigned int l
             int code = (unsigned char)*s;
             TBBitmap* b = m_table->GetBitmap(code);
             if (b) {
-                g_tbDisplay->Blit(b, x, y, 0);
+                g_tbCurBuffer->Blit(b, x, y, 0);
                 x += b->width;
             }
             // read the next byte before the advance: the loop top re-reads *s from memory

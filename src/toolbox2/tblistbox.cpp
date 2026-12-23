@@ -4,7 +4,7 @@
 // data, height, state flags) and draws them with a text control (GDI font .tbf or bitmap
 // font .tbb). Item state bits: 1 focus, 2 hot, 4 selected, 0x10 needs redraw (0x40 together
 // with 0x10: something changed since the last draw). m_style: 1 multi-select, 4 sorted
-// (m_c0 = 1 ascending, -1 descending).
+// (m_sortOrder = 1 ascending, -1 descending).
 #include "toolbox2/tblistbox.h"
 #include "toolbox2/tbtextctl.h"
 
@@ -41,8 +41,8 @@ extern void* g_tbPalette;                                              // 0x0048
 // File data after the TBIListBox part: u32 version, u32 text flags, five fg/bg colour pairs,
 // u32 text control flags, then the font file name. Text flags & 7 == 3: GDI font, 5: bitmap font.
 // FUNCTION: PINBALL 0x00451fe0
-TBIStringListBox::TBIStringListBox(int a, int b, TBFile* file)
-    : TBIListBox(a, b, file), m_items(5)
+TBIStringListBox::TBIStringListBox(int itf, int type, TBFile* file)
+    : TBIListBox(itf, type, file), m_items(5)
 {
     Init();
     if (file) {
@@ -52,25 +52,25 @@ TBIStringListBox::TBIStringListBox(int a, int b, TBFile* file)
         file->Read(&v, 4);
         m_textFlags = v;
         file->Read(&v, 4);
-        m_color0.fg = v;
+        m_normalColor.fg = v;
         file->Read(&v, 4);
-        m_color0.bg = v;
+        m_normalColor.bg = v;
         file->Read(&v, 4);
-        m_color1.fg = v;
+        m_selColor.fg = v;
         file->Read(&v, 4);
-        m_color1.bg = v;
+        m_selColor.bg = v;
         file->Read(&v, 4);
-        m_color2.fg = v;
+        m_focusColor.fg = v;
         file->Read(&v, 4);
-        m_color2.bg = v;
+        m_focusColor.bg = v;
         file->Read(&v, 4);
-        m_color3.fg = v;
+        m_selFocusColor.fg = v;
         file->Read(&v, 4);
-        m_color3.bg = v;
+        m_selFocusColor.bg = v;
         file->Read(&v, 4);
-        m_color4.fg = v;
+        m_hotColor.fg = v;
         file->Read(&v, 4);
-        m_color4.bg = v;
+        m_hotColor.bg = v;
         file->Read(&v, 4);
         file->ReadString(name, 0);
         if ((m_textFlags & 7) == 3)
@@ -111,11 +111,11 @@ void TBIStringListBox::Init()
     memset(&m_text, 0, 8);   // m_text, m_textFlags (the original clears both through one lea)
     m_items.Clear();
     SetDestroy(&m_items, DestroyItem);
-    SetListColor(&m_color0, 0x1000000);
-    SetListColor(&m_color1, 0x10000a4);
-    SetListColor(&m_color2, 0x1a4a4a4);
-    SetListColor(&m_color3, 0x10000ff);
-    SetListColor(&m_color4, -1);
+    SetListColor(&m_normalColor, 0x1000000);
+    SetListColor(&m_selColor, 0x10000a4);
+    SetListColor(&m_focusColor, 0x1a4a4a4);
+    SetListColor(&m_selFocusColor, 0x10000ff);
+    SetListColor(&m_hotColor, -1);
     m_style |= 0x10;
 }
 
@@ -143,43 +143,43 @@ int TBIStringListBox::Save(TBFile* file)
         file->Write(&v, 4);
     }
     {
-        int v = m_color0.fg;
+        int v = m_normalColor.fg;
         file->Write(&v, 4);
     }
     {
-        int v = m_color0.bg;
+        int v = m_normalColor.bg;
         file->Write(&v, 4);
     }
     {
-        int v = m_color1.fg;
+        int v = m_selColor.fg;
         file->Write(&v, 4);
     }
     {
-        int v = m_color1.bg;
+        int v = m_selColor.bg;
         file->Write(&v, 4);
     }
     {
-        int v = m_color2.fg;
+        int v = m_focusColor.fg;
         file->Write(&v, 4);
     }
     {
-        int v = m_color2.bg;
+        int v = m_focusColor.bg;
         file->Write(&v, 4);
     }
     {
-        int v = m_color3.fg;
+        int v = m_selFocusColor.fg;
         file->Write(&v, 4);
     }
     {
-        int v = m_color3.bg;
+        int v = m_selFocusColor.bg;
         file->Write(&v, 4);
     }
     {
-        int v = m_color4.fg;
+        int v = m_hotColor.fg;
         file->Write(&v, 4);
     }
     {
-        int v = m_color4.bg;
+        int v = m_hotColor.bg;
         file->Write(&v, 4);
     }
     {
@@ -265,12 +265,12 @@ void TBIStringListBox::Reset()
 }
 
 // Add a string: in a sorted list the position is found by binary search, else it is appended.
-// Inserts through v14 (insert at index). Returns v14's result.
+// Inserts through InsertString. Returns its result.
 // FUNCTION: PINBALL 0x00452af0
-int TBIStringListBox::v13(int text, int data)
+int TBIStringListBox::AddString(int text, int data)
 {
     int pos = m_count;
-    if ((m_style & 4) && m_c0 && pos) {
+    if ((m_style & 4) && m_sortOrder && pos) {
         int hi = m_count;
         int lo = 0;
         pos = hi / 2;
@@ -278,21 +278,21 @@ int TBIStringListBox::v13(int text, int data)
             int c = TBStrCmp((const char*)text, GetItemText(pos));
             if (c == 0)
                 break;
-            if ((c > 0) == (m_c0 == 1))
+            if ((c > 0) == (m_sortOrder == 1))
                 lo = pos + 1;
             else
                 hi = pos;
             pos = (hi + lo) / 2;
         }
     }
-    return v14(pos, text, data);
+    return InsertString(pos, text, data);
 }
 
 extern char g_tbEmptyString[];      // 0x00477f68
 
 // Insert a copy of the string at index i (0..count). Returns i, or -1 if i is out of range.
 // FUNCTION: PINBALL 0x00452b90
-int TBIStringListBox::v14(int i, int text, int data)
+int TBIStringListBox::InsertString(int i, int text, int data)
 {
     if (i < 0 || i > m_count)
         return -1;
@@ -302,7 +302,7 @@ int TBIStringListBox::v14(int i, int text, int data)
     e.text = _strdup(text ? (const char*)text : g_tbEmptyString);
     e.data = data;
     m_items.Insert(i, e);
-    m_state = 1;
+    m_dirty = 1;
     m_redraw = true;
     m_count++;
     if (m_top < 0)
@@ -312,12 +312,12 @@ int TBIStringListBox::v14(int i, int text, int data)
 
 // Delete item i, keeping the top item and (single-select) the selection in range.
 // FUNCTION: PINBALL 0x00452f30
-bool TBIStringListBox::v15(int i)
+bool TBIStringListBox::DeleteString(int i)
 {
     if (i >= 0 && i < m_count) {
         m_items.Remove(i);
         int n = m_count - 1;
-        m_state = 1;
+        m_dirty = 1;
         m_redraw = true;
         m_count = n;
         if (m_top + m_visible > n) {
@@ -395,7 +395,7 @@ unsigned int TBIStringListBox::SetItemState(int i, unsigned int s)
             it->flags &= ~4;
         if ((s == 0 || (m_style & 1)) && ((it->flags ^ s) & 4))
             it->flags |= 0x10;
-        if ((it->flags & 0x10) && m_state == 0 && !(m_flags & 0x800)) {
+        if ((it->flags & 0x10) && m_dirty == 0 && !(m_flags & 0x800)) {
             g_tbListBoxNoRedraw++;
             InvalidateItem(i);
             g_tbListBoxNoRedraw--;
@@ -421,7 +421,7 @@ unsigned int TBIStringListBox::GetItemState(int i)
 
 // Set the text of item i (copied; null = "").
 // FUNCTION: PINBALL 0x004532b0
-bool TBIStringListBox::v27(int i, int text)
+bool TBIStringListBox::SetItemText(int i, int text)
 {
     if (i >= 0 && i < m_count) {
         TBListString* it = GetItem(i);
@@ -491,12 +491,12 @@ int __cdecl TBIStringListBox::CompareDown(const void* a, const void* b)
     return TBStrCmp(((const TBListString*)b)->text, ((const TBListString*)a)->text);
 }
 
-// order: 1 ascending, -1 descending, -2 the list's own order (m_c0). Returns false otherwise.
+// order: 1 ascending, -1 descending, -2 the list's own order (m_sortOrder). Returns false otherwise.
 // FUNCTION: PINBALL 0x004534a0
 bool TBIStringListBox::Sort(int order)
 {
     if (order == -2)
-        order = m_c0;
+        order = m_sortOrder;
     switch (order) {
     case -1:
         m_items.m_compare = CompareDown;
@@ -509,7 +509,7 @@ bool TBIStringListBox::Sort(int order)
     default:
         return false;
     }
-    m_state = 1;
+    m_dirty = 1;
     m_redraw = true;
     return true;
 }
@@ -524,7 +524,7 @@ char* __fastcall TBStrChr(const char* s, char c);         // 0x00433310
 // DECOMP: wave 18 (0.774 -> 0.944): cx is the dead parameter x (the original keeps it in x's
 // DECOMP: stack slot), tf is masked to 0x81 right after the flag change, and the r/clip field store
 // DECOMP: orders plus the `(void)y;` come from permute --regs. Wave 21 (0.944 -> 0.961): the colour
-// DECOMP: pair is picked by a struct copy (`col = m_color2;`), so the fg == -1 tests are not CSE'd
+// DECOMP: pair is picked by a struct copy (`col = m_focusColor;`), so the fg == -1 tests are not CSE'd
 // DECOMP: with the case loads: they compare memory and -1 goes to ebx (compiler_rules C2). Left: the
 // DECOMP: bg/fg load order in the cases (orig loads bg first), r store order, the tf copy register.
 // DECOMP: Wave 22: r in its own block shares the i == -2 line's stack slot as in the original.
@@ -542,9 +542,9 @@ bool TBIStringListBox::DrawItem(int i, int x, int y, unsigned int state)
     int tw;
     unsigned int c;
     if (i == -1) {
-        if (m_color0.bg != -1) {
+        if (m_normalColor.bg != -1) {
             unsigned int f = m_buffer->SetFlags(8);
-            unsigned int c = m_buffer->SetColor(m_color0.bg);
+            unsigned int c = m_buffer->SetColor(m_normalColor.bg);
             m_buffer->FillRect((TBIListRect*)this);
             if (!f)
                 m_buffer->ClearFlags(8);
@@ -555,8 +555,8 @@ bool TBIStringListBox::DrawItem(int i, int x, int y, unsigned int state)
         return true;
     }
     if (i == -2) {
-        if (m_color0.fg != -1) {
-            c = m_buffer->SetColor(m_color0.fg);
+        if (m_normalColor.fg != -1) {
+            c = m_buffer->SetColor(m_normalColor.fg);
             RECT line;
             line.left = x;
             line.top = y;
@@ -583,21 +583,21 @@ bool TBIStringListBox::DrawItem(int i, int x, int y, unsigned int state)
     r.m_h = th;
     r.m_y = ty;
     r.m_w = m_w;
-    if (m_color4.fg == -1)
+    if (m_hotColor.fg == -1)
         state &= ~2;
-    if (m_color2.fg == -1)
+    if (m_focusColor.fg == -1)
         state &= ~1;
-    if (m_color1.fg == -1)
+    if (m_selColor.fg == -1)
         state &= ~4;
     // DECOMP: stand-in (wave 26): the original reads each pair bg first, and its fg read is not
     // DECOMP: CSE'd with the fg == -1 test above; only a volatile read reproduces that so far.
     int bg, fg;
     switch (state & 7) {
-    case 0: bg = m_color0.bg; fg = *(const volatile int*)&m_color0.fg; break;
-    case 1: bg = m_color2.bg; fg = *(const volatile int*)&m_color2.fg; break;
-    case 4: bg = m_color1.bg; fg = *(const volatile int*)&m_color1.fg; break;
-    case 5: bg = m_color3.bg; fg = *(const volatile int*)&m_color3.fg; break;
-    default: bg = m_color4.bg; fg = *(const volatile int*)&m_color4.fg; break;
+    case 0: bg = m_normalColor.bg; fg = *(const volatile int*)&m_normalColor.fg; break;
+    case 1: bg = m_focusColor.bg; fg = *(const volatile int*)&m_focusColor.fg; break;
+    case 4: bg = m_selColor.bg; fg = *(const volatile int*)&m_selColor.fg; break;
+    case 5: bg = m_selFocusColor.bg; fg = *(const volatile int*)&m_selFocusColor.fg; break;
+    default: bg = m_hotColor.bg; fg = *(const volatile int*)&m_hotColor.fg; break;
     }
     if (state & 0x40) {
         if (bg != -1) {
@@ -617,7 +617,7 @@ bool TBIStringListBox::DrawItem(int i, int x, int y, unsigned int state)
         m_text->m_flags |= 0x80;
         m_text->m_flags &= ~1;
         if (!m_columns.m_count)
-            m_text->v3();
+            m_text->Draw();
         else {
             TBIListRect clip;
             clip.m_h = clip.m_w = clip.m_y = clip.m_x = 0;

@@ -31,7 +31,7 @@ extern "C" char D_0044a7d1[];
 // +0x38 length) is cut to the ellipse's x range: +4/+8 get the new ends and bits are ORed into +0
 // (4 = nothing left, 8 / 0x10 = cut on the left / right). Leading `add esp,-0x48` is MASM style.
 // FUNCTION: PINBALL 0x0044a541
-extern "C" TB_NAKED void TBBlit_44a541()
+extern "C" TB_NAKED void TBEllipseClipSpans()
 {
     __asm {
         push ebp

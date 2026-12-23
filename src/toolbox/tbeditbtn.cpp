@@ -27,7 +27,7 @@ extern int g_tbChar;                  // 0x48aa24 character of this frame
 extern int g_tbShift;                 // 0x48aa2c 1 ctrl, 2 alt, 4 shift
 extern TBCountDownTimer g_tbFrameTimer;     // 0x48b2a8 caret blink
 static HCURSOR s_tbEditCursor;              // 0x48b2d4 I-beam
-void __fastcall TBSound_Play(int id, int a, int b, int c, int vol, int d);  // 0x004411d0
+void __fastcall TBSound_Play(int id, int prio, int flags, int pan, int vol, int freq);  // 0x004411d0
 
 static inline unsigned int TimerGet(TBTimer* t, int reset) { return t->Get(reset); }
 // DECOMP: reading m_autoReset inside the inline (not as the caller's argument) picks ecx for it.
@@ -46,11 +46,11 @@ TBIEditButton::TBIEditButton(TBInterface* itf, int type, TBFile* file)
         char name[0x12c];
         file->Read(&v, 4);
         file->Read(&v, 4);
-        m_d8 = v;
+        m_textFlags = v;
         file->Read(&v, 4);
         m_style = v;
         file->Read(&v, 4);
-        m_f0 = v;
+        m_maxLength = v;
         file->Read(&v, 2);
         m_marginL = (short)v;
         file->Read(&v, 2);
@@ -62,31 +62,31 @@ TBIEditButton::TBIEditButton(TBInterface* itf, int type, TBFile* file)
         file->Read(&v, 1);
         m_passwordChar = (char)v;
         file->Read(&v, 4);
-        m_col0.a = v;
+        m_textColor.fore = v;
         file->Read(&v, 4);
-        m_col0.b = v;
+        m_textColor.back = v;
         file->Read(&v, 4);
-        m_col1.a = v;
+        m_selColor.fore = v;
         file->Read(&v, 4);
-        m_col1.b = v;
+        m_selColor.back = v;
         file->Read(&v, 4);
-        m_col2.a = v;
+        m_caretColor.fore = v;
         file->Read(&v, 4);
-        m_col2.b = v;
-        int maxLen = m_f0;
-        m_f0 = 0;
+        m_caretColor.back = v;
+        int maxLen = m_maxLength;
+        m_maxLength = 0;
         file->Read(&v, 4);
         SetMaxLength(v);
         file->ReadString(m_text.m_count ? &m_text[0] : 0, 0);
         SetMaxLength(maxLen);
         file->ReadString(name, 0);
-        int kind = m_d8 & 7;
+        int kind = m_textFlags & 7;
         if (kind == 3)
             SetTextControl(new TBFontTextControl(0, 7, 0), name);
         else if (kind == 5)
             SetTextControl(new TBBitmapTextControl(0, 7), name);
         if (m_textCtl) {
-            m_d8 |= 1;
+            m_textFlags |= 1;
             SetStyle(m_style);
         }
     }
@@ -102,10 +102,10 @@ TBIEditButton::~TBIEditButton()
 void TBIEditButton::Reset()
 {
     memset(&m_textCtl, 0, 0x12 * sizeof(int));
-    m_col2.a = m_col1.a = m_col0.a = 0x10000;
-    m_f0 = m_110 = m_selStart = m_selEnd = -1;
-    m_col0.b = 0x17fff;
-    m_col1.b = 0x1001f;
+    m_caretColor.fore = m_selColor.fore = m_textColor.fore = 0x10000;
+    m_maxLength = m_goalPos = m_selStart = m_selEnd = -1;
+    m_textColor.back = 0x17fff;
+    m_selColor.back = 0x1001f;
     m_topLine = m_scrollX = m_style = 0;
     m_passwordChar = '*';
     m_marginT = m_marginB = m_marginL = m_marginR = 8;
@@ -114,7 +114,7 @@ void TBIEditButton::Reset()
         m_text.SetSize(1);
 }
 
-// flags: 1 mouse over, 2 leave/release, 4 activated by keyboard (select all). m_70 bit 0 = caret
+// flags: 1 mouse over, 2 leave/release, 4 activated by keyboard (select all). m_state bit 0 = caret
 // shown (blinks with g_tbFrameTimer), bit 1 = word selected by a double click (swallows the
 // following button-down). Returns flags | 0x100 while it has the capture and the mouse is over
 // it, | 0x200 when it fires (focus gained / lost, Enter, or a change with style 0x20).
@@ -130,8 +130,8 @@ unsigned int TBIEditButton::OnEvent(unsigned int flags)
             g_tbHotspotCapture = 0;
         }
         m_dirty = 1;
-        m_70 &= ~1;
-        m_118 = 0;
+        m_state &= ~1;
+        m_mouseSelecting = 0;
         m_selStart = -1;
         m_selEnd = -1;
     } else if (!(g_tbButtons[0] & 6) && !(flags & 4)) {
@@ -153,7 +153,7 @@ unsigned int TBIEditButton::OnEvent(unsigned int flags)
         g_tbHotspotCapture = this;
         m_dirty = 1;
         flags |= 0x200;
-        m_118 = 0;
+        m_mouseSelecting = 0;
         if (flags & 4) {
             SetSelection(0, -1);
             if (g_tbKey == VK_UP || g_tbKey == VK_DOWN)   // the arrow key that brought the focus here
@@ -200,20 +200,20 @@ unsigned int TBIEditButton::OnEvent(unsigned int flags)
                     i++;
                 } while (s[i]);
             }
-            m_10c = 1;
+            m_caretAtLineEnd = 1;
             m_dirty = 1;
             TimerGet(&g_tbFrameTimer, 1);
             Select(true);
-            m_70 |= 2;
+            m_state |= 2;
         }
 
-        if ((m_70 & 2) && (g_tbButtons[0] & 1))
+        if ((m_state & 2) && (g_tbButtons[0] & 1))
             g_tbButtons[0] = 0;
         else
-            m_70 &= ~2;
+            m_state &= ~2;
         if (!(g_tbButtons[0] & 8))
-            m_118 = 0;
-        if (m_118)
+            m_mouseSelecting = 0;
+        if (m_mouseSelecting)
             flags |= 1;
 
         if ((flags & 1) && (g_tbButtons[0] & 3)) {
@@ -230,7 +230,7 @@ unsigned int TBIEditButton::OnEvent(unsigned int flags)
                 m_dirty |= m_selEnd != pos;
                 m_selEnd = pos;
                 if (g_tbButtons[0] & 8)
-                    m_118 = 1;
+                    m_mouseSelecting = 1;
             }
         }
 
@@ -247,7 +247,7 @@ unsigned int TBIEditButton::OnEvent(unsigned int flags)
             TimerGet(&g_tbFrameTimer, 1);
         if (!t) {
             m_dirty = 1;
-            m_70 ^= 1;
+            m_state ^= 1;
         }
         TBIButton::OnEvent(0);
         if (flags & 1) {
@@ -283,9 +283,9 @@ static inline void TBClipTo(TBRect* c, TBRect* clip)
         c->h = clip->h - c->y + clip->y;
 }
 
-// Draws the button image, then (clipped to the text rect) the background (m_col0.b, or the
-// interface's image behind the button when -1), the text (m_col0.a), the selection (background
-// m_col1.b, text m_col1.a) one layout line at a time, and the caret '|' (m_col2.a) when it is
+// Draws the button image, then (clipped to the text rect) the background (m_textColor.back, or the
+// interface's image behind the button when -1), the text (m_textColor.fore), the selection (background
+// m_selColor.back, text m_selColor.fore) one layout line at a time, and the caret '|' (m_caretColor.fore) when it is
 // in its visible blink phase.
 // FUNCTION: PINBALL 0x0043aeb0
 void TBIEditButton::Draw()
@@ -305,8 +305,8 @@ void TBIEditButton::Draw()
 
     m_buffer->SetClipRect(&r);
     unsigned int oldFlags = m_buffer->SetFlags(8);
-    unsigned int oldColor = m_buffer->SetColor(m_col0.b);
-    if (m_col0.b != -1)
+    unsigned int oldColor = m_buffer->SetColor(m_textColor.back);
+    if (m_textColor.back != -1)
         m_buffer->FillRect(&r);
     else
         TBButtonRedrawRect(m_id, &r, 0);
@@ -316,11 +316,11 @@ void TBIEditButton::Draw()
         GetTextRect(m_textCtl, false);
         m_textCtl->m_text = text;
         if (m_style & (TBES_MULTILINE | TBES_READONLY)) {
-            m_buffer->SetColor(m_col0.a);
+            m_buffer->SetColor(m_textColor.fore);
             m_textCtl->Draw();
         } else {
             TBPoint p = GetCharPos(m_scrollX, (unsigned int)-1, true);
-            m_buffer->SetColor(m_col0.a);
+            m_buffer->SetColor(m_textColor.fore);
             m_textCtl->DrawString(text, x + p.x, y + p.y, GetVisibleEnd(false) + 1 - m_scrollX);
         }
 
@@ -348,34 +348,34 @@ void TBIEditButton::Draw()
                     if ((unsigned int)(text + a) < (unsigned int)l && (unsigned int)(text + b) > (unsigned int)l)
                         b = l - text;
                 }
-                TBPoint p0 = GetCharPos(m_scrollX + a, (unsigned int)-1, true);
-                TBPoint p1 = GetCharPos(m_scrollX + b - 1, (unsigned int)-1, true);
-                p1.x += m_textCtl->CharWidth(text[b - 1]);
-                if (m_col1.b != -1) {
+                TBPoint segStart = GetCharPos(m_scrollX + a, (unsigned int)-1, true);
+                TBPoint segEnd = GetCharPos(m_scrollX + b - 1, (unsigned int)-1, true);
+                segEnd.x += m_textCtl->CharWidth(text[b - 1]);
+                if (m_selColor.back != -1) {
                     TBRect hr;
-                    hr.x = p0.x + x;
-                    hr.y = y + p0.y;
-                    hr.w = x - hr.x + p1.x;
+                    hr.x = segStart.x + x;
+                    hr.y = y + segStart.y;
+                    hr.w = x - hr.x + segEnd.x;
                     hr.h = m_textCtl->GetTextHeight(text + a, b - a);
                     if (clipped && !(m_style & TBES_MULTILINE))
-                        hr.w = w - m_marginR - p0.x;
-                    m_buffer->SetColor(m_col1.b);
+                        hr.w = w - m_marginR - segStart.x;
+                    m_buffer->SetColor(m_selColor.back);
                     m_buffer->FillRect(&hr);
                 }
                 int nl = text[b - 1] == '\n';
-                m_buffer->SetColor(m_col1.a != -1 ? m_col1.a : m_col0.a);
-                m_textCtl->DrawString(text + a, x + p0.x, y + p0.y, b - nl - a);
+                m_buffer->SetColor(m_selColor.fore != -1 ? m_selColor.fore : m_textColor.fore);
+                m_textCtl->DrawString(text + a, x + segStart.x, y + segStart.y, b - nl - a);
                 a = b;
                 b = end;
             }
         }
 
-        if ((m_70 & 1) && IsCaretVisible()) {
+        if ((m_state & 1) && IsCaretVisible()) {
             TBPoint c = GetCharPos(m_selEnd, (unsigned int)-1, false);
             int right = w - m_marginR;
             if (c.x >= right)
                 c.x = right - 1;
-            m_buffer->SetColor(m_col2.a != -1 ? m_col2.a : m_col0.a);
+            m_buffer->SetColor(m_caretColor.fore != -1 ? m_caretColor.fore : m_textColor.fore);
             m_textCtl->DrawString("|", x - m_textCtl->CharWidth('|') / 2 + c.x, y + c.y, (unsigned int)-1);
         }
     }
@@ -397,10 +397,10 @@ bool TBAssert(bool failed, const char* fmt, ...)
 bool TBIEditButton::Save(TBFile* file)
 {
     const char* path = 0;
-    m_d8 &= ~6;
-    if (m_d8 & 1) {
+    m_textFlags &= ~6;
+    if (m_textFlags & 1) {
         if (dynamic_cast<TBFontTextControl*>(m_textCtl)) {
-            m_d8 |= 2;
+            m_textFlags |= 2;
             if (((TBFontTextControl*)m_textCtl)->m_font)
                 path = ((TBResource*)((TBFontTextControl*)m_textCtl)->m_font)->GetPath();
         }
@@ -412,11 +412,11 @@ bool TBIEditButton::Save(TBFile* file)
         int v;
         v = 1000;   // record version
         file->Write(&v, 4);
-        v = m_d8;
+        v = m_textFlags;
         file->Write(&v, 4);
         v = m_style;
         file->Write(&v, 4);
-        v = m_f0;
+        v = m_maxLength;
         file->Write(&v, 4);
     }
     {
@@ -437,17 +437,17 @@ bool TBIEditButton::Save(TBFile* file)
     }
     {
         int v;
-        v = m_col0.a;
+        v = m_textColor.fore;
         file->Write(&v, 4);
-        v = m_col0.b;
+        v = m_textColor.back;
         file->Write(&v, 4);
-        v = m_col1.a;
+        v = m_selColor.fore;
         file->Write(&v, 4);
-        v = m_col1.b;
+        v = m_selColor.back;
         file->Write(&v, 4);
-        v = m_col2.a;
+        v = m_caretColor.fore;
         file->Write(&v, 4);
-        v = m_col2.b;
+        v = m_caretColor.back;
         file->Write(&v, 4);
     }
     {
@@ -507,26 +507,26 @@ int TBIEditButton::OnFocus(int how)
 void TBIEditButton::SetTextControl(TBTextControl* ctl, const char* name)
 {
     if (m_textCtl) {
-        if ((m_d8 & 2) && dynamic_cast<TBFontTextControl*>(m_textCtl) &&
+        if ((m_textFlags & 2) && dynamic_cast<TBFontTextControl*>(m_textCtl) &&
             ((TBFontTextControl*)m_textCtl)->m_font)
             ((TBResource*)((TBFontTextControl*)m_textCtl)->m_font)->Remove();
-        if ((m_d8 & 4) && dynamic_cast<TBBitmapTextControl*>(m_textCtl) &&
+        if ((m_textFlags & 4) && dynamic_cast<TBBitmapTextControl*>(m_textCtl) &&
             ((TBBitmapTextControl*)m_textCtl)->m_table)
             ((TBResource*)((TBBitmapTextControl*)m_textCtl)->m_table)->Remove();
-        if (m_d8 & 1) {
+        if (m_textFlags & 1) {
             if (m_textCtl)
                 delete m_textCtl;
             m_textCtl = 0;
         }
     }
-    m_d8 &= ~7;
+    m_textFlags &= ~7;
     m_textCtl = ctl;
     if (!ctl && !TBStrICmp(TBPathExt(name), ".tbf")) {
         m_textCtl = new TBFontTextControl(0, 7, 0);
-        m_d8 |= 1;
+        m_textFlags |= 1;
     } else if (!m_textCtl && !TBStrICmp(TBPathExt(name), ".tbb")) {
         m_textCtl = new TBBitmapTextControl(0, 7);
-        m_d8 |= 1;
+        m_textFlags |= 1;
     }
     ModifyStyle(0, 0);
     if (!name)
@@ -537,7 +537,7 @@ void TBIEditButton::SetTextControl(TBTextControl* ctl, const char* name)
             f = TBFont::Load(TBPathFileName(name));
         if (f) {
             ((TBFontTextControl*)m_textCtl)->m_font = (TBFontView*)f;
-            m_d8 |= 2;
+            m_textFlags |= 2;
         }
     }
     if (dynamic_cast<TBBitmapTextControl*>(m_textCtl)) {
@@ -548,7 +548,7 @@ void TBIEditButton::SetTextControl(TBTextControl* ctl, const char* name)
                 return;
         }
         ((TBBitmapTextControl*)m_textCtl)->m_table = t;
-        m_d8 |= 4;
+        m_textFlags |= 4;
     }
 }
 
@@ -610,11 +610,11 @@ int TBIEditButton::PosFromPoint(TBPoint* pt, int* line)
             }
             TBTextLayout layout(m_textCtl, false);
             unsigned int i;
-            m_10c = false;
+            m_caretAtLineEnd = false;
             for (i = 1; i <= (unsigned int)layout.m_lines; i++) {
-                if (!after || m_10c)
+                if (!after || m_caretAtLineEnd)
                     break;
-                m_10c = g_tbTextLines[i] == p;
+                m_caretAtLineEnd = g_tbTextLines[i] == p;
             }
             if (line) {
                 *line = 0;
@@ -666,7 +666,7 @@ TBPoint TBIEditButton::GetCharPos(int pos, unsigned int line, bool raw)
             s += len;
         }
         bool wrapped = false;
-        if (m_10c && !raw) {
+        if (m_caretAtLineEnd && !raw) {
             TBTextLayout layout(m_textCtl, false);
             for (unsigned int i = 1; i <= (unsigned int)layout.m_lines; i++) {
                 if (g_tbTextLines[i] == s) {
@@ -754,7 +754,7 @@ void TBIEditButton::SetText(const char* text, int len)
     unsigned int caret = m_selEnd;
     SetSelection(0, -1);
     Insert(buf);
-    m_f8 = 0;
+    m_modified = 0;
     m_topLine = 0;
     m_selEnd = caret < (unsigned int)TBStrLen(m_text.GetCount() ? &m_text[0] : 0) ? caret : TBStrLen(m_text.GetCount() ? &m_text[0] : 0);
     Select(false);
@@ -801,14 +801,14 @@ inline int TBMax(int a, int b) { return a > b ? a : b; }
 // FUNCTION: PINBALL 0x0043c290
 int TBIEditButton::SetMaxLength(int len)
 {
-    if (len == -1 || len == m_f0) {
-        m_f0 = len;
+    if (len == -1 || len == m_maxLength) {
+        m_maxLength = len;
         return len;
     }
     m_text.SetSize(len + 1);
     m_text[len] = 0;
     m_dirty = 1;
-    m_f0 = len;
+    m_maxLength = len;
     return len;
 }
 
@@ -911,11 +911,11 @@ int TBIEditButton::Insert(const char* text)
     if (TBEditDeleteSel(this, len))
         changed = true;
     int n = TBStrLen(text);
-    if (n + len > (m_f0 == -1 ? len : m_f0 + 1)) {
-        if (m_f0 == -1)
+    if (n + len > (m_maxLength == -1 ? len : m_maxLength + 1)) {
+        if (m_maxLength == -1)
             m_text.SetSize(n + len);
         else
-            n = m_f0 - len;
+            n = m_maxLength - len;
     }
     if (n > 0) {
         m_selEnd = m_selEnd < 0 ? 0 : m_selEnd;
@@ -931,9 +931,9 @@ int TBIEditButton::Insert(const char* text)
     if (changed) {
         if (m_textCtl)
             TBTextLayout layout(m_textCtl, true);
-        m_110 = -1;
+        m_goalPos = -1;
         Select(false);
-        m_f8 = 1;
+        m_modified = 1;
         return n;   // DECOMP: own return in the changed block (keeps n in edi)
     }
     return n;
@@ -949,9 +949,9 @@ void TBIEditButton::Select(bool restore)
     int caret = m_selEnd;
     int top = m_topLine;
     int scroll = m_scrollX;
-    int wasEnd = m_10c;
+    int wasEnd = m_caretAtLineEnd;
     unsigned int style = m_style;
-    m_10c = !(style & TBES_MULTILINE);
+    m_caretAtLineEnd = !(style & TBES_MULTILINE);
     if (!(style & TBES_MULTILINE) || !m_textCtl || m_selEnd < 0) {
         if (style & 0x400) {
             if (m_selEnd - 1 > GetVisibleEnd(false)) {
@@ -962,7 +962,7 @@ void TBIEditButton::Select(bool restore)
                 while (*p++) {
                     if ((int)target <= GetVisibleEnd(false))
                         break;
-                    m_10c = true;
+                    m_caretAtLineEnd = true;
                     m_scrollX++;
                 }
             }
@@ -998,7 +998,7 @@ void TBIEditButton::Select(bool restore)
         m_textCtl->m_flags &= ~0x80;
         GetTextRect(m_textCtl, true);
         while (1) {
-            m_textCtl->m_1c = m_topLine;
+            m_textCtl->m_skipLines = m_topLine;
             TBTextLayout layout(m_textCtl, false);
             if ((unsigned int)layout.m_lines <= 0)
                 break;
@@ -1025,7 +1025,7 @@ void TBIEditButton::Select(bool restore)
     }
     m_dirty |= !(m_selEnd == caret && m_scrollX == scroll && m_topLine == top);
     if (restore)
-        m_10c = wasEnd;
+        m_caretAtLineEnd = wasEnd;
 }
 
 // FUNCTION: PINBALL 0x0043cd50
@@ -1063,7 +1063,7 @@ int TBIEditButton::SetTopLine(int line)
         m_dirty = 1;
         m_topLine = line;
         if (m_textCtl)
-            m_textCtl->m_1c = line;
+            m_textCtl->m_skipLines = line;
     }
     return old;
 }
@@ -1135,7 +1135,7 @@ void TBIEditButton::ScrollBy(int delta)
 void TBIEditButton::AutoScroll()
 {
     static TBTimer s_timer((unsigned int)-1, 1);
-    if (!m_118) {
+    if (!m_mouseSelecting) {
         TimerGet(&s_timer, 1);
         return;
     }
@@ -1213,7 +1213,7 @@ int TBIEditButton::TrimToFit()
 struct TBClipboardInfo {
     bool m_write;           // +0x48 opened for writing
     char m_format[0x50];    // +0x49 clipboard format name ("TEXT" = CF_TEXT)
-    void* m_9c;             // +0x9c
+    void* m_textFile;       // +0x9c FILE* of the plain-text copy
 };
 class TBClipboard : public TBBFile {
 public:
@@ -1272,16 +1272,16 @@ unsigned int TBIEditButton::OnKey(int vk, unsigned int ch, unsigned int mods)
         GetLines(&total, &page);
         TBPoint cp = GetCharPos(m_selEnd, (unsigned int)-1, false);
         m_topLine += ((vk != 0x21 ? 2 : 0) - 1) * page;
-        if (m_selEnd != m_110)
-            m_114 = cp.x;
+        if (m_selEnd != m_goalPos)
+            m_goalX = cp.x;
         else
-            cp.x = m_114;
+            cp.x = m_goalX;
         if (m_topLine > total - page) {
             int lh = m_textCtl ? m_textCtl->CharHeight(' ') : 0;
             cp.y += (m_topLine - total + page) * lh;
             if (cp.y >= lh * page) {
                 cp.x = w;
-                m_110 = -1;
+                m_goalPos = -1;
             }
             m_topLine = total - page;
         }
@@ -1290,19 +1290,19 @@ unsigned int TBIEditButton::OnKey(int vk, unsigned int ch, unsigned int mods)
             cp.y += m_topLine * lh;
             if (cp.y < 0) {
                 cp.x = 0;
-                m_110 = -1;
+                m_goalPos = -1;
             }
             m_topLine = 0;
         }
         if (m_textCtl)
-            m_textCtl->m_1c = m_topLine;
+            m_textCtl->m_skipLines = m_topLine;
         int pos = PosFromPoint(&cp, 0);
         m_selEnd = pos;
         scroll = true;
         handled = 2;
-        if (m_110 == -1)
-            m_114 = GetCharPos(pos, (unsigned int)-1, false).x;
-        m_110 = m_selEnd;
+        if (m_goalPos == -1)
+            m_goalX = GetCharPos(pos, (unsigned int)-1, false).x;
+        m_goalPos = m_selEnd;
         break;
     }
     case 0x26:  // up / down
@@ -1316,20 +1316,20 @@ unsigned int TBIEditButton::OnKey(int vk, unsigned int ch, unsigned int mods)
             cp.y += ((vk != 0x26 ? 2 : 0) - 1) * lh;
             if (cp.y < 0 && m_topLine > 0) {
                 cp.y += lh;
-                m_textCtl->m_1c = --m_topLine;
+                m_textCtl->m_skipLines = --m_topLine;
             }
             int total, page;
             GetLines(&total, &page);
             if (cp.y >= GetPageLines() * lh && m_topLine < total - page) {
                 cp.y -= lh;
-                m_textCtl->m_1c = ++m_topLine;
+                m_textCtl->m_skipLines = ++m_topLine;
             }
         }
-        if (m_selEnd != m_110)
-            m_114 = cp.x;
+        if (m_selEnd != m_goalPos)
+            m_goalX = cp.x;
         else
-            cp.x = m_114;
-        m_selEnd = m_110 = PosFromPoint(&cp, 0);
+            cp.x = m_goalX;
+        m_selEnd = m_goalPos = PosFromPoint(&cp, 0);
         scroll = true;
         handled = 2;
         break;
@@ -1406,7 +1406,7 @@ unsigned int TBIEditButton::OnKey(int vk, unsigned int ch, unsigned int mods)
             int sel = m_selEnd;
             if (sel != TBStrLen(t))
                 m_selStart = sel + 1;
-            if (m_10c && sel > 0) {
+            if (m_caretAtLineEnd && sel > 0) {
                 int s = m_selEnd;
                 if (GetDisplayText()[s - 1] == '\n')
                     m_selStart = s - 1;
@@ -1438,7 +1438,7 @@ unsigned int TBIEditButton::OnKey(int vk, unsigned int ch, unsigned int mods)
         if (mods & 1) {
             TBClipboard clip;
             if (clip.Open("TEXT", "rb")) {
-                int n = m_f0;
+                int n = m_maxLength;
                 if (n == -1)
                     n = clip.GetSize();
                 char* buf = (char*)TBMemAlloc(n + 1, 1);
@@ -1460,7 +1460,7 @@ unsigned int TBIEditButton::OnKey(int vk, unsigned int ch, unsigned int mods)
         Select(scroll);
         ((TBTimer*)&g_tbFrameTimer)->Get(1);
         m_dirty = 1;
-        m_70 |= 1;
+        m_state |= 1;
     }
     unsigned int snd;
     switch (handled) {
@@ -1532,12 +1532,12 @@ int TBIEditButton::GetPageSize()
 void TBIEditButton::Resize(int dw, int dh)
 {
     if (dw > 0) {
-        dw = m_8c[3];
-        dh = m_8c[4];
+        dw = m_scrollPad[3];
+        dh = m_scrollPad[4];
     }
     w += dw;
     h += dh;
     m_dirty = 1;
-    m_8c[3] -= dw;
-    m_8c[4] -= dh;
+    m_scrollPad[3] -= dw;
+    m_scrollPad[4] -= dh;
 }

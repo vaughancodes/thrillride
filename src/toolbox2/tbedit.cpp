@@ -12,7 +12,7 @@ extern HINSTANCE g_tbInstance;      // 0x00489da0
 extern TBIButton* g_tbFocusItem;    // 0x0048aa70
 extern int g_tbModal;               // 0x004909d4
 extern int g_tbWinMode;             // 0x00489b10
-extern unsigned int g_tbKeyEscape;  // 0x0048aa00
+extern unsigned int g_tbMouseLeft;  // 0x0048aa00
 
 void __fastcall TBDestroyWindow(HWND hwnd);         // 0x004340d0
 void __fastcall TBSetCursor(int a, int b);          // 0x00437980
@@ -24,7 +24,7 @@ extern int g_tbInterfaceVersion;   // 0x0048aa90 (file version, e.g. 2005)
 // Loads from an interface file: style (u16 before version 2003, then u32), text colour and
 // background colour. Files older than version 2000 have 18 bytes here that are skipped.
 // FUNCTION: PINBALL 0x0044f240
-TBIWinEditButton::TBIWinEditButton(int a, int b, TBBFile* f) : TBIButton(a, b, f)
+TBIWinEditButton::TBIWinEditButton(int itf, int type, TBBFile* f) : TBIButton(itf, type, f)
 {
     memset(&m_hwnd, 0, 0x18);
     if (f) {
@@ -140,7 +140,7 @@ unsigned int TBIWinEditButton::Handle(unsigned int flags)
         TBSetCursor(0, m_group);
         if (flags & 2) {
             if (g_tbFocusItem == this) {
-                if (m_buffer && m_buffer->m_60) {
+                if (m_buffer && m_buffer->m_wnd) {
                     if (g_tbWinMode) {   // windowed: toggling enable drops the focus
                         EnableWindow(m_hwnd, FALSE);
                         EnableWindow(m_hwnd, TRUE);
@@ -152,7 +152,7 @@ unsigned int TBIWinEditButton::Handle(unsigned int flags)
             }
             m_dirty = 1;
             g_tbFocusItem = 0;
-        } else if ((g_tbKeyEscape & 6) || (flags & 4)) {
+        } else if ((g_tbMouseLeft & 6) || (flags & 4)) {
             if (!(flags & 5))
                 return Handle(2);
             HWND hwnd = m_hwnd;
@@ -201,15 +201,15 @@ struct TBIColor15 {
 // DECOMP: 0.932. Left: the original's dead `lea edx,[eax+ecx*4+0x400]` after the bg load.
 #define PAL_COPY_IDX(c, pal, field)                                     \
     {                                                                   \
-        unsigned int f0 = field;                                        \
-        unsigned int& f = f0;                                           \
-        c = pal->rgb[f];                                                \
+        unsigned int index = field;                                     \
+        unsigned int& idx = index;                                      \
+        c = pal->rgb[idx];                                              \
     }
 #define PAL_COPY_PTR(c, pal, field)                                     \
     {                                                                   \
-        TBIColor* q0 = &pal->rgb[field];                                \
-        TBIColor*& q = q0;                                              \
-        c = *q;                                                         \
+        TBIColor* entry = &pal->rgb[field];                             \
+        TBIColor*& ref = entry;                                         \
+        c = *ref;                                                       \
     }
 #define TBI_GET_COLOR(c, buf, field, PAL_COPY)                          \
     {                                                                   \
@@ -393,10 +393,10 @@ BOOL CALLBACK TBEditDlgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
 // FUNCTION: PINBALL 0x0044fcf0
 int TBIWinEditButton::GetInfo(TBIClassInfo* info)
 {
-    info->name = "TBIWinEditButton";
-    info->dlgProc = (void*)TBEditDlgProc;
-    info->name2 = "TBIWinEditButton";
-    info->obj = this;
+    info->pszTemplate = "TBIWinEditButton";
+    info->pfnDlgProc = (void*)TBEditDlgProc;
+    info->pszIcon = "TBIWinEditButton";
+    info->lParam = this;
     return 1;
 }
 
@@ -434,26 +434,28 @@ public:
     TBIWinBuffer(HWND wnd, int bits, int alloc);        // 0x004392c0
     virtual ~TBIWinBuffer();                            // 0
     virtual void Update(void* r);                       // 1 (r = {x, y, w, h})
-    virtual void V08();
-    virtual void V0c();
-    virtual void V10();
+    virtual void Lock();                                // 2
+    virtual void Unlock();                              // 3
+    virtual void RealizePalette();                      // 4
     virtual void SetPalette(TBIPalette* pal);           // 5
-    virtual void V18();
+    virtual void DrawBitmap();                          // 6
     virtual void FillRect(void* r);                     // 7
     unsigned int SetColor(unsigned int c);              // 0x0041acc0
     unsigned int SetFlags(unsigned int f);              // 0x0041ae50
     static TBIWinBuffer* __fastcall Find(HWND wnd);     // 0x00439820
 
-    int m_04;
-    int m_08;
+    int m_type;             // +0x04
+    int m_next;             // +0x08
     unsigned char* m_bits;  // +0x0c
     TBIPalette* m_palette;  // +0x10
-    int m_14[6];
+    int m_linked;           // +0x14
+    int m_dirty;            // +0x18
+    int m_clip[4];          // +0x1c
     int m_pitch;            // +0x2c
     int m_width;            // +0x30
     int m_height;           // +0x34
     int m_bpp;              // +0x38 bytes per pixel
-    int m_3c[16];
+    int m_rest3c[16];       // +0x3c origin, colour, flags, ... (unused here)
 };
 
 extern "C" int __cdecl sprintf(char* buf, const char* fmt, ...);   // 0x0045a06e

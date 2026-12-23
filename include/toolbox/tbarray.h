@@ -154,7 +154,7 @@ public:
     int m_blockSize;        // +0x0c grow granularity in bytes
     T* m_data;              // +0x10
     void (__fastcall* m_destroy)(T* elem, bool); // +0x14
-    int m_18;               // +0x18
+    int m_pad18;            // +0x18 (unused)
 };
 
 

@@ -1,0 +1,243 @@
+addr	name	type	owner
+0x004769f8	g_flippers	PBFlipper**	C
+0x0047bb68	g_numFlippers	int	C
+0x0047b0e8	g_pool	PBPool	C
+0x0047b120	g_tbCurBuffer	TBBuffer*	C
+0x0047b168	g_ddReleaseAll	int	C
+0x0047bb58	g_balls	PBBall*	C
+0x0047bb5c	g_curBallMask	unsigned	C
+0x0047bb74	g_obstructionAnim	TBAnim*	C
+0x0047bb80	g_flipperAnim	TBAnim*	C
+0x0047bb84	g_ballImages	TBImageList*	C
+0x00489410	g_zbuf	(ZBX block)*	C
+0x00489414	g_objects	PBObject*	C
+0x00489424	g_frontBuf	TBBuffer*	C
+0x00489428	g_backBuf	TBBuffer*	C
+0x0048974c	g_map	PBMap*	C
+0x00489a18	g_random	TBRandom	C
+TBL6A:0x1000a578	g_rocks	Rock[15]	D
+0x0047bb78	g_ambientAnim	TBAnim*	C
+0x0047bb7c	g_lightAnim	TBAnim*	C
+0x1001510c	g_tableSounds	const char	A
+0x10015164	g_leftFlipperCfg	const FlipperCfg	A
+0x100151b8	g_rightFlipperCfg	const FlipperCfg	A
+0x100151e8	g_dropFlash	const int	A
+0x10015230	g_mysteryLockChance	const unsigned int	A
+0x10015240	g_trapAwards	TrapAward	A
+0x10015498	g_stuckBoxes	Box	A
+0x100154c0	g_thr4Flag	int	A
+0x100154cc	g_thr4Score	int	A
+0x100154d8	g_thr4Speed	float	A
+0x100154e4	g_thr4Time	float	A
+0x100154f0	g_thr4Id	int	A
+0x100154fc	g_thr4Snd	int	A
+0x10015508	g_thr4SndArg	int	A
+0x10015560	g_coasterSounds	const char	A
+0x1001556c	g_coasterGoal	const int	A
+0x10015580	g_thr2Sounds	int	A
+0x1001558c	g_thr2Goal	int	A
+0x100155a0	g_thr3Sounds	int	A
+0x100155a8	g_thr3Goal	int	A
+0x100155bc	g_thr4Sounds	int	A
+0x100155d0	g_thr4Goal	int	A
+0x10015638	g_thr5Sounds	int	A
+0x10015644	g_thr5Goal	int	A
+0x10015658	g_ramp2Sounds	int	A
+0x10015660	g_ramp2Lamps	int	A
+0x1001566c	g_ramp2Goal	int	A
+0x10015680	g_ramp2SoundChance	int	A
+0x1001568c	g_ramp3Sounds	int	A
+0x10015698	g_ramp3Lamps	int	A
+0x100156a4	g_ramp3Goal	int	A
+0x100156b8	g_ramp3SoundChance	int	A
+0x100156c4	g_speedMeterSounds	int	A
+0x100156dc	g_speedMeterLamps	int	A
+0x100156ec	g_meterFillMsg	int	A
+0x10015718	g_hideBox	Box	A
+0x100157c0	g_hideSnd	unsigned short	A
+0x100157d0	g_hideLamp	Vec2	A
+0x10015804	g_hideSpotMsg	int	A
+0x10015824	g_hideSeekSounds	int	A
+0x1001583c	g_lampHuntLamps	int	A
+0x1001585c	g_lampHuntSounds	int	A
+0x1001587c	g_lightsOutSounds	const int	A
+0x100158a4	g_lightFrame	const int	A
+0x100158cc	g_lightOutFrame	const int	A
+0x100158f4	g_lightRadius	const float	A
+0x100158f8	g_kissIdleSpans	Span	A
+0x10015928	g_kissSpans	Span	A
+0x10015958	g_kissSounds	const int	A
+0x10015964	g_kissObjects	const int	A
+0x100159c4	g_kissGoal	const int	A
+0x100159d8	g_bumperCarObjects	const int	A
+0x10015a38	g_carColors	const int	A
+0x10015a88	g_carFirstId	const int	A
+0x10015a98	g_bumperCarSounds	const int	A
+0x10015abc	g_bumperCarGoal	const int	A
+0x10015ad0	g_falconObjects	const int	A
+0x10015b30	g_falconWanted	const int	A
+0x10015cc0	g_falconSounds	const int	A
+0x10015cd0	g_falconSoundsHard	const int	A
+0x10015ce0	g_falconGoal	const int	A
+0x10015cf4	g_falconTime	const int	A
+0x100172c0	g_kissIntroSpeech	int	A
+0x100172d0	g_falconLightPos	float	A
+0x100172e0	g_falconLightParams	float	A
+0x10017248	g_lightPos	Vec3	A
+0x10018320	g_ts	TableState	A
+0x100187c0	g_api	TblApi*	A
+0x100187c4	g_scoreBoard	ScoreBoardContainer*	A
+0x100187c8	g_gaugeTick	unsigned int	A
+0x100187cc	g_emptyStr	char	A
+0x100187d0	g_desc	TableDesc	A
+0x1001883c	g_noLockSlot	int	A
+0x00466400	g_tbOne	float	D
+0x00473ec0	g_tbRowStepCarry16	char[]	D
+0x00473ec4	g_tbRowStep16	char[]	D
+0x00473fe0	g_tbRowStepCarry8	char[]	D
+0x00473fe4	g_tbRowStep8	char[]	D
+0x00474200	g_tbRemapTable	char[]	D
+0x00474300	g_tbScale8RowStepCarry	char[]	D
+0x00474304	g_tbScale8RowStep	char[]	D
+0x00474310	g_tbScale8CopyRowStepCarry	char[]	D
+0x00474314	g_tbScale8CopyRowStep	char[]	D
+0x00474418	g_tbFixed555	int	D
+0x0047441c	g_tbAlphaScale555	int	D
+0x00474420	g_tbAddScale555	int	D
+0x00474428	g_tbTintR	int	D
+0x0047442c	g_tbTintG	int	D
+0x00474430	g_tbTintB	int	D
+0x00474448	g_tbScaleRotRowStepCarry	char[]	D
+0x0047444c	g_tbScaleRotRowStep	char[]	D
+0x0047466c	g_tbLineStepCarry	char[]	D
+0x00474670	g_tbLineStep	char[]	D
+0x00474674	g_tbLineRunCarry	char[]	D
+0x00474678	g_tbLineRun	char[]	D
+0x00474bb0	g_tbAdpcmIndexTable	char[]	D
+0x00474bd0	g_tbAdpcmStepTable	char[]	D
+0x00474c82	g_tbAdpcmCount	char[]	D
+0x00474c86	g_tbAdpcmBytes	char[]	D
+0x00474c8c	g_tbAdpcmTestStep	char[]	D
+0x00474c90	g_tbFixed565	float	D
+0x00474c94	g_tbAlphaScale565	float	D
+0x00474c98	g_tbAddScale565	float	D
+0x0048daa8	g_tbBlend555MaskG	int	D
+0x0048daac	g_tbBlend555B	int	D
+0x0048dab0	g_tbBlend555MaskR	int	D
+0x0048dab4	g_tbBlend555G	int	D
+0x0048dab8	g_tbBlend555R	int	D
+0x0048dabc	g_tbBlend555Count	int	D
+0x0048dac0	g_tbBlend555MaskB	int	D
+0x0048dac4	g_tbBlend555Factor	int	D
+0x004918a0	g_tbBlend565MaskG	int	D
+0x004918a4	g_tbBlend565B	int	D
+0x004918a8	g_tbBlend565MaskR	int	D
+0x004918ac	g_tbBlend565G	int	D
+0x004918b0	g_tbBlend565R	int	D
+0x004918b4	g_tbBlend565Count	int	D
+0x004918b8	g_tbBlend565MaskB	int	D
+0x004918bc	g_tbBlend565Factor	int	D
+0x0046db80	g_playerButtonsDirty	bool	B
+0x0046e1ac	g_menuShown	bool	B
+0x0046f69b	g_noAttract	bool	B
+0x00472d68	g_fadeBpp	int	B
+0x00474680	g_tbSoundCtrlPan	int	B
+0x00477f68	g_emptyStr	char[]	B
+0x00477fd1	g_mainMenuShown	bool	B
+0x00477fec	g_menuNumPlayers	int	B
+0x004783b8	g_font20	TBFont*	B
+0x004783bc	g_font22	TBFont*	B
+0x004783c0	g_font24	TBFont*	B
+0x004783c4	g_font28	TBFont*	B
+0x004783d8	g_screenHook	int	B
+0x0047b100	g_poolBuffer	void*	B
+0x0047b148	g_raftCurBuf	RaftBuffer*	B
+0x0047b610	g_musicOn	bool	B
+0x0047b611	g_soundOn	bool	B
+0x0047b612	g_voiceOn	bool	B
+0x0047b614	g_musicVolume	int	B
+0x0047b618	g_soundVolume	int	B
+0x0047b61c	g_voiceVolume	int	B
+0x0047b620	g_numBalls	int	B
+0x0047b624	g_timeLimit	int	B
+0x0047b6c4	g_keyCenterNudge	int	B
+0x0047b6c8	g_keyLeftNudge	int	B
+0x0047b6cc	g_keyRightNudge	int	B
+0x0047b6d8	g_keyPlunger	int	B
+0x0047b740	g_useShiftKeys	bool	B
+0x0047b741	g_fullScreen	bool	B
+0x0047b754	g_bitDepth	int	B
+0x0047b758	g_audioDepth	int	B
+0x0047b75c	g_detailLevel	int	B
+0x0047b768	g_isFullScreen	int	B
+0x0047b76c	g_logicDivisor	unsigned int	B
+0x0047b950	g_cdPath	char[]	B
+0x0047bb6c	g_tableLoadMode	int	B
+0x0047bb70	g_tableStartParam	int	B
+0x0047bb88	g_bullseyeAnim	TBAnim*	B
+0x0047bb8c	g_gameStartMode	int	B
+0x0047bb90	g_endOfBall	bool	B
+0x0047bb91	g_paused	bool	B
+0x0047bb92	g_needRedraw	bool	B
+0x0047bb93	g_gameOver	bool	B
+0x0047bb94	g_newBall	bool	B
+0x0047bb95	g_tilted	bool	B
+0x0047bb98	g_tiltWarnTimer	int	B
+0x0047bb9c	g_tiltWarnings	int	B
+0x0047bba0	g_tiltTime	int	B
+0x0047bba4	g_lastTurnPlayer	int	B
+0x0047bba8	g_btnPlunger	int	B
+0x0047bbac	g_btnLeft	int	B
+0x0047bbb0	g_btnRight	int	B
+0x0047bbb4	g_btnLeftNudge	int	B
+0x0047bbb8	g_btnRightNudge	int	B
+0x0047bbbc	g_btnCenterNudge	int	B
+0x0047bbc0	g_cheated	bool	B
+0x0047bbc2	g_noHighScores	bool	B
+0x0047bbc3	g_newHighScore	bool	B
+0x0047bdc4	g_numPlayers	int	B
+0x0047bdc8	g_curPlayer	int	B
+0x0047bde4	g_playerTable	char[]	B
+0x0047c050	g_forceLaunch	bool	B
+0x0047c051	g_restoredGame	bool	B
+0x0047c052	g_demoMode	bool	B
+0x0047c054	g_demoTime	int	B
+0x0047c058	g_ambientSound	int	B
+0x0047c06c	g_gameNumBalls	int	B
+0x0047c078	g_gameExtraBalls	int	B
+0x0047c07c	g_gameExtraPerBall	int	B
+0x0047c090	g_gameTournament	int	B
+0x0047c1a0	g_gameBitDepth	int	B
+0x0047c1a4	g_gameAudioDepth	int	B
+0x004892e8	g_gameDir	char[]	B
+0x004893ec	g_tableMusicOn	bool	B
+0x004893f8	g_exitCode	int	B
+0x00489408	g_table	PBTable*	B
+0x0048940c	g_tableDLL	TableDesc*	B
+0x0048942c	g_ddBuffer	TBObject*	B
+0x00489434	g_curPlayerRec	PBPlayer*	B
+0x0048947c	g_plungerPulled	char	B
+0x0048947d	g_plungerAnimDone	char	B
+0x00489b04	g_tbBitmapOption	UINT	B
+0x00489b28	g_tbHwnd	HWND	B
+0x00489b38	g_tbDialogHwnd	void*	B
+0x00489b48	g_tbProgramDir	char[]	B
+0x0048aa00	g_tbMouseLeft	unsigned int	B
+0x0048aa04	g_tbMouseRight	int	B
+0x0048aa14	g_tbKeyCode	int	B
+0x0048aa24	g_tbKeyChar	int	B
+0x0048aa2c	g_tbKeyMods	unsigned int	B
+0x004900a0	g_tbSoundKeep	int	B
+0x0048aa08	g_tbMouseMiddle	int	C
+0x00489788	g_authDirFlags	int	C
+0x0048978c	g_contestDirFlags	int	C
+0x00489790	g_profileDirFlags	int	C
+0x0046f6a2	g_cheatBuf	char[0x41]	C (pbsupt.cpp has it as static s_cheatBuf)
+0x0048a5bc	TBColorMap::s_map	TBColorMapEntry*	C (adopted, toolbox/tbfont.cpp)
+0x00489440	g_text	PBText*	C (adopted, pbintvault)
+0x00489444	g_wallpaper	TBResource*	C (adopted, pbintvault)
+0x00489448	g_shellPal	TBPalette*	C (adopted, pbintvault)
+0x00489430	g_overlayBuf	TBBuffer*	C (adopted)
+0x00489b0c	g_tbHPalette	HPALETTE	C (adopted, toolbox)
+0x004893f4	g_curTime	int	C (adopted from pbsys.h; pb3d.cpp defines it)
+0x004893f0	g_tableModule	HMODULE	B

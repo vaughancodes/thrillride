@@ -81,16 +81,16 @@ public:
 extern PBWinBuffer* g_inetBuf;          // 0x00489454
 extern TBPalette* g_inetPal;            // 0x00489458
 extern TBInterface* g_curInterface;     // 0x00489b1c
-extern void* g_489b38;
-extern TBFont* g_uiFont;                // 0x004783b8
-extern int g_47c054;
+extern void* g_tbDialogHwnd; // 0x00489b38
+extern TBFont* g_font20;                // 0x004783b8
+extern int g_demoTime; // 0x0047c054
 
 void __fastcall PauseGame(bool on);                                             // 0x0042d340
 void __fastcall CreateButton(int id, const char* text, TBFont* font, int palette, UINT x); // 0x00413ff0
 void __fastcall TBSetEditText(int id, const char* text, int maxLen);            // 0x0043de20
 char* __fastcall TBGetEditText(int id);                                         // 0x0043ddc0
 bool __fastcall TBHotspotCapture(unsigned int id, int arg);                     // 0x00438920
-void __fastcall PBStub_424ef0(int id);                                          // 0x00424ef0 (empty, folded)
+void __fastcall PBStub(int id);                                          // 0x00424ef0 (empty, folded)
 void __fastcall PBWaitForSounds();                                              // 0x0042e6d0
 LRESULT CALLBACK PBInet_LoginProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);   // 0x0042a400
 LRESULT CALLBACK PBInet_NewAccountProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp); // 0x0042aa70
@@ -99,7 +99,7 @@ int __fastcall PBInet_NewAccountDialog(char* name, int nameLen, char* pass, int 
                                        char* email, int emailLen);             // 0x0042a680
 void __fastcall TBSetCursor(int a, int b);
                                       // 0x00437980
-void __fastcall PBInet_42aba0();                                               // 0x0042aba0
+void __fastcall PBInet_HandleDialogKeys();                                               // 0x0042aba0
 int __fastcall PBInet_LoginDialog(char* name, int nameLen, char* pass, int passLen);   // 0x0042a0b0
 bool __fastcall PBInet_NewAccount(char* name, int nameLen, char* pass, int passLen, PBWonScores* won); // 0x0042a550
 
@@ -114,7 +114,7 @@ struct PBBall {                         // 0xf0 bytes, array of 16 at *g_balls
 };
 extern PBBall* g_balls;                 // 0x0047bb58
 extern PBBall* g_curBall;               // 0x0047c3a0
-class PBTiltLayers {                    // g_489438 (scoreboard / layer manager), only slots used
+class PBTiltLayers {                    // g_scoreBoard 0x00489438 (scoreboard / layer manager), only slots used
 public:
     virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c();
     virtual void V10(); virtual void V14(); virtual void V18(); virtual void V1c();
@@ -127,17 +127,16 @@ public:
     virtual void Stop(int a);                           // +0x5c
 };
 extern PBTiltLayers* g_tiltLayers;      // 0x00489438
-struct PBTiltDLL { char m_00[0x30]; void (__cdecl* OnTilt)(); };
-extern PBTiltDLL* g_tiltDLL;            // 0x0048940c
-extern TBBuffer* g_tiltView;            // 0x00489428
-extern char g_47bb93;
+#include "pinball/pbtabledesc.h"   // TableDesc* g_tableDLL (0x0048940c)
+extern TBBuffer* g_backBuf;            // 0x00489428
+extern char g_gameOver; // 0x0047bb93
 extern char g_tilted;                   // 0x0047bb95
-extern int g_47bb98;
+extern int g_tiltWarnTimer; // 0x0047bb98
 extern int g_tiltWarnings;              // 0x0047bb9c
 extern int g_tiltTime;                  // 0x0047bba0
-extern int g_btnNudgeLeft;              // 0x0047bbb4
-extern int g_btnNudgeRight;             // 0x0047bbb8
-extern int g_btnNudgeUp;                // 0x0047bbbc
+extern int g_btnLeftNudge;              // 0x0047bbb4
+extern int g_btnRightNudge;             // 0x0047bbb8
+extern int g_btnCenterNudge;                // 0x0047bbbc
 extern int g_maxTiltWarnings;           // 0x0047c074
 extern int g_curTime;                   // 0x004893f4
 extern int g_nudgeLeft;                 // 0x00489460
@@ -146,11 +145,11 @@ extern int g_nudgeUp;                   // 0x00489468
 extern int g_nudgeRight;                // 0x0048946c
 extern int g_canNudge;                  // 0x00489470
 extern char g_viewShaken;               // 0x0048945c
-extern char g_47b741;
-extern char g_46e1ac;
-extern char g_47c052;
+extern char g_fullScreen; // 0x0047b741
+extern char g_menuShown; // 0x0046e1ac
+extern char g_demoMode; // 0x0047c052
 
-void __fastcall PB_417b90();                                   // 0x00417b90
+void __fastcall PBLight_Suspend();                                   // 0x00417b90
 void __fastcall PBQueueMusic(int a, int b, int c);             // 0x00427ec0
 void __fastcall PBTilt();                                      // 0x0042ac20
 void __fastcall PBNudgeUpdate();                               // 0x0042ac90
@@ -176,24 +175,18 @@ class PBIAnim {
 public:
     int FindSequence(int seq);                                   // 0x00431760
 };
-extern PBIAnim* g_tableAnim;            // 0x0047bb74
-struct PBIGameInfo { int balls; int extraBalls; int m_08, m_0c; int m_10; };
-extern PBIGameInfo* g_gameInfo;         // 0x00489434
-struct PBITableDLL {
-    int mode;                           // +0x00
-    int m_04[4];
-    int launchSound;                    // +0x14
-    int m_18;
-    float launchMin, launchMax;         // +0x1c, +0x20
-};
-extern PBITableDLL* g_serveDLL;         // 0x0048940c
+extern PBIAnim* g_obstructionAnim;            // 0x0047bb74
+#include "pinball/pbplayer.h"        // PBPlayer, g_curPlayerRec
 struct PBITable { char m_00[0x1c]; PBIVec3 launchDir; };
 extern PBITable* g_table;               // 0x00489408
 extern char g_serveAllowed;             // 0x00472d60
-extern char g_47bb90, g_47bb91, g_47bb94;
-extern char g_47c050;
-extern int g_btnLaunch;                 // 0x0047bba8
-extern char g_48947c, g_48947d;
+extern char g_endOfBall; // 0x0047bb90
+extern char g_paused; // 0x0047bb91
+extern char g_newBall; // 0x0047bb94
+extern char g_forceLaunch; // 0x0047c050
+extern int g_btnPlunger;                 // 0x0047bba8
+extern char g_plungerPulled; // 0x0048947c
+extern char g_plungerAnimDone; // 0x0048947d
 extern int g_serveBlink;                // 0x00489474
 extern int g_serveFrame;                // 0x00489478
 extern int g_serveState;                // 0x00489480
@@ -271,7 +264,7 @@ struct PBMouseBuf {                     // TBBuffer / TBWinBuffer view
 struct PBIPoint { int x, y; };
 extern PBIPoint g_tbMouse;              // 0x0048a9d0 (TBInput::s_mouse)
 extern PBMouseBuf* g_tbMouseWnd;        // 0x0048aa0c
-extern int g_48aa04;
+extern int g_tbMouseRight; // 0x0048aa04
 extern HWND g_descWnd;                  // 0x004894e0
 extern int g_descDuration;              // 0x004894e8
 extern TBItem* g_descItem;              // 0x004894f4

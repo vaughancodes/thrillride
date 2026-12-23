@@ -7,6 +7,12 @@
 #include <stdlib.h>
 #include "pinball/pbsys.h"
 
+#include "pinball/tbbuffer.h"
+#include "pinball/pbmap.h"           // PBMap g_map; pbcore.h: PBBall g_balls, PBFlipper g_flippers, PBTable g_table
+
+extern TBBuffer* g_frontBuf;         // 0x00489424
+extern TBBuffer* g_backBuf;          // 0x00489428
+
 #define PBTIMER_FILE "D:\\PB\\GAME\\Source\\pbtimer.cpp"
 #define MAX_TIMERS 100
 
@@ -19,8 +25,8 @@ struct PBTimer {
     TimerFn0 fn0;      // +0x04  only one of the three is set
     TimerFn1 fn1;      // +0x08
     TimerFn2 fn2;      // +0x0c
-    int arg1;          // +0x10
-    int arg2;          // +0x14
+    int cbArg1;        // +0x10
+    int cbArg2;        // +0x14
 };
 
 static int s_timerSerial[MAX_TIMERS];   // 0x0047b450  1..0x7fff per slot, bumped on each alloc
@@ -99,9 +105,9 @@ void __fastcall PBTimer_Update()
             if (t->fn0)
                 t->fn0();
             else if (t->fn1)
-                t->fn1(t->arg1);
+                t->fn1(t->cbArg1);
             else if (t->fn2)
-                t->fn2(t->arg1, t->arg2);
+                t->fn2(t->cbArg1, t->cbArg2);
             if (t->expire == -1)         // callback may have re-armed or killed it
                 t->expire = 0;
         }
@@ -132,12 +138,12 @@ int __fastcall PBTimer_Set1(TimerFn1 fn, int arg, float secs)
     memset(t, 0, sizeof(PBTimer));
     t->expire = g_curTime - (int)(secs * -1000.0f);
     t->fn1 = fn;
-    t->arg1 = arg;
+    t->cbArg1 = arg;
     return id;
 }
 
 // FUNCTION: PINBALL 0x00428bd0
-int __fastcall PBTimer_Set2(float secs, TimerFn2 fn, int arg1, int arg2)
+int __fastcall PBTimer_Set2(float secs, TimerFn2 fn, int cbArg1, int cbArg2)
 {
     int id;
     PBTimer* t = PBTimer_AllocSlot(&id);
@@ -146,8 +152,8 @@ int __fastcall PBTimer_Set2(float secs, TimerFn2 fn, int arg1, int arg2)
     memset(t, 0, sizeof(PBTimer));
     t->expire = g_curTime - (int)(secs * -1000.0f);
     t->fn2 = fn;
-    t->arg1 = arg1;
-    t->arg2 = arg2;
+    t->cbArg1 = cbArg1;
+    t->cbArg2 = cbArg2;
     return id;
 }
 
@@ -180,7 +186,7 @@ void __fastcall PBTimer_Kill(int id)
 }
 
 int __fastcall PBPlayGame();
-void __fastcall PBTimer_429570();
+void __fastcall PBUpdateMenu();
 
 // Front end: init, CD check, then loop on the main menu until it returns 0 (quit).
 // Main menu results: 2 = preferences (1 from there = advanced prefs), 3 = high scores,
@@ -194,8 +200,8 @@ void __fastcall PBMainLoop()
         PBQuit();
         return;
     }
-    PBTimer_429570();
-    PBInt_4118d0();
+    PBUpdateMenu();
+    IntroAnim1();
     for (;;) {
     top:
         int r = PBIntMain_Run();
@@ -207,39 +213,39 @@ void __fastcall PBMainLoop()
                 PBIntPrefsAdv_Run();
             break;
         case 3:
-            PBInt_40aee0();
-            g_4893f8 = 0;
+            HighScores();
+            g_exitCode = 0;
             continue;
         case 4:
             if (PBIntVault_Run() == -2) {
                 do {
                     PBIntHint_Run("TBL6MAIN");
                 } while (PBIntVault_Run() == -2);
-                g_4893f8 = 0;
+                g_exitCode = 0;
                 continue;
             }
             break;
         default:
             if (PBTableSelected()) {
               do {
-                PBInt_4138d0();
-                int g = PBPlayGame();    // returns the g_4893f8 exit code (PBPause sets most of them)
-                g_47bb91 = false;
-                PBInt_413770();
+                FreeShell();
+                int g = PBPlayGame();    // returns the g_exitCode exit code (PBPause sets most of them)
+                g_paused = false;
+                InitShell();
                 switch (g) {
                 case 3:
-                    g_4893f8 = 0;
+                    g_exitCode = 0;
                 case 5:
                     PBInit_FreeTable();
                     continue;
                 case 7:                  // game ended (menu, Esc or auto-play stopped)
-                    g_4893f8 = 0;
+                    g_exitCode = 0;
                     PBInit_FreeTable();
-                    if (g_47bbc3) {
-                        if (!g_47c052)
-                            PBInt_40aee0();
-                        g_47bbc3 = false;
-                        g_4893f8 = 0;
+                    if (g_newHighScore) {
+                        if (!g_demoMode)
+                            HighScores();
+                        g_newHighScore = false;
+                        g_exitCode = 0;
                         goto top;
                     }
                     break;
@@ -249,20 +255,20 @@ void __fastcall PBMainLoop()
             }
             break;
         }
-        g_4893f8 = 0;
+        g_exitCode = 0;
     }
     PBQuit();
 }
 
-// Deferred redraw request (g_47bb92): repaint and resume the clocks unless still paused.
+// Deferred redraw request (g_needRedraw): repaint and resume the clocks unless still paused.
 // FUNCTION: PINBALL 0x00428df0
 void __fastcall PBCheckPendingRedraw()
 {
-    if (g_47bb92) {
-        g_47bb92 = false;
-        if (!g_47bb91) {
-            PBDraw_416610(-1);
-            PBSupt_42d340(false);
+    if (g_needRedraw) {
+        g_needRedraw = false;
+        if (!g_paused) {
+            PBDraw_Message(-1);
+            PBPauseClocks(false);
         }
     }
 }
@@ -300,35 +306,32 @@ double __fastcall PBGetSeconds()
     return secs;
 }
 
-void __fastcall PBDraw_418db0(PBView* v);       // 0x00418db0
-void __fastcall PBDraw_408f80(PBView* v);       // 0x00408f80
 void __fastcall PBPause(int msgId);             // 0x00429320
-void __fastcall TB_4383c0(int a);               // 0x004383c0
-void __fastcall TB_438730(int a, int b);        // 0x00438730
-void __fastcall PBTimer_4296c0(bool a);         // 0x004296c0
-void __fastcall PBSupt_42d400(int a, int b, int c, int d);   // 0x0042d400
-void __fastcall PBInetScore_42b300(bool a);     // 0x0042b300
-void __fastcall PBFlip_406ff0(unsigned int ticks);   // 0x00406ff0
-void __fastcall PBTimer_429a10();
-void __fastcall PB_415100();
-void __fastcall PB_417790();
-void __fastcall PB_417e90();
-void __fastcall PB_402e40();
-void __fastcall PB_4045f0();
-void __fastcall PBTimer_429520();
-void __fastcall PB_415220();
-void __fastcall PB_4158f0();
-void __fastcall PBInit_426cf0();
-bool __fastcall PB_425a20();
-void __fastcall PBInetScore_42ac90();
-void __fastcall PB_42f4c0(int a);
-void __fastcall PB_415dc0();
-void __fastcall PBInit_427b20();
-void __fastcall PB_402410();
+void __fastcall TBHotspotDispatch(int a);               // 0x004383c0
+void __fastcall TBHotspotRedraw(int a, int b);        // 0x00438730
+void __fastcall PBReadControls(bool a);         // 0x004296c0
+void __fastcall PBCheatKey(int a, int b, int c, int d);   // 0x0042d400
+void __fastcall PBPlunger_Update(bool a);     // 0x0042b300
+void __fastcall PhysicsSteps(unsigned int ticks);   // 0x00406ff0
+void __fastcall PBAutoPlay();
+void __fastcall PlayAmbient();   // 0x00415100
+void __fastcall PBLight_Update();   // 0x00417790
+void __fastcall PBObj_UpdateAnims();   // 0x00417e90
+void __fastcall DrawBalls();   // 0x00402e40
+void __fastcall DrawFlippers();   // 0x004045f0
+void __fastcall PBUpdateCursor();
+void __fastcall PBAnim_UpdateAll();   // 0x00415220
+void __fastcall PBSparkle_UpdateAll();   // 0x004158f0
+void __fastcall PBInit_EndBall();   // 0x00426cf0
+bool __fastcall PBApi_ReloadTable();   // 0x00425a20
+void __fastcall PBNudgeUpdate();   // 0x0042ac90
+void __fastcall PBDraw_Flush();   // 0x00415dc0
+void __fastcall PBInit_UpdateSound();
+void __fastcall RestoreSavedBall();   // 0x00402410
 
-// In-game loop, until a non-zero g_4893f8 (exit code) or WM_QUIT. Game logic runs in whole
-// ticks of g_47b76c ms; PBFlip_406ff0 (physics) gets the elapsed ticks, at most 5 per frame
-// so a long stall doesn't explode the simulation. While paused (g_47bb91) only the screen
+// In-game loop, until a non-zero g_exitCode (exit code) or WM_QUIT. Game logic runs in whole
+// ticks of g_logicDivisor ms; PhysicsSteps (physics) gets the elapsed ticks, at most 5 per frame
+// so a long stall doesn't explode the simulation. While paused (g_paused) only the screen
 // is kept up.
 // FUNCTION: PINBALL 0x00428f00
 int __fastcall PBPlayGame()
@@ -336,67 +339,67 @@ int __fastcall PBPlayGame()
     unsigned int lastTick = 0;
     DWORD start = PBGetTime(0);
     while (TBPumpMessages(0, 1)) {
-        if (!g_47bb91 && !g_47bb92)
+        if (!g_paused && !g_needRedraw)
             g_curTime = PBGetTime(0);    // game clock freezes while paused
-        if (g_47c052 && (g_48aa00 || g_48aa04)) {   // auto-play ("GO" cheat): a flipper key ends it
-            g_47c052 = false;
-            g_47c054 = 0;
-            PBDraw_418db0(g_489428);
-            g_47b120->Fill(0, 0, g_47b120->m_width, g_47b120->m_height);
-            g_489428->SetMode(0);
-            g_489424->SetMode(0);
-            PBDraw_408f80(g_489428);
-            g_4893f8 = 7;
+        if (g_demoMode && (g_tbMouseLeft || g_tbMouseRight)) {   // auto-play ("GO" cheat): a flipper key ends it
+            g_demoMode = false;
+            g_demoTime = 0;
+            TBBuffer::SetCurrent(g_backBuf);
+            g_tbCurBuffer->SetClipRect(0, 0, g_tbCurBuffer->width, g_tbCurBuffer->height);
+            g_backBuf->Clear(0);
+            g_frontBuf->Clear(0);
+            g_backBuf->UpdateAll();
+            g_exitCode = 7;
         }
-        if (g_48aa14 == 0x1b && g_489408)
+        if (g_tbKeyCode == 0x1b && g_table)
             PBPause(0x9cc8);             // Esc = the end-game menu command
-        if (g_4893f8)
-            return g_4893f8;
-        unsigned int tick = (g_curTime - start) / g_47b76c;
+        if (g_exitCode)
+            return g_exitCode;
+        unsigned int tick = (g_curTime - start) / g_logicDivisor;
         unsigned int steps = tick - lastTick;
         if (steps > 5)
             steps = 5;
-        if (tick != lastTick || g_47bb91 || g_47bb92) {
+        if (tick != lastTick || g_paused || g_needRedraw) {
             lastTick = tick;
             TBSoundIdle();
-            TB_4383c0(0);
-            TB_438730(0, 0);
-            if (g_489408) {
-                PBTimer_4296c0(true);
-                PBSupt_42d400(g_48aa24, g_48aa14, 1, 1);
-                if (g_47bb91) {
-                    PBTimer_429520();
-                    PB_415dc0();
-                    PB_4045f0();
+            TBHotspotDispatch(0);
+            TBHotspotRedraw(0, 0);
+            if (g_table) {
+                PBReadControls(true);
+                PBCheatKey(g_tbKeyChar, g_tbKeyCode, 1, 1);
+                if (g_paused) {
+                    PBUpdateCursor();
+                    PBDraw_Flush();
+                    DrawFlippers();
                     start = 0;           // resync the tick count on resume
                     lastTick = 0;
                 } else {
-                    if (g_48940c->OnFrame)
-                        g_48940c->OnFrame();
-                    PBInetScore_42b300(false);
-                    PBFlip_406ff0(steps);
-                    PBTimer_429a10();
-                    PB_415100();
-                    PB_417790();
+                    if (g_tableDLL->Update)
+                        g_tableDLL->Update();
+                    PBPlunger_Update(false);
+                    PhysicsSteps(steps);
+                    PBAutoPlay();
+                    PlayAmbient();
+                    PBLight_Update();
                     PBTimer_Update();
-                    PB_417e90();
-                    PB_402e40();
-                    PB_4045f0();
-                    PBTimer_429520();
-                    PB_415220();
-                    PB_4158f0();
-                    PBInit_426cf0();
-                    if (g_4893f8)
-                        return g_4893f8;
-                    if (!PB_425a20()) {
-                        PBInetScore_42ac90();
-                        PB_42f4c0(g_48974c);
-                        PB_415dc0();
+                    PBObj_UpdateAnims();
+                    DrawBalls();
+                    DrawFlippers();
+                    PBUpdateCursor();
+                    PBAnim_UpdateAll();
+                    PBSparkle_UpdateAll();
+                    PBInit_EndBall();
+                    if (g_exitCode)
+                        return g_exitCode;
+                    if (!PBApi_ReloadTable()) {
+                        PBNudgeUpdate();
+                        g_map->Update();
+                        PBDraw_Flush();
                         g_scoreBoard->Update();
                         g_scoreBoard->Draw();
-                        PBInit_427b20();
+                        PBInit_UpdateSound();
                         PBCheckPendingRedraw();
-                        PB_402410();
+                        RestoreSavedBall();
                     }
                 }
             }
@@ -405,38 +408,38 @@ int __fastcall PBPlayGame()
     return 0;
 }
 
-class PBObj489440 {
+class PBText {
 public:
-    ~PBObj489440();                  // DECOMP: out of line (folds to the empty 0x00402040)
+    ~PBText();                  // DECOMP: out of line (folds to the empty 0x00402040)
 };
-extern PBObj489440* g_489440;
-extern TBReleasable* g_489444;
-extern void* g_489448;
-extern void* g_48a5bc;
-extern void* g_47bb58;
-extern void* g_47b100;
-extern HGDIOBJ g_489b0c;
+extern PBText* g_text;              // 0x00489440
+extern TBReleasable* g_wallpaper;    // 0x00489444
+extern void* g_shellPal;             // 0x00489448
+struct TBColorMapEntry;
+class TBColorMap { public: static TBColorMapEntry* s_map; };   // 0x0048a5bc (toolbox/tbfont.cpp)
+extern void* g_poolBuffer; // 0x0047b100
+extern HGDIOBJ g_tbHPalette;        // 0x00489b0c
 static bool s_quitting;              // 0x0047b5f4
 
-void __fastcall PB_408350();
-void __fastcall PB_441210(int a);
+void __fastcall ShutdownInput();   // 0x00408350
+void __fastcall TBSound_Stop(int id);        // 0x00441210 (-1: all)
 void __fastcall PB_424ef0(int a, int b);
 void __fastcall PB_41be30();
-void __fastcall PBSupt_42ca50(int a, int* b);
-void __fastcall TB_441170();
-void __fastcall TB_4340d0(HWND h);
-void __fastcall PB_412ed0(bool a);
-void __fastcall TB_4373c0(int id);
-void __fastcall PB_415c50();
-void __fastcall PB_404c60();
+void __fastcall SetFadeImage(int a, int* b);
+void __fastcall TBSoundCloseAll();           // 0x00441170
+void __fastcall TBWindowDestroy(HWND wnd);   // 0x004340d0
+void __fastcall SaveSettings(bool a);   // 0x00412ed0
+void __fastcall TBStrings_Remove(int id);    // 0x004373c0 TBStrings::Remove
+void __fastcall PBDraw_Free();   // 0x00415c50
+void __fastcall ShutdownFlippers();   // 0x00404c60
 void __fastcall PB_424ef0b();
-void __fastcall PB_417680();
-void __fastcall PB_4151d0();
-void __fastcall PB_415b80();
-void __fastcall PBInit_426b70();
+void __fastcall PBLight_Init();   // 0x00417680
+void __fastcall PBAnim_Free();   // 0x004151d0
+void __fastcall PBSparkle_Free();   // 0x00415b80
+void __fastcall PBInit_FreeCommon();
 void __fastcall PBGame_FreeBuffers();
-void __fastcall TB_44d060();
-void __fastcall TB_441e20();
+void __fastcall TBAtomFreeAll();             // 0x0044d060
+void __fastcall TBDirty_Reset();             // 0x00441e20 TBDirty::Reset
 
 // Tear everything down in roughly reverse init order, then exit(0). Safe to call twice.
 // FUNCTION: PINBALL 0x00429130
@@ -445,162 +448,162 @@ void __fastcall PBQuit()
     if (s_quitting)
         return;
     s_quitting = true;
-    PB_408350();
-    delete g_489440;
-    g_489440 = 0;
-    PBInt_4138d0();
-    if (g_489444)
-        g_489444->Release();
-    g_489444 = 0;
-    PB_441210(-1);                       // stop all sounds
+    ShutdownInput();
+    delete g_text;
+    g_text = 0;
+    FreeShell();
+    if (g_wallpaper)
+        g_wallpaper->Release();
+    g_wallpaper = 0;
+    TBSound_Stop(-1);                       // stop all sounds
     PB_424ef0(0, 0);
     delete g_scoreBoard;
-    delete g_48942c;
-    g_48942c = 0;
+    delete g_ddBuffer;
+    g_ddBuffer = 0;
     PB_41be30();
-    delete g_489428;
-    delete g_489424;
+    delete g_backBuf;
+    delete g_frontBuf;
     g_scoreBoard = 0;
-    g_489428 = 0;
-    g_489424 = 0;
-    PBSupt_42ca50(1, 0);
-    PBSupt_42ca50(2, 0);
-    if (g_489448)
-        delete g_489448;
-    g_489448 = 0;
-    TB_441170();
-    if (g_hMainWnd) {
-        TB_4340d0(g_hMainWnd);
-        g_hMainWnd = 0;
+    g_backBuf = 0;
+    g_frontBuf = 0;
+    SetFadeImage(1, 0);
+    SetFadeImage(2, 0);
+    if (g_shellPal)
+        delete g_shellPal;
+    g_shellPal = 0;
+    TBSoundCloseAll();
+    if (g_tbHwnd) {
+        TBWindowDestroy(g_tbHwnd);
+        g_tbHwnd = 0;
     }
-    PB_412ed0(true);
-    TB_4373c0(1000);
-    TB_4373c0(2000);
+    SaveSettings(true);
+    TBStrings_Remove(1000);
+    TBStrings_Remove(2000);
     PBInit_FreeTable();
-    PB_415c50();
-    PB_404c60();
+    PBDraw_Free();
+    ShutdownFlippers();
     PBTimer_Shutdown();
     PB_424ef0b();
-    PB_417680();
-    PB_417680();
-    PB_4151d0();
-    PB_415b80();
-    if (g_47bb58)
-        TBFree(g_47bb58);
-    g_47bb58 = 0;
-    PBInit_426b70();
+    PBLight_Init();
+    PBLight_Init();
+    PBAnim_Free();
+    PBSparkle_Free();
+    if (g_balls)
+        TBFree(g_balls);
+    g_balls = 0;
+    PBInit_FreeCommon();
     PBGame_FreeBuffers();
-    TB_44d060();
-    if (g_48a5bc)
-        delete g_48a5bc;
-    g_48a5bc = 0;
-    if (g_47b100)
-        TBFree(g_47b100);
-    g_47b100 = 0;
-    if (g_489b0c)
-        DeleteObject(g_489b0c);
-    g_489b0c = 0;
-    TB_441e20();
+    TBAtomFreeAll();
+    if (TBColorMap::s_map)
+        delete TBColorMap::s_map;
+    TBColorMap::s_map = 0;
+    if (g_poolBuffer)
+        TBFree(g_poolBuffer);
+    g_poolBuffer = 0;
+    if (g_tbHPalette)
+        DeleteObject(g_tbHPalette);
+    g_tbHPalette = 0;
+    TBDirty_Reset();
     exit(0);
 }
 
 // FUNCTION: PINBALL 0x00429300
 void __fastcall PBFatalExit()
 {
-    TB_441170();
+    TBSoundCloseAll();
     MessageBoxA(0, "A fatal internal error has occured.  The program has been terminated.", "Fatal Error:", MB_ICONHAND);
     abort();
 }
 
-extern bool g_47b610;                // ambient sound on
-extern bool g_47b611;                // sound effects on
-extern bool g_47b612;                // music on
-extern bool g_47bb93;
-extern int g_47c058;                 // current ambient sound
-extern int g_489430;
-bool __fastcall PB_413d00();
-bool __fastcall PB_413d30();
-void __fastcall PBInit_427ea0();
-void __fastcall PBInit_427d70();
-void __fastcall PBInit_427d90(bool a);
-void __fastcall PB_425df0();
-bool __fastcall PB_425fc0();
-void __fastcall PB_408d50();
+extern bool g_musicOn; // 0x0047b610 ambient sound on
+extern bool g_soundOn; // 0x0047b611 sound effects on
+extern bool g_voiceOn; // 0x0047b612 music on
+extern bool g_gameOver; // 0x0047bb93
+extern int g_ambientSound; // 0x0047c058 current ambient sound
+extern int g_overlayBuf;             // 0x00489430 (TBBuffer*; only tested here)
+bool __fastcall ConfirmAbortGame();   // 0x00413d00
+bool __fastcall ConfirmExit();   // 0x00413d30
+void __fastcall PBInit_FlushMusic();
+void __fastcall PBInit_ClearQueuedSounds();
+void __fastcall PBInit_DefaultAmbient(bool a);
+void __fastcall PBSaveGame();   // 0x00425df0
+bool __fastcall PBLoadGame();   // 0x00425fc0
+void __fastcall Credits();   // 0x00408d50
 
-// Window menu command (WM_COMMAND ids 0x9cba..0x9cc9); most set g_4893f8 to leave the game
-// loop. PB_413d00/PB_413d30 are the "are you sure" confirm dialogs.
+// Window menu command (WM_COMMAND ids 0x9cba..0x9cc9); most set g_exitCode to leave the game
+// loop. ConfirmAbortGame/ConfirmExit are the "are you sure" confirm dialogs.
 // FUNCTION: PINBALL 0x00429320
 void __fastcall PBPause(int cmd)
 {
     switch (cmd) {
     case 0x9cc5:
-        if (PB_413d00()) {
-            PBInit_427ea0();
-            PBInit_427d70();
-            g_4893f8 = 5;
+        if (ConfirmAbortGame()) {
+            PBInit_FlushMusic();
+            PBInit_ClearQueuedSounds();
+            g_exitCode = 5;
         }
         break;
     case 0x9cc4:
-        if (!g_489408 || g_47bb93 || PB_413d00())
-            g_4893f8 = 3;
+        if (!g_table || g_gameOver || ConfirmAbortGame())
+            g_exitCode = 3;
         break;
     case 0x9cc7:
-        PBInit_427ea0();
-        PBInit_427d70();
-        PB_425df0();
+        PBInit_FlushMusic();
+        PBInit_ClearQueuedSounds();
+        PBSaveGame();
         break;
     case 0x9cc6:
-        PBInit_427ea0();
-        PBInit_427d70();
-        if (!g_489408) {
-            g_4893f8 = 6;
+        PBInit_FlushMusic();
+        PBInit_ClearQueuedSounds();
+        if (!g_table) {
+            g_exitCode = 6;
             break;
         }
-        if (PB_413d00() && PB_425fc0())
-            g_4893f8 = 0;
+        if (ConfirmAbortGame() && PBLoadGame())
+            g_exitCode = 0;
         break;
     case 0x9cc8:                         // end the current game
-        if (PB_413d00()) {
-            PBDraw_418db0(g_489428);
-            g_47b120->Fill(0, 0, g_47b120->m_width, g_47b120->m_height);
-            g_489428->SetMode(0);
-            g_489424->SetMode(0);
-            PBDraw_408f80(g_489428);
-            g_4893f8 = 7;
+        if (ConfirmAbortGame()) {
+            TBBuffer::SetCurrent(g_backBuf);
+            g_tbCurBuffer->SetClipRect(0, 0, g_tbCurBuffer->width, g_tbCurBuffer->height);
+            g_backBuf->Clear(0);
+            g_frontBuf->Clear(0);
+            g_backBuf->UpdateAll();
+            g_exitCode = 7;
             PBInit_FreeTable();
         }
         break;
     case 0x9cc9:                         // exit
-        if (PB_413d30()) {
-            if (g_489430)
-                g_4893f8 = 1;
+        if (ConfirmExit()) {
+            if (g_overlayBuf)
+                g_exitCode = 1;
             else
                 PBQuit();
         }
         break;
     case 0x9cba:                         // toggle ambient sound
-        if (g_47b610) {
-            g_47b610 = false;
-            PB_441210(g_47c058);
+        if (g_musicOn) {
+            g_musicOn = false;
+            TBSound_Stop(g_ambientSound);
         } else {
-            g_47b610 = true;
-            if (!g_489408)
-                PBInit_427d90(false);
+            g_musicOn = true;
+            if (!g_table)
+                PBInit_DefaultAmbient(false);
         }
         break;
     case 0x9cbc:                         // toggle music
-        if (g_47b612) {
-            g_47b612 = false;
-            PBInit_427ea0();
+        if (g_voiceOn) {
+            g_voiceOn = false;
+            PBInit_FlushMusic();
         } else {
-            g_47b612 = true;
+            g_voiceOn = true;
         }
         break;
     case 0x9cbb:                         // toggle sound effects
-        g_47b611 = !g_47b611;
+        g_soundOn = !g_soundOn;
         break;
     case 0x9cbe:
-        PB_408d50();
+        Credits();
         break;
     case 0x9cc1:
         PBShellOpen("ReadMe.txt", true, false, true);
@@ -615,81 +618,81 @@ void __fastcall PBPause(int cmd)
 }
 
 int s_cursorIdle;                    // 0x0047b5e8
-extern bool g_47b741;
-extern int g_489434;
-extern bool g_47c051;
-extern bool g_47bb90;
-extern bool g_477fd0;
-extern bool g_477ff4;
-void __fastcall TB_437980(int a, int b);
-void __fastcall PB_414fe0();
-int __fastcall PB_402820();
+extern bool g_fullScreen; // 0x0047b741
+#include "pinball/pbplayer.h"        // PBPlayer, g_curPlayerRec
+extern bool g_restoredGame; // 0x0047c051
+extern bool g_endOfBall; // 0x0047bb90
+extern bool g_inMainMenu;            // 0x00477fd0
+extern bool g_ngActive;              // 0x00477ff4
+void __fastcall TBInput_SetCursor(int id, int prio); // 0x00437980 TBInput::SetCursor
+void __fastcall UpdateMenuBar();   // 0x00414fe0
+int __fastcall CountBalls();   // 0x00402820
 void __fastcall PBStub_424ef0(int a);
 
 // Per-frame cursor upkeep: the mouse cursor is hidden after 40 idle frames while playing.
 // FUNCTION: PINBALL 0x00429520
-void __fastcall PBTimer_429520()
+void __fastcall PBUpdateCursor()
 {
-    TB_437980(-1, -1);
-    TB_437980(0, 0);
-    if (!g_47bb91) {
+    TBInput_SetCursor(-1, -1);
+    TBInput_SetCursor(0, 0);
+    if (!g_paused) {
         if (s_cursorIdle < 40)
             s_cursorIdle++;
         else
             SetCursor(0);
     }
-    if (g_47b741)
-        PB_414fe0();
+    if (g_fullScreen)
+        UpdateMenuBar();
 }
 
 // Sync the window menu's check marks and enabled items with the current state.
 // FUNCTION: PINBALL 0x00429570
-void __fastcall PBTimer_429570()
+void __fastcall PBUpdateMenu()
 {
-    HMENU menu = GetMenu(g_hMainWnd);
+    HMENU menu = GetMenu(g_tbHwnd);
     if (!menu)
         return;
-    CheckMenuItem(menu, 0x9cba, g_47b610 ? MF_CHECKED : MF_UNCHECKED);
-    CheckMenuItem(menu, 0x9cbb, g_47b611 ? MF_CHECKED : MF_UNCHECKED);
-    CheckMenuItem(menu, 0x9cbc, g_47b612 ? MF_CHECKED : MF_UNCHECKED);
+    CheckMenuItem(menu, 0x9cba, g_musicOn ? MF_CHECKED : MF_UNCHECKED);
+    CheckMenuItem(menu, 0x9cbb, g_soundOn ? MF_CHECKED : MF_UNCHECKED);
+    CheckMenuItem(menu, 0x9cbc, g_voiceOn ? MF_CHECKED : MF_UNCHECKED);
     bool disable = false;
-    if (!g_489408 || !g_489434 || PB_402820() || g_47bb93 || g_47c051 || g_47bb90)
+    if (!g_table || !g_curPlayerRec || CountBalls() || g_gameOver || g_restoredGame || g_endOfBall)
         disable = true;
-    EnableMenuItem(menu, 0x9cc8, !g_489408);
-    BOOL en = g_489408 || g_477fd0 || g_477ff4;
+    EnableMenuItem(menu, 0x9cc8, !g_table);
+    BOOL en = g_table || g_inMainMenu || g_ngActive;
     EnableMenuItem(menu, 0x9cc6, !en);
-    en = g_489408 || g_477fd0;
+    en = g_table || g_inMainMenu;
     EnableMenuItem(menu, 0x9cc4, !en);
-    EnableMenuItem(menu, 0x9cc5, !g_489408);
+    EnableMenuItem(menu, 0x9cc5, !g_table);
     EnableMenuItem(menu, 0x9cc7, disable ? MF_GRAYED : MF_ENABLED);
     PBStub_424ef0(-1);
 }
 
 // Key / joystick configuration (0x0047b6c4..)
-extern int g_keyLaunch;              // 0x0047b6c4
-extern int g_keyTilt;                // 0x0047b6c8
-extern int g_keyNudge;               // 0x0047b6cc
+extern int g_keyCenterNudge;              // 0x0047b6c4
+extern int g_keyLeftNudge;                // 0x0047b6c8
+extern int g_keyRightNudge;               // 0x0047b6cc
 extern int g_keyLeft;                // 0x0047b6d0
 extern int g_keyRight;               // 0x0047b6d4
-extern int g_keyBoth;                // 0x0047b6d8
+extern int g_keyPlunger;                // 0x0047b6d8
 extern int g_useJoystick;            // 0x0047b6dc
 extern int g_joyButtons[2][6];       // 0x0047b6e0
-extern bool g_useMouse;              // 0x0047b740
+extern bool g_useShiftKeys;              // 0x0047b740
 extern int g_joyCount;               // 0x00476c1c
 
-extern int g_47bdc8;                 // current player index
-extern int g_btnBoth;                // 0x0047bba8
+extern int g_curPlayer; // 0x0047bdc8 current player index
+extern int g_btnPlunger;                // 0x0047bba8
 extern int g_btnLeft;                // 0x0047bbac
 extern int g_btnRight;               // 0x0047bbb0
-extern int g_btnTilt;                // 0x0047bbb4
-extern int g_btnNudge;               // 0x0047bbb8
-extern int g_btnLaunch;              // 0x0047bbbc
-extern int g_48aa08;
-extern char g_46f6a2[];
-void __fastcall PB_408480();
-void __fastcall PB_4083c0();
-bool __fastcall PB_408440();
-bool __fastcall PB_408450();
+extern int g_btnLeftNudge;                // 0x0047bbb4
+extern int g_btnRightNudge;               // 0x0047bbb8
+extern int g_btnCenterNudge;              // 0x0047bbbc
+extern int g_tbMouseMiddle;          // 0x0048aa08 (third of the Toolbox mouse-button states)
+extern char g_cheatBuf[];            // 0x0046f6a2 cheat code being typed (pbsupt.cpp s_cheatBuf)
+void __fastcall PollJoysticks();   // 0x00408480
+void __fastcall PollKeyboard();   // 0x004083c0
+bool __fastcall LeftShiftDown();   // 0x00408440
+bool __fastcall RightShiftDown();   // 0x00408450
 bool __fastcall PBJoyButton(int joy, int button);   // 0x004085c0
 
 static inline bool IsKeyDown(int vk)
@@ -700,36 +703,36 @@ static inline bool IsKeyDown(int vk)
 // Read the player's controls into the g_btn* states: keyboard (or mouse buttons for the
 // flippers), then the joystick buttons as a fallback. With two joysticks each player uses
 // their own (alternating if the player count differs). demo = also accept the window-message
-// flipper flags (g_48aa00/04). Nothing is read in auto-play; launch/tilt/nudge are blocked
+// flipper flags (g_tbMouseLeft/04). Nothing is read in auto-play; launch/tilt/nudge are blocked
 // while a cheat code is being typed.
 // FUNCTION: PINBALL 0x004296c0
-void __fastcall PBTimer_4296c0(bool demo)
+void __fastcall PBReadControls(bool demo)
 {
-    if (g_47c052)
+    if (g_demoMode)
         return;
     int joy = 0;
     bool haveJoy = false;
     if (g_useJoystick) {
-        PB_408480();
+        PollJoysticks();
         if (g_joyCount > 0) {
             haveJoy = true;
             if (g_joyCount > 1) {
-                joy = g_47bdc8;
-                if (g_joyCount != g_47bdc4)
+                joy = g_curPlayer;
+                if (g_joyCount != g_numPlayers)
                     joy %= 2;
             }
         }
     }
-    if (g_useMouse) {
-        PB_4083c0();
-        g_btnLeft = PB_408440();
-        g_btnRight = PB_408450();
+    if (g_useShiftKeys) {
+        PollKeyboard();
+        g_btnLeft = LeftShiftDown();
+        g_btnRight = RightShiftDown();
     } else {
         g_btnLeft = IsKeyDown(g_keyLeft);
         g_btnRight = IsKeyDown(g_keyRight);
     }
     if (!g_btnLeft) {
-        if (demo && g_48aa00) {
+        if (demo && g_tbMouseLeft) {
             g_btnLeft = 1;
         } else {
             g_btnLeft = 0;
@@ -738,7 +741,7 @@ void __fastcall PBTimer_4296c0(bool demo)
         }
     }
     if (!g_btnRight) {
-        if (demo && g_48aa04) {
+        if (demo && g_tbMouseRight) {
             g_btnRight = 1;
         } else {
             g_btnRight = 0;
@@ -746,98 +749,80 @@ void __fastcall PBTimer_4296c0(bool demo)
                 g_btnRight = PBJoyButton(joy, g_joyButtons[joy][1]);
         }
     }
-    g_btnBoth = IsKeyDown(g_keyBoth);
-    if (!g_btnBoth) {
-        if (demo && g_48aa00 && g_48aa04 && !PB_402820()) {
-            g_btnBoth = 1;
+    g_btnPlunger = IsKeyDown(g_keyPlunger);
+    if (!g_btnPlunger) {
+        if (demo && g_tbMouseLeft && g_tbMouseRight && !CountBalls()) {
+            g_btnPlunger = 1;
         } else {
-            g_btnBoth = 0;
-            if (demo && g_48aa08 && !PB_402820()) {
-                g_btnBoth = 1;
+            g_btnPlunger = 0;
+            if (demo && g_tbMouseMiddle && !CountBalls()) {
+                g_btnPlunger = 1;
             } else {
-                g_btnBoth = 0;
+                g_btnPlunger = 0;
                 if (haveJoy)
-                    g_btnBoth = PBJoyButton(joy, g_joyButtons[joy][2]);
+                    g_btnPlunger = PBJoyButton(joy, g_joyButtons[joy][2]);
             }
         }
     }
-    g_btnTilt = IsKeyDown(g_keyTilt);
-    if (!g_btnTilt && haveJoy)
-        g_btnTilt = PBJoyButton(joy, g_joyButtons[joy][3]);
-    g_btnLaunch = IsKeyDown(g_keyLaunch);
-    if (!g_btnLaunch && haveJoy)
-        g_btnLaunch = PBJoyButton(joy, g_joyButtons[joy][4]);
-    g_btnNudge = IsKeyDown(g_keyNudge);
-    if (!g_btnNudge && haveJoy)
-        g_btnNudge = PBJoyButton(joy, g_joyButtons[joy][5]);
-    if (strlen(g_46f6a2)) {
-        g_btnNudge = 0;
-        g_btnLaunch = 0;
-        g_btnTilt = 0;
+    g_btnLeftNudge = IsKeyDown(g_keyLeftNudge);
+    if (!g_btnLeftNudge && haveJoy)
+        g_btnLeftNudge = PBJoyButton(joy, g_joyButtons[joy][3]);
+    g_btnCenterNudge = IsKeyDown(g_keyCenterNudge);
+    if (!g_btnCenterNudge && haveJoy)
+        g_btnCenterNudge = PBJoyButton(joy, g_joyButtons[joy][4]);
+    g_btnRightNudge = IsKeyDown(g_keyRightNudge);
+    if (!g_btnRightNudge && haveJoy)
+        g_btnRightNudge = PBJoyButton(joy, g_joyButtons[joy][5]);
+    if (strlen(g_cheatBuf)) {
+        g_btnRightNudge = 0;
+        g_btnCenterNudge = 0;
+        g_btnLeftNudge = 0;
     }
 }
 
-struct PBBallObj {                   // 0xf0 bytes, 16 of them at g_balls
-    char pad00[0x78];
-    int active;                      // +0x78
-    char pad7c[0xac - 0x7c];
-    int x;                           // +0xac
-    int y;                           // +0xb0
-    int w;                           // +0xb4
-    int h;                           // +0xb8
-    char padbc[0xf0 - 0xbc];
-};
-struct PBFlipZone {                  // the flipper (g_flippers); screen bounding rect at +0
-    int x, y, w, h;
-    char pad10[0x115 - 0x10];
-    bool right;                      // +0x115
-};
-extern PBBallObj* g_balls;           // 0x0047bb58
-extern int g_numZones;               // 0x0047bb68
-extern PBFlipZone** g_zones;         // 0x004769f8
-extern bool g_47bb95;
+extern bool g_tilted; // 0x0047bb95
 static int s_rightFlipTime;          // 0x0047b5f8
 static int s_leftFlipTime;           // 0x0047b5fc
 static int s_launchTime;             // 0x0047b600
 
 // Auto-play ("GO" cheat): fake the inputs. Flip a flipper when a ball's screen rect
 // overlaps its zone (50% chance per frame), release after 200 ms; rare random
-// launch/tilt/nudge; while PB_402820() is below the table DLL's +0x58 limit, pulse the
+// launch/tilt/nudge; while CountBalls() is below the table DLL's +0x58 limit, pulse the
 // both-flippers button every 500 ms.
 // FUNCTION: PINBALL 0x00429a10
-void __fastcall PBTimer_429a10()
+void __fastcall PBAutoPlay()
 {
-    if (!g_47c052)
+    if (!g_demoMode)
         return;
-    if (PB_402820() < g_48940c->m_58) {
+    if (CountBalls() < g_tableDLL->maxSavedBalls) {
         if (g_curTime > s_launchTime) {
             s_launchTime = g_curTime + 500;
-            g_btnBoth = 0;
+            g_btnPlunger = 0;
         } else {
-            g_btnBoth = 1;
+            g_btnPlunger = 1;
         }
     }
-    g_btnLaunch = 0;
-    g_btnTilt = 0;
-    g_btnNudge = 0;
-    if (g_random.Next(2000) == 0)
-        g_btnLaunch = 1;
-    else if (g_random.Next(2000) == 0)
-        g_btnTilt = 1;
-    else if (g_random.Next(2000) == 0)
-        g_btnNudge = 1;
+    g_btnCenterNudge = 0;
+    g_btnLeftNudge = 0;
+    g_btnRightNudge = 0;
+    if (g_random.Rand(2000) == 0)
+        g_btnCenterNudge = 1;
+    else if (g_random.Rand(2000) == 0)
+        g_btnLeftNudge = 1;
+    else if (g_random.Rand(2000) == 0)
+        g_btnRightNudge = 1;
     if (g_btnLeft && (unsigned)g_curTime > (unsigned)(s_leftFlipTime + 200))
         g_btnLeft = 0;
     if (g_btnRight && (unsigned)g_curTime > (unsigned)(s_rightFlipTime + 200))
         g_btnRight = 0;
-    for (int i = 0; i < g_numZones; i++) {
-        PBFlipZone* z = g_zones[i];
+    for (int i = 0; i < g_numFlippers; i++) {
+        PBFlipper* z = g_flippers[i];
         for (int j = 0; j < 16; j++) {
-            PBBallObj* b = &g_balls[j];
-            if (b->active && b->x + b->w >= z->x && b->x <= z->x + z->w
-                && b->y + b->h >= z->y && b->y <= z->y + z->h
-                && g_random.Next(2) == 0 && !g_47bb95) {
-                if (z->right) {
+            PBBall* b = &g_balls[j];
+            if (b->m_active && b->m_rectX + b->m_rectW >= z->m_x && b->m_rectX <= z->m_x + z->m_w
+                && b->m_rectY + b->m_rectH >= z->m_y && b->m_rectY <= z->m_y + z->m_h
+                && g_random.Rand(2) == 0 && !g_tilted) {
+                if (z->m_left) {             // +0x115 set: press the RIGHT button (pbcore.h: left/right may be swapped)
                     if (!g_btnRight) {
                         g_btnRight = 1;
                         s_rightFlipTime = g_curTime;

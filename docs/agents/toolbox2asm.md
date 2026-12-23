@@ -86,7 +86,7 @@ those stay in toolbox2's files, untouched.)
 - asm_blend8.cpp is misnamed: it holds the 555-screen blenders.
 - 0x474c98 / 0x474420 hold int 58982 (0.9 in 16.16), used by the additive blenders; asm_blend16b.cpp
   declares D_00474c98 as float (misleading, harmless). Tint colour 0x474428..30 = 255,255,255.
-- TBBlendAlpha888To565 (0x457330) and the other 3-byte copy blenders read 555 + alpha byte, not 888.
+- TBBlend555ATo565 (0x457330) and the other 3-byte copy blenders read 555 + alpha byte, not 888.
 - Original bug: 8-bit span fill 0x449e70 masks ecx with ~3 after the byte loop zeroed it, so the dword
   loop never runs; each span draws only length&3 pixels.
 - Mirrored 8->16 scalers use ebx = remap>>1, bl = index, [ebx*2]: remap table must be 512-byte aligned.

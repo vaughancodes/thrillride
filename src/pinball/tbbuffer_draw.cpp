@@ -14,11 +14,11 @@
 
 // ---- helpers / external declarations used only by the drawing methods (merge: keep) ----
 
-// Font (Toolbox 0x436xxx); TBBuffer::f5c holds the current font.
+// Font (Toolbox 0x436xxx); TBBuffer::font holds the current font.
 class TBFont
 {
 public:
-    void Draw(TBBuffer* buf, const char* text, int x, int y, int n);   // 0x00436200
+    void Draw(TBBuffer* buf, const char* text, int x, int y, int n);
 };
 
 // Toolbox text controls (base ctor 0x0043e620; GDI text control vtable 0x00466ab4).
@@ -29,7 +29,7 @@ public:
     virtual ~TBTextControl() {}
     virtual int GetTextWidth(const char* s, unsigned int len, int unused);
     virtual int GetTextHeight(const char* s, unsigned int len);
-    virtual void v3();
+    virtual void Draw();
     virtual void DrawString(const char* s, int x, int y, unsigned int len);
     char pad04[0x14];
     unsigned int m_flags;   // +0x18
@@ -42,7 +42,7 @@ public:
     TBWinTextControl() : TBTextControl(0, 7) { m_hFont = 0; }
     virtual int GetTextWidth(const char* s, unsigned int len, int unused);
     virtual int GetTextHeight(const char* s, unsigned int len);
-    virtual void DrawString(const char* s, int x, int y, unsigned int len);   // 0x0044a950
+    virtual void DrawString(const char* s, int x, int y, unsigned int len);
     void* m_hFont;  // +0x20
 };
 
@@ -53,9 +53,9 @@ struct TBEdges { int left, top, right, bottom; };
 // Span pool (pbpool.cpp, 0x0047b0e8): the polygon/line rasterizers write span lists here.
 struct PBPool
 {
-    int f00, f04;               // 0x47b0e8 first row, 0x47b0ec row count
-    int f08, f0c;               // 0x47b0f0 capacity (0x800), 0x47b0f4 remaining
-    int f10;
+    int firstRow, rowCount;     // 0x47b0e8, 0x47b0ec
+    int capacity, remaining;    // 0x47b0f0 (0x800), 0x47b0f4
+    int unused;                 // 0x47b0f8 zeroed by the ctor, never read
     char* cur;                  // 0x47b0fc
     char* base;                 // 0x47b100
 };
@@ -67,11 +67,11 @@ int __fastcall TBClipLine(TBPt* a, TBPt* b, TBEdges* e);
 int __fastcall TBClipT(int p, int q, int* tE, int* tL);
 
 // Toolbox asm rasterizers (src/toolbox2/asm_blit2.cpp), cdecl.
-extern "C" void __cdecl TBBlit_449e70(char* pixels, int pitch, char* spans, int y, unsigned int color);
-extern "C" void __cdecl TBBlit_449ed7(char* pixels, int pitch, char* spans, int y, unsigned int color);
-extern "C" void __cdecl TBBlit_449f34(char* spans, TBPt* a, TBPt* b);
-extern "C" void __cdecl TBBlit_44a0e0(char* spans, TBEdges* e);     // filled ellipse spans
-extern "C" void __cdecl TBBlit_44a2b4(char* spans, TBEdges* e);     // ellipse outline spans
+extern "C" void __cdecl TBFillSpans8(char* pixels, int pitch, char* spans, int y, unsigned int color);
+extern "C" void __cdecl TBFillSpans16(char* pixels, int pitch, char* spans, int y, unsigned int color);
+extern "C" void __cdecl TBLineSpans(char* spans, TBPt* a, TBPt* b);
+extern "C" void __cdecl TBFilledEllipseSpans(char* spans, TBEdges* e);     // filled ellipse spans
+extern "C" void __cdecl TBEllipseSpans(char* spans, TBEdges* e);     // ellipse outline spans
 
 // Span list entry in the pool (0x40 bytes); flags 0x20 = last span of a row.
 struct TBSpan
@@ -110,7 +110,7 @@ struct TBImageX
 
 // Pinball hook in front of every bitmap draw (0x004181e0, other TU): true = handled.
 // It is PBArle_Draw (pbarle.cpp), which accepts only RLE images (type 1..5, 0x1234 magic).
-bool __fastcall PBDraw_4181e0(TBBuffer* buf, void* img, int x, int y, int a, int b);
+bool __fastcall PBArle_Draw(TBBuffer* buf, void* img, int x, int y, int a, int b);   // 0x004181e0
 void __cdecl TBError(const char* fmt, ...);   // 0x00402040 (compiled out)
 
 extern short* g_tbZPtr;         // 0x0047b124 z-buffer pointer for the z-tested blitters
@@ -146,7 +146,7 @@ void TBBuffer::DrawBitmap(void* bmp, int x, int y, int fl)
     TBImageX* img = (TBImageX*)bmp;
     if (!img || this == g_tbNullBuffer)
         return;
-    if (PBDraw_4181e0(this, img, x, y, 0, 0))
+    if (PBArle_Draw(this, img, x, y, 0, 0))
         return;
     if (fl & 8)
         fl ^= 0xb;
@@ -504,17 +504,17 @@ void TBBuffer::SetPalette(int a)
 }
 
 // FUNCTION: PINBALL 0x00419e10
-// SYMBOL: ?v20@TBBuffer@@UAEHXZ
-int TBBuffer::v20()
+// SYMBOL: ?GetDC@TBBuffer@@UAEHXZ
+int TBBuffer::GetDC()
 {
     return 0;
 }
 
 // FUNCTION: PINBALL 0x00419e20
-// SYMBOL: ?GetF58@TBBuffer@@UAEHXZ
-int TBBuffer::GetF58()
+// SYMBOL: ?GetPixelFormat@TBBuffer@@UAEHXZ
+int TBBuffer::GetPixelFormat()
 {
-    return f58;
+    return pixelFormat;
 }
 
 extern TBScaleFn g_tbScaleRot8[];   // 0x004744e0 8 -> 8, rotated
@@ -629,7 +629,7 @@ void TBBuffer::DrawScaledRotated(TBImage* bmp, int x, int y, int w, int h, unsig
 
 // Throw away the dirty rects without presenting them.
 // FUNCTION: PINBALL 0x0041a230
-void TBBuffer::v4c()
+void TBBuffer::ClearDirty()
 {
     if (surface)
         surface->Clear();
@@ -726,18 +726,18 @@ void TBBuffer::DrawLine(TBRect* r)
     p[1].y = r->h;
     if (!TBClipLine(&p[0], &p[1], &e))
         return;
-    TBBlit_449f34(g_pool.base, &p[0], &p[1]);
-    g_pool.f00 = p[0].y;
+    TBLineSpans(g_pool.base, &p[0], &p[1]);
+    g_pool.firstRow = p[0].y;
     if (p[0].y >= p[1].y)
-        g_pool.f00 = p[1].y;
-    g_pool.f04 = (p[0].y - p[1].y < 0 ? p[1].y - p[0].y : p[0].y - p[1].y) + 1;
+        g_pool.firstRow = p[1].y;
+    g_pool.rowCount = (p[0].y - p[1].y < 0 ? p[1].y - p[0].y : p[0].y - p[1].y) + 1;
     g_pool.cur = g_pool.base;
-    g_pool.f0c = g_pool.f08 - g_pool.f04 - 1;
+    g_pool.remaining = g_pool.capacity - g_pool.rowCount - 1;
     Lock(0);
     if (bpp == 1)
-        TBBlit_449e70(pixels, pitch, g_pool.cur, g_pool.f00, color);
+        TBFillSpans8(pixels, pitch, g_pool.cur, g_pool.firstRow, color);
     else if (bpp == 2)
-        TBBlit_449ed7(pixels, pitch, g_pool.cur, g_pool.f00, color);
+        TBFillSpans16(pixels, pitch, g_pool.cur, g_pool.firstRow, color);
     Unlock(0);
     if (surface && (flags & 0x10))
         surface->Remove(r, &clip);
@@ -759,20 +759,20 @@ void TBBuffer::DrawEllipse(TBRect* r)
     e.right = w + x - 1;
     e.bottom = h + y - 1;
     if (flags & 8)
-        TBBlit_44a0e0(g_pool.base, &e);
+        TBFilledEllipseSpans(g_pool.base, &e);
     else
-        TBBlit_44a2b4(g_pool.base, &e);
-    g_pool.f00 = e.top;
-    g_pool.f04 = e.bottom - e.top + 1;
+        TBEllipseSpans(g_pool.base, &e);
+    g_pool.firstRow = e.top;
+    g_pool.rowCount = e.bottom - e.top + 1;
     g_pool.cur = g_pool.base;
-    g_pool.f0c = g_pool.f08 - 1 - g_pool.f04;
+    g_pool.remaining = g_pool.capacity - 1 - g_pool.rowCount;
     if (TBClipSpans(&g_pool, &clip))
         return;
     Lock(0);
     if (bpp == 1)
-        TBBlit_449e70(pixels, pitch, g_pool.cur, g_pool.f00, color);
+        TBFillSpans8(pixels, pitch, g_pool.cur, g_pool.firstRow, color);
     else if (bpp == 2)
-        TBBlit_449ed7(pixels, pitch, g_pool.cur, g_pool.f00, color);
+        TBFillSpans16(pixels, pitch, g_pool.cur, g_pool.firstRow, color);
     Unlock(0);
     if (surface && (flags & 0x10)) {
         int left = e.left, top = e.top, right = e.right, bottom = e.bottom;
@@ -804,8 +804,8 @@ void TBBuffer::Plot(const TBPoint& p)
 // FUNCTION: PINBALL 0x0041a870
 void TBBuffer::DrawText(const char* s, int x, int y)
 {
-    if (f5c) {
-        ((TBFont*)f5c)->Draw(this, s, x, y, -1);
+    if (font) {
+        ((TBFont*)font)->Draw(this, s, x, y, -1);
         return;
     }
     TBBuffer* old = SetCurrent(this);
@@ -911,11 +911,11 @@ bool __fastcall TBClipSpans(PBPool* pool, TBRect* clip)
     int right = clip->w + left - 1;
     int top = clip->y;
     int h = clip->h;
-    int first = pool->f00;
+    int first = pool->firstRow;
     int bottom = h + top - 1;
     if (first > bottom)
         return true;
-    if (pool->f04 + first < top)
+    if (pool->rowCount + first < top)
         return true;
     // The skip is not kept in a temp: a `d` local for it moves top/first to swapped registers.
     if (top - first > 0)
@@ -958,9 +958,9 @@ bool __fastcall TBClipSpans(PBPool* pool, TBRect* clip)
     }
     if (vis) {
         pool->cur = (char*)((TBSpan*)pool->cur + skip);
-        skip += pool->f00;
-        pool->f04 = row - skip;
-        pool->f00 = skip;
+        skip += pool->firstRow;
+        pool->rowCount = row - skip;
+        pool->firstRow = skip;
         ((TBSpan*)pool->cur)->flags = 0;
     }
     return !vis;

@@ -1,5 +1,5 @@
 // TBIPushButton (0x440620-0x441130): push / check / radio buttons of a TBInterface, plus the
-// id-based helpers the game calls to set a button's state. The button's on/off state is m_70.
+// id-based helpers the game calls to set a button's state. The button's on/off state is m_state.
 #include <windows.h>
 #include "toolbox/tbbutton.h"
 #include "toolbox/tbfile.h"
@@ -7,7 +7,7 @@
 
 extern int g_tbBitmapError;   // 0x48da98
 extern int g_tbMouseFake;          // 0x48a9fc click injected by TBButtonMoveMouse
-extern unsigned int g_tbMouseButtons; // 0x48aa00 left button: 1 down, 2 pressed, 4 double, 8 held
+extern unsigned int g_tbMouseLeft; // 0x48aa00 left button: 1 down, 2 pressed, 4 double, 8 held
 extern TBBuffer* g_tbClickBuffer;  // 0x48aa28
 extern int g_tbClickX;             // 0x48aa38
 extern int g_tbClickY;             // 0x48aa3c
@@ -15,7 +15,7 @@ extern int g_tbRepeatDelay;        // 0x473c3c auto-repeat first delay (ms)
 extern int g_tbRepeatRate;         // 0x473c40 auto-repeat rate (per second)
 extern int g_tbPushPressed;        // 0x48b444 press state of the captured button (>0 in, -1 push held)
 extern int g_tbPushRepeat;         // 0x48b448 auto-repeat tick of the last event (1 tick, |2 rate set)
-void __fastcall TBSound_Play(int id, int a, int b, int c, int vol, int d);  // 0x004411d0
+void __fastcall TBSound_Play(int id, int prio, int flags, int pan, int vol, int freq);  // 0x004411d0
 
 static inline unsigned int TimerGet(TBTimer* t, int reset) { return t->Get(reset); }
 
@@ -31,7 +31,7 @@ bool TBIPushButton::Save(TBFile* file)
 }
 
 // Mouse handling for push (style & 7 == 0), check (1) and radio (2) buttons. flags: 1 mouse over,
-// 2 leave/release, 4 ignore. Captures the mouse on a press, toggles/steps the state (check: m_70
+// 2 leave/release, 4 ignore. Captures the mouse on a press, toggles/steps the state (check: m_state
 // cycles 0..1, or 0..2 with style 4), auto-repeats with style 0x20 (first after g_tbRepeatDelay
 // ms, then 1000 / g_tbRepeatRate ms), animates through UpdateFrame, plays the GetColor sounds and
 // returns flags | 0x100 while captured, | 0x200 when the button fires.
@@ -53,11 +53,11 @@ unsigned int TBIPushButton::OnEvent(unsigned int flags)
     bool over = flags & 1;
     bool redraw = m_push.mode == 0x10;
     unsigned int oldFrame = m_frame;
-    int oldOn = m_70;
+    int oldOn = m_state;
     char hadForce = (char)(m_flags >> 31) & 1;
 
     if (m_push.style & 0x20) {
-        if (!g_tbHotspotCapture && (!over || !g_tbRepeatRate || !(g_tbMouseButtons & 8))) {
+        if (!g_tbHotspotCapture && (!over || !g_tbRepeatRate || !(g_tbMouseLeft & 8))) {
             s_repeat.m_max = g_tbRepeatDelay;
             TimerGet(&s_repeat, 1);
             g_tbPushRepeat = 0;
@@ -73,7 +73,7 @@ unsigned int TBIPushButton::OnEvent(unsigned int flags)
         }
     }
 
-    if (!g_tbHotspotCapture && over && ((g_tbPushRepeat | g_tbMouseButtons) & 6))
+    if (!g_tbHotspotCapture && over && ((g_tbPushRepeat | g_tbMouseLeft) & 6))
         g_tbHotspotCapture = this;
 
     if (flags & 2) {
@@ -86,26 +86,26 @@ unsigned int TBIPushButton::OnEvent(unsigned int flags)
     }
     if (this == g_tbHotspotCapture) {
         // captured: pressed, held, or released over/away from the button
-        if ((g_tbPushRepeat | g_tbMouseButtons) & 6) {
+        if ((g_tbPushRepeat | g_tbMouseLeft) & 6) {
             if (g_tbPushRepeat || !g_tbPushPressed || (m_push.style & 0x40)) {
                 if (isPush && over && (g_tbPushRepeat || g_tbPushPressed > 0)) {
                     flags |= 0x200;
                     int snd = GetColor(2);
                     TBSound_Play(snd, 0, 0, 0, -1, 0);
-                } else if (!(m_push.style & 2) || !m_70) {
-                    SetState((m_70 + 1) % (int)(((m_push.style & 4) | 8) >> 2));
+                } else if (!(m_push.style & 2) || !m_state) {
+                    SetState((m_state + 1) % (int)(((m_push.style & 4) | 8) >> 2));
                 }
             }
             redraw = !((m_push.style >> 2) & 1);
             g_tbPushPressed = isPush ? -1 : 1;
         }
-        if (isPush && g_tbMouseButtons) {
-            if ((int)over != (m_70 == 1)) {
+        if (isPush && g_tbMouseLeft) {
+            if ((int)over != (m_state == 1)) {
                 SetState(over != 0);
                 redraw = true;
             }
         }
-        if (!g_tbMouseButtons && g_tbPushPressed == -1)
+        if (!g_tbMouseLeft && g_tbPushPressed == -1)
             g_tbPushPressed = over;
         if (redraw)
             m_push.mode = 0x10;
@@ -116,15 +116,15 @@ unsigned int TBIPushButton::OnEvent(unsigned int flags)
         UpdateFrame(over);
         if (!redraw || m_frame == oldFrame) {
             if (redraw) {
-                if (g_tbPushPressed > 0 && (!isPush || !m_70)) {
+                if (g_tbPushPressed > 0 && (!isPush || !m_state)) {
                     g_tbPushPressed = 0;
                     flags |= 0x200;
                 }
                 m_push.mode = over ? (m_push.style & 8) : 0;
                 UpdateFrame(over);
             }
-            if (!g_tbMouseButtons) {
-                if (isPush && m_70) {
+            if (!g_tbMouseLeft) {
+                if (isPush && m_state) {
                     SetState(0);
                     m_push.mode = 0x10;
                     if (m_numFrames > 1 && m_frame == m_firstFrame + m_numFrames - 1)
@@ -157,8 +157,8 @@ unsigned int TBIPushButton::OnEvent(unsigned int flags)
             g_tbPushPressed = 0;
     }
 
-    if (m_70 != oldOn) {
-        switch (m_70) {
+    if (m_state != oldOn) {
+        switch (m_state) {
         case 0: { int snd = GetColor(3); TBSound_Play(snd, 0, 0, 0, -1, 0); break; }
         case 1: { int snd = GetColor(2); TBSound_Play(snd, 0, 0, 0, -1, 0); break; }
         case 2: { int snd = GetColor(0); TBSound_Play(snd, 0, 0, 0, -1, 0); break; }
@@ -184,10 +184,10 @@ unsigned int TBIPushButton::OnEvent(unsigned int flags)
 
 // Steps m_frame one frame toward the target frame of the current state/mode. Frames of a
 // button: [first, first+step) off (step 2 with style 8: off/hover), then the state frames;
-// m_70 1/2 pick the last/second-last block. Style 0x10 loops the animation between the
+// m_state 1/2 pick the last/second-last block. Style 0x10 loops the animation between the
 // state's frames instead of stepping toward a target.
-// DECOMP: wave 40: `b = step + first` named once after the m_70 block (the original's [esp+0x1c]), the
-// DECOMP: wave-18 t_style90 stand-in removed (style & 2 inline), `a += ..` in the m_70 == 1 arm and
+// DECOMP: wave 40: `b = step + first` named once after the m_state block (the original's [esp+0x1c]), the
+// DECOMP: wave-18 t_style90 stand-in removed (style & 2 inline), `a += ..` in the m_state == 1 arm and
 // DECOMP: `hot = 0` before `a++`: head registers now match (first ebp, a in ebx over the !0x10 region),
 // DECOMP: 0.817 -> 0.844; plus one dead edge 0.864. Left: a/hot slots swapped, m_frame stores cross-jumped.
 // FUNCTION: PINBALL 0x00440c70
@@ -205,22 +205,22 @@ void TBIPushButton::UpdateFrame(bool over)
             hot = 0;
     }
     unsigned int style = m_push.style;
-    unsigned int s8;
-    s8 = style & 8;
-    unsigned int step = (s8 != 0) + 1;
+    unsigned int radio;
+    radio = style & 8;
+    unsigned int step = (radio != 0) + 1;
     unsigned int a = m_firstFrame;                       // target frame of the state
-    if (m_70 == 1)
+    if (m_state == 1)
         a += m_numFrames - step;
-    else if (m_70 == 2)
+    else if (m_state == 2)
         a = a + (m_numFrames - step * 2);
     unsigned int b = step + m_firstFrame;
     unsigned int span = ((style & 4) ? 2 : 1) * step;
     unsigned int c = m_numFrames - span + m_firstFrame;
     bool isPush = (style & 7) == 0;
-    if ((isPush || (style & 2)) && s8) {
+    if ((isPush || (style & 2)) && radio) {
         c++;
     deadEdge:   // DECOMP: target of the dead edge below
-        if (m_70 == 1) {
+        if (m_state == 1) {
             hot = 0;
             a++;
         }
@@ -234,7 +234,7 @@ void TBIPushButton::UpdateFrame(bool over)
                 m_frame = cur - 1;
                 if (cur == b)
                     m_frame = a + hot;
-                if (m_frame == m_firstFrame + 1 && s8 && (style & 2))
+                if (m_frame == m_firstFrame + 1 && radio && (style & 2))
                     m_frame--;
             }
         } else if (cur < a) {
@@ -242,7 +242,7 @@ void TBIPushButton::UpdateFrame(bool over)
                 m_frame = cur + 1;
                 if (cur == c)
                     m_frame = a + hot;
-                if (m_frame == m_firstFrame + 1 && s8 && (style & 2) && m_numFrames > 2)
+                if (m_frame == m_firstFrame + 1 && radio && (style & 2) && m_numFrames > 2)
                     m_frame++;
             }
         }
@@ -253,7 +253,7 @@ void TBIPushButton::UpdateFrame(bool over)
             // DECOMP: dead edge (no code, never taken), found by edgegrid on the wave-40 rewrite: 0.844 -> 0.864
             if (0) goto deadEdge;
             lo = b;
-            if (s8) {
+            if (radio) {
                 lo--;
                 hi -= step;
             }
@@ -264,15 +264,15 @@ void TBIPushButton::UpdateFrame(bool over)
         m = m_push.mode;
         if (m == 0x10) {
             // The original shares the next arm's `a + hot` block (one IR block, two edges).
-            if ((isPush || (style & 2)) && s8)
+            if ((isPush || (style & 2)) && radio)
                 goto setA;
             m_frame = m_firstFrame + hot;
-        } else if (m != 8 && m_70 == 0) {
+        } else if (m != 8 && m_state == 0) {
         setA:
             m_frame = a + hot;
-        } else if (s8 && m_70 == 1) {
+        } else if (radio && m_state == 1) {
             m_frame = a + hot;
-        } else if (m_70 == 2) {
+        } else if (m_state == 2) {
             m_frame = cur - 1;
             if (m_frame < lo || m_frame >= hi)
                 m_frame = hi - 1;
@@ -291,8 +291,8 @@ void TBIPushButton::UpdateFrame(bool over)
 // FUNCTION: PINBALL 0x00440ef0
 int TBIPushButton::SetState(int state)
 {
-    int old = m_70;
-    m_70 = state;
+    int old = m_state;
+    m_state = state;
     if (state && (m_push.style & 2)) {
         TBIPushButton* p;
         for (p = dynamic_cast<TBIPushButton*>(m_prev);
@@ -304,7 +304,7 @@ int TBIPushButton::SetState(int state)
              p = dynamic_cast<TBIPushButton*>(p->m_next))
             p->SetState(0);
     }
-    if (m_70 != old) {
+    if (m_state != old) {
         if (m_push.mode == 0) {
             m_push.mode = 0x10;     // force a redraw with the new frame
             m_flags |= 0x80001000;
@@ -353,7 +353,7 @@ int __fastcall TBButtonSetState(unsigned int id, int state)
 // FUNCTION: PINBALL 0x004410f0
 int TBIPushButton::GetState()
 {
-    return m_70;
+    return m_state;
 }
 
 // FUNCTION: PINBALL 0x00441100
@@ -374,7 +374,7 @@ void __fastcall TBButtonSetOn(unsigned int id, int on)
 // FUNCTION: PINBALL 0x00441130
 void TBIButton::SetOn(int on)
 {
-    m_70 = on != 0;
+    m_state = on != 0;
     unsigned int old = m_frame;
     m_frame = m_firstFrame + (on ? m_numFrames - 1 : 0);
     if (old != m_frame)

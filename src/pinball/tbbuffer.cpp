@@ -45,7 +45,7 @@ TBBuffer::TBBuffer(int w, int h, int depth, int alloc)
     clip.h = h;
     flags = 1;
     valid = 1;
-    f58 = 0x22b;
+    pixelFormat = 0x22b;
     if (!g_tbCurBuffer)
         g_tbCurBuffer = this;
     next = g_tbCurBuffer->next;
@@ -79,9 +79,9 @@ TBBuffer::TBBuffer(TBBuffer* src, int alloc)
     clip.h = height; }
     color = src->color;
     flags = src->flags;
-    f5c = src->f5c;
+    font = src->font;
     valid = 1;
-    f58 = src->f58;
+    pixelFormat = src->pixelFormat;
     if (!g_tbCurBuffer)
         g_tbCurBuffer = this;
     next = g_tbCurBuffer->next;
@@ -433,9 +433,9 @@ unsigned int TBBuffer::SetColor(unsigned int c)
 }
 
 // FUNCTION: PINBALL 0x0041ae40
-void TBBuffer::SetF58(int v)
+void TBBuffer::SetPixelFormat(int v)
 {
-    f58 = v;
+    pixelFormat = v;
 }
 
 // OR flags in; returns which of f were already set.  Turning on 0x10 creates the dirty list.
@@ -478,8 +478,8 @@ int TBBuffer::SetF5c(int v)
 {
     if (this == g_tbNullBuffer)
         return 0;
-    int old = f5c;
-    f5c = v;
+    int old = font;
+    font = v;
     return old;
 }
 

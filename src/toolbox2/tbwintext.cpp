@@ -44,7 +44,7 @@ int TBWinTextControl::GetTextHeight(const char* s, unsigned int len)
 // FUNCTION: PINBALL 0x0044a950
 void TBWinTextControl::DrawString(const char* s, int x, int y, unsigned int len)
 {
-    TBDisplay* disp = g_tbDisplay;
+    TBDisplay* disp = g_tbCurBuffer;
     HDC hdc = disp->GetDC();
     if (hdc) {
         HGDIOBJ old;

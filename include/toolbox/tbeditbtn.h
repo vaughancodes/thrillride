@@ -17,7 +17,7 @@ public:
 };
 
 // vtable 0x467918 (interface a scroll bar uses to drive its buddy), size 8
-// (its inline ctor zeroes 6 dwords from m_scrollBar, i.e. also TBIEditButton::m_8c).
+// (its inline ctor zeroes 6 dwords from m_scrollBar, i.e. also TBIEditButton::m_scrollPad).
 class TBIScrollBarBuddy {
 public:
     TBIScrollBarBuddy() { memset(&m_scrollBar, 0, 6 * sizeof(int)); }
@@ -42,11 +42,11 @@ public:
 #define TBES_READONLY   0x0002
 #define TBES_PASSWORD   0x4000
 
-// Two-int colour entry at +0xbc/+0xc4/+0xcc (ctor sets both to -1, second first).
+// Two-int colour entry at +0xbc/+0xc4/+0xcc (ctor sets both to -1, back first).
 struct TBIEditColor {
-    TBIEditColor() { a = b = -1; }
-    int a;
-    int b;
+    TBIEditColor() { fore = back = -1; }
+    int fore;   // text / caret colour (-1 = use the normal text colour)
+    int back;   // background (-1 = the interface image behind the button)
 };
 
 // vtable 0x4678e4 (+0x84: 0x4678cc), size 0x11c
@@ -91,34 +91,34 @@ public:
     virtual int GetPageSize();                              // 0x43dec0
     virtual void Resize(int dw, int dh);                    // 0x43ded0
 
-    int m_8c[5];                // +0x8c
+    int m_scrollPad[5];                // +0x8c
     TBArray<char> m_text;       // +0xa0
-    TBIEditColor m_col0;        // +0xbc colours (was int m_bc[6]; Reset: {0x10000, 0x17fff},
-    TBIEditColor m_col1;        // +0xc4   {0x10000, 0x1001f}, {0x10000, file value})
-    TBIEditColor m_col2;        // +0xcc
+    TBIEditColor m_textColor;        // +0xbc colours (was int m_bc[6]; Reset: {0x10000, 0x17fff},
+    TBIEditColor m_selColor;        // +0xc4   {0x10000, 0x1001f}, {0x10000, file value})
+    TBIEditColor m_caretColor;        // +0xcc
     TBTextControl* m_textCtl;   // +0xd4
-    int m_d8;                   // +0xd8 1 owns m_textCtl, 2 owns its font, 4 owns its bitmap table
+    int m_textFlags;                   // +0xd8 1 owns m_textCtl, 2 owns its font, 4 owns its bitmap table
                                 //       (in the file, &7: 3 = font text, 5 = bitmap text)
     unsigned int m_style;       // +0xdc TBES_*
     int m_scrollX;              // +0xe0
     int m_topLine;              // +0xe4
     int m_selStart;             // +0xe8 selection anchor (-1 = none)
     int m_selEnd;               // +0xec caret position
-    int m_f0;                   // +0xf0 max length (-1 = unlimited)
+    int m_maxLength;                   // +0xf0 max length (-1 = unlimited)
     int m_textX;                // +0xf4 horizontal text offset
-    char m_f8;                  // +0xf8 set when the text has been edited
+    char m_modified;                  // +0xf8 set when the text has been edited
     char m_passwordChar;        // +0xf9 ('*')
-    char m_fa[2];
+    char m_padfa[2];
     int m_marginL;              // +0xfc
     int m_marginR;              // +0x100
     int m_marginT;              // +0x104
     int m_marginB;              // +0x108
-    bool m_10c;                 // +0x10c caret drawn at the end of the previous line
-    char m_10d[3];
-    int m_110;                  // +0x110 caret pos for which m_114 is valid (-1 = none)
-    int m_114;                  // +0x114 remembered caret x for up/down/page keys
-    char m_118;                 // +0x118 mouse selecting (auto scroll)
-    char m_119[3];
+    bool m_caretAtLineEnd;                 // +0x10c caret drawn at the end of the previous line
+    char m_pad10d[3];
+    int m_goalPos;                  // +0x110 caret pos for which m_goalX is valid (-1 = none)
+    int m_goalX;                  // +0x114 remembered caret x for up/down/page keys
+    char m_mouseSelecting;                 // +0x118 mouse selecting (auto scroll)
+    char m_pad119[3];
 };
 
 // vtable 0x4677dc (+0x84: 0x4677c4)

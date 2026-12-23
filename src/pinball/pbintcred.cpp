@@ -39,9 +39,9 @@ inline bool KEYDOWN(int k)
 // holding CTRL slows it down and swaps some names for alternate lines.
 UINT __fastcall CreditsScroll(TBItem* item, UINT flags)
 {
-    PBInit_427b20();
+    PBInit_UpdateSound();
     g_credScroll += 2;                       // pixels per frame
-    char fast = (char)(g_keyMods >> 2) & 1;  // shift held
+    char fast = (char)(g_tbKeyMods >> 2) & 1;  // shift held
     if (KEYDOWN(VK_UP))
         g_credScroll -= fast ? 20 : 10;
     else if (KEYDOWN(VK_DOWN))
@@ -54,8 +54,8 @@ UINT __fastcall CreditsScroll(TBItem* item, UINT flags)
     TBFont* font = hfont;
     int cx = g_credItem->rect.w / 2 + g_credItem->rect.x;
     int y = g_credItem->rect.h + g_credItem->rect.y - g_credScroll;
-    g_curBuffer->SetFont(font);
-    g_curBuffer->SetClipRect(g_credItem->rect.x, g_credItem->rect.y, g_credItem->rect.w - 1,
+    g_tbCurBuffer->SetFont(font);
+    g_tbCurBuffer->SetClipRect(g_credItem->rect.x, g_credItem->rect.y, g_credItem->rect.w - 1,
                              g_credItem->rect.h - 1);
     ((TBImage*)g_credIface->m_10)->Draw(0, 0, 0, 0);
     for (; y < g_credItem->rect.h + g_credItem->rect.y; line++) {
@@ -126,18 +126,18 @@ UINT __fastcall CreditsScroll(TBItem* item, UINT flags)
         if (shade >= 0 && shade < 8) {
             if (hl)
                 text++;
-            g_curBuffer->SetFont(font);
+            g_tbCurBuffer->SetFont(font);
             int w = (font->TextWidth(text, -1, true) + 1) / 2;
-            TBSetColorRGB(g_curBuffer, g_credShadow[shade]);
-            g_curBuffer->DrawText(text, cx - w - 1, y + 1);   // drop shadow
-            TBSetColorRGB(g_curBuffer, g_credColors[hl][shade]);
-            g_curBuffer->DrawText(text, cx - w, y);
+            TBSetColorRGB(g_tbCurBuffer, g_credShadow[shade]);
+            g_tbCurBuffer->DrawText(text, cx - w - 1, y + 1);   // drop shadow
+            TBSetColorRGB(g_tbCurBuffer, g_credColors[hl][shade]);
+            g_tbCurBuffer->DrawText(text, cx - w, y);
         }
         y += hfont->TextHeight("#", -1);
         font = hfont;
     }
-    g_curBuffer->SetClipRect(0, 0, g_curBuffer->m_width - 1, g_curBuffer->m_height - 1);
-    g_curBuffer->UpdateAll();
+    g_tbCurBuffer->SetClipRect(0, 0, g_tbCurBuffer->m_width - 1, g_tbCurBuffer->m_height - 1);
+    g_tbCurBuffer->UpdateAll();
     return 0;
 }
 
@@ -158,7 +158,7 @@ LRESULT CALLBACK CreditsDlgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     case WM_ENTERIDLE:
         TBDefDlgProc(hwnd, msg, wp, lp);
-        if (g_mouseButtons || g_tbKeyEnter || g_credDone)
+        if (g_tbMouseLeft || g_tbKeyChar || g_credDone)
             SendMessageA(hwnd, WM_CLOSE, 0, 0);
         return 1;
     }
@@ -172,7 +172,7 @@ void __fastcall Credits()
     g_credIface = new TBInterface;
     TBError(g_credIface->Load("about.tbi", 0) != 0, true, "D:\\PB\\GAME\\SOURCE\\pbintcred.cpp", 0x152, 0);
     TBPalette* pal = new TBPalette("shell.pal", false);
-    TBBuffer* old = g_curBuffer;
+    TBBuffer* old = g_tbCurBuffer;
     TBWinBuffer* buf = new TBWinBuffer(g_credIface->m_width, g_credIface->m_height, g_bitDepth, 1);
     g_credIface->SetBuffer(buf);
     buf->SetPalette(pal);

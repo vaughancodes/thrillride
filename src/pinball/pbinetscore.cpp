@@ -111,7 +111,7 @@ int __fastcall PBInet_LoginDialog(char* name, int nameLen, char* pass, int passL
 {
     PauseGame(true);
     TBItem* focus = g_focusItem;
-    void* saved38 = g_489b38;
+    void* saved38 = g_tbDialogHwnd;
     TBInterface* savedUI = g_curInterface;
     g_focusItem = 0;
     TBInterface* ui = new TBInterface;
@@ -125,24 +125,24 @@ int __fastcall PBInet_LoginDialog(char* name, int nameLen, char* pass, int passL
     g_inetBuf->SetPalette(g_inetPal);
     ui->SetBuffer(g_inetBuf);
     g_curInterface = ui;
-    CreateButton(0x5dc1, "WONNET LOGIN", g_uiFont, 0, 0);
-    CreateButton(0x5dc6, "OK", g_uiFont, 0, 0);
-    CreateButton(0x5dc7, "Cancel", g_uiFont, 0, 0);
-    CreateButton(0x5dc8, "NEW ACCOUNT", g_uiFont, 0, 0);
-    CreateButton(0x5dc2, "Login Name", g_uiFont, 0, 0);
-    CreateButton(0x5dc4, "Password", g_uiFont, 0, 0);
+    CreateButton(0x5dc1, "WONNET LOGIN", g_font20, 0, 0);
+    CreateButton(0x5dc6, "OK", g_font20, 0, 0);
+    CreateButton(0x5dc7, "Cancel", g_font20, 0, 0);
+    CreateButton(0x5dc8, "NEW ACCOUNT", g_font20, 0, 0);
+    CreateButton(0x5dc2, "Login Name", g_font20, 0, 0);
+    CreateButton(0x5dc4, "Password", g_font20, 0, 0);
     TBSetEditText(0x5dc3, name, nameLen - 1);
     TBSetEditText(0x5dc5, pass, passLen - 1);
     TBHotspotCapture(0x5dc3, 0);
-    PBStub_424ef0(0x5dc3);
-    PBStub_424ef0(0x5dc5);
+    PBStub(0x5dc3);
+    PBStub(0x5dc5);
     PBWaitForSounds();
     int r = TBDoDialog(ui, PBInet_LoginProc, 0, -7777, -7777);
     if (r == 1) {
         strcpy(name, TBGetEditText(0x5dc3));
         strcpy(pass, TBGetEditText(0x5dc5));
     }
-    g_489b38 = saved38;
+    g_tbDialogHwnd = saved38;
     g_curInterface = savedUI;
     g_focusItem = focus;
     TBSetCurrentBuffer(prevBuf);
@@ -154,7 +154,7 @@ int __fastcall PBInet_LoginDialog(char* name, int nameLen, char* pass, int passL
         delete g_inetPal;
     g_inetPal = 0;
     PauseGame(false);
-    g_47c054 = 0;
+    g_demoTime = 0;
     return r;
 }
 
@@ -169,7 +169,7 @@ LRESULT CALLBACK PBInet_LoginProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     case WM_ENTERIDLE:
         TBDefDlgProc(hwnd, WM_ENTERIDLE, wp, lp);
-        switch (g_lastKey) {
+        switch (g_tbKeyCode) {
         case 13:
             EndDialog(hwnd, 1);
             break;
@@ -177,7 +177,7 @@ LRESULT CALLBACK PBInet_LoginProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
             EndDialog(hwnd, 0);
             break;
         }
-        PBInit_427b20();
+        PBInit_UpdateSound();
         return 1;
     case 0x2400:
         switch (wp) {
@@ -196,7 +196,7 @@ LRESULT CALLBACK PBInet_LoginProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         }
         return lp;
     case 0x2403:
-        PBInet_42aba0();
+        PBInet_HandleDialogKeys();
         break;
     }
     return TBDefDlgProc(hwnd, msg, wp, lp);
@@ -249,7 +249,7 @@ int __fastcall PBInet_NewAccountDialog(char* name, int nameLen, char* pass, int 
                      "OK", 0, 0, "VerdanaB18.TBF", 0x27);
     PauseGame(true);
     TBItem* focus = g_focusItem;
-    void* saved38 = g_489b38;
+    void* saved38 = g_tbDialogHwnd;
     TBInterface* savedUI = g_curInterface;
     g_focusItem = 0;
     TBInterface* ui = new TBInterface;
@@ -263,19 +263,19 @@ int __fastcall PBInet_NewAccountDialog(char* name, int nameLen, char* pass, int 
     g_inetBuf->SetPalette(g_inetPal);
     ui->SetBuffer(g_inetBuf);
     g_curInterface = ui;
-    CreateButton(0x59dd, "CREATE NEW ACCOUNT", g_uiFont, 0, 0);
-    CreateButton(0x59d9, "OK", g_uiFont, 0, 0);
-    CreateButton(0x59da, "Cancel", g_uiFont, 0, 0);
-    CreateButton(0x59db, "Login Name", g_uiFont, 0, 0);
-    CreateButton(0x59dc, "Password", g_uiFont, 0, 0);
-    CreateButton(0x59de, "Email Address", g_uiFont, 0, 0);
+    CreateButton(0x59dd, "CREATE NEW ACCOUNT", g_font20, 0, 0);
+    CreateButton(0x59d9, "OK", g_font20, 0, 0);
+    CreateButton(0x59da, "Cancel", g_font20, 0, 0);
+    CreateButton(0x59db, "Login Name", g_font20, 0, 0);
+    CreateButton(0x59dc, "Password", g_font20, 0, 0);
+    CreateButton(0x59de, "Email Address", g_font20, 0, 0);
     TBSetEditText(0x59df, name, nameLen - 1);
     TBSetEditText(0x59e0, pass, passLen - 1);
     TBSetEditText(0x59e1, email, emailLen - 1);
     TBHotspotCapture(0x59df, 0);
-    PBStub_424ef0(0x59df);
-    PBStub_424ef0(0x59e0);
-    PBStub_424ef0(0x59e1);
+    PBStub(0x59df);
+    PBStub(0x59e0);
+    PBStub(0x59e1);
     PBWaitForSounds();
     r = TBDoDialog(ui, PBInet_NewAccountProc, 0, -7777, -7777);
     if (r == 1) {
@@ -284,7 +284,7 @@ int __fastcall PBInet_NewAccountDialog(char* name, int nameLen, char* pass, int 
         strcpy(pass, TBGetEditText(0x59e0));
         strcpy(email, TBGetEditText(0x59e1));
     }
-    g_489b38 = saved38;
+    g_tbDialogHwnd = saved38;
     g_curInterface = savedUI;
     g_focusItem = focus;
     TBSetCurrentBuffer(prevBuf);
@@ -296,7 +296,7 @@ int __fastcall PBInet_NewAccountDialog(char* name, int nameLen, char* pass, int 
         delete g_inetPal;
     g_inetPal = 0;
     PauseGame(false);
-    g_47c054 = 0;
+    g_demoTime = 0;
     return r;
 }
 
@@ -311,7 +311,7 @@ LRESULT CALLBACK PBInet_NewAccountProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp
         return 0;
     case WM_ENTERIDLE:
         TBDefDlgProc(hwnd, WM_ENTERIDLE, wp, lp);
-        switch (g_lastKey) {
+        switch (g_tbKeyCode) {
         case 13:
             EndDialog(hwnd, 1);
             break;
@@ -319,7 +319,7 @@ LRESULT CALLBACK PBInet_NewAccountProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp
             EndDialog(hwnd, 0);
             break;
         }
-        PBInit_427b20();
+        PBInit_UpdateSound();
         return 1;
     case 0x2400:
         switch (wp) {
@@ -334,7 +334,7 @@ LRESULT CALLBACK PBInet_NewAccountProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp
         }
         return lp;
     case 0x2403:
-        PBInet_42aba0();
+        PBInet_HandleDialogKeys();
         break;
     }
     return TBDefDlgProc(hwnd, msg, wp, lp);
@@ -342,20 +342,20 @@ LRESULT CALLBACK PBInet_NewAccountProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp
 
 // Idle key handling for the login dialogs; HandleDialogKeys without the TBEndDialog call.
 // FUNCTION: PINBALL 0x0042aba0
-void __fastcall PBInet_42aba0()
+void __fastcall PBInet_HandleDialogKeys()
 {
     if (g_focusItem && (g_focusItem->flags & 0x80))
         TBHiliteItem(g_focusItem->id, false);
-    int key = g_lastKey;
+    int key = g_tbKeyCode;
     if (key == 13)
         key = 13;       // no-op kept by the original (empty `jne` after the compare), as in 0x413960
-    UINT id = TBKeyToItem(key, g_keyMods | 0x400);
+    UINT id = TBKeyToItem(key, g_tbKeyMods | 0x400);
     TBItem* def = TBFindDefaultItem(g_itemList);
     if (key != 13 || !def || !(def->flags & 0x80))
         TBHiliteItem(id, true);
     if (id && (key == 13 || key == 27)) {
         TBFlushInput();
-        g_mouseButtons = 2;
+        g_tbMouseLeft = 2;
     }
 }
 
@@ -364,14 +364,14 @@ void __fastcall PBInet_42aba0()
 void __fastcall PBTilt()
 {
     g_tilted = 1;
-    g_47bb98 = 0;
+    g_tiltWarnTimer = 0;
     g_tiltLayers->Stop(-1);
     g_tiltLayers->Play(5, 0x4e21, 3, 0);
-    PB_417b90();
+    PBLight_Suspend();
     TBPlaySound(0xbc5, 0, 100, false, false, -1);
     PBQueueMusic(0x5d, 2, -1);
-    if (g_tiltDLL->OnTilt)
-        g_tiltDLL->OnTilt();
+    if (g_tableDLL->Tilt)
+        g_tableDLL->Tilt();
 }
 
 // Per-tick nudge handling. A nudge pushes all balls by a random 50..99 units and shakes the view,
@@ -384,7 +384,7 @@ void __fastcall PBNudgeUpdate()
     PBNudgeLeft();
     PBNudgeRight();
     if (g_viewShaken) {
-        g_tiltView->PresentXY(0, 0, g_tiltView->m_width, g_tiltView->m_height, 0);
+        g_backBuf->PresentXY(0, 0, g_backBuf->m_width, g_backBuf->m_height, 0);
         g_viewShaken = 0;
     }
 }
@@ -393,7 +393,7 @@ void __fastcall PBNudgeUpdate()
 void __fastcall PBNudgeUp()
 {
     if (!g_tilted && !g_nudgeUp) {
-        if (g_btnNudgeUp) {
+        if (g_btnCenterNudge) {
             PBCheckTilt();
             if (!g_tilted) {
                 PBMoveBalls(0, -PBNudgeRandom());
@@ -413,7 +413,7 @@ void __fastcall PBNudgeUp()
 void __fastcall PBNudgeLeft()
 {
     if (!g_nudgeLeft) {
-        if (!g_tilted && g_btnNudgeLeft) {
+        if (!g_tilted && g_btnLeftNudge) {
             PBCheckTilt();
             if (!g_tilted) {
                 PBMoveBalls(PBNudgeRandom(), 0);
@@ -431,7 +431,7 @@ void __fastcall PBNudgeLeft()
 void __fastcall PBNudgeRight()
 {
     if (!g_nudgeRight) {
-        if (!g_tilted && g_btnNudgeRight) {
+        if (!g_tilted && g_btnRightNudge) {
             PBCheckTilt();
             if (!g_tilted) {
                 PBMoveBalls(-PBNudgeRandom(), 0);
@@ -451,14 +451,14 @@ void __fastcall PBNudgeRight()
 // FUNCTION: PINBALL 0x0042ae60
 void __fastcall PBCheckTilt()
 {
-    if (g_tilted || g_47bb93 || !g_canNudge)
+    if (g_tilted || g_gameOver || !g_canNudge)
         return;
     if (!g_tiltTime) {
         g_tiltWarnings = 1;
         g_tiltTime = g_curTime;
         return;
     }
-    UINT r = g_random.Random(500);
+    UINT r = g_random.Rand(500);
     if ((UINT)(g_curTime - g_tiltTime) > r + 1500) {
         g_tiltTime = 0;
         return;
@@ -467,7 +467,7 @@ void __fastcall PBCheckTilt()
         PBTilt();
         return;
     }
-    g_47bb98 = 50;
+    g_tiltWarnTimer = 50;
     PBQueueMusic(0x5c, 1, -1);
 }
 
@@ -475,16 +475,16 @@ void __fastcall PBCheckTilt()
 // FUNCTION: PINBALL 0x0042af10
 int __fastcall PBNudgeRandom()
 {
-    return g_nudgeAmount = g_random.Random(50) + 50;
+    return g_nudgeAmount = g_random.Rand(50) + 50;
 }
 
 // Offsets the table view by (x,y) pixels to show a nudge; (0,0) restores it. Skipped in
-// full screen while the menu bar is shown (g_46e1ac = g_menuShown) and when g_47c052 is set.
+// full screen while the menu bar is shown (g_menuShown = g_menuShown) and when g_demoMode is set.
 // FUNCTION: PINBALL 0x0042af30
 void __fastcall PBShakeView(int x, int y)
 {
-    if ((!g_47b741 || !g_46e1ac) && g_tiltView && !g_47c052) {
-        g_tiltView->SetOrigin(x, y);
+    if ((!g_fullScreen || !g_menuShown) && g_backBuf && !g_demoMode) {
+        g_backBuf->SetOrigin(x, y);
         g_viewShaken = 1;
     }
 }
@@ -507,7 +507,7 @@ bool __cdecl PBServe_AnimDone2(int event, PBIAnimSlot* s, void* data)
 {
     if (event == 0) {
         PBObj_ShowLast((int)s->user);
-        g_48947d = 1;
+        g_plungerAnimDone = 1;
     }
     return 1;
 }
@@ -519,35 +519,35 @@ bool __cdecl PBServe_AnimDone2(int event, PBIAnimSlot* s, void* data)
 void __fastcall PBServe_Update(bool reset)
 {
     if (reset) {
-        g_48947c = 0;
-        g_48947d = 0;
+        g_plungerPulled = 0;
+        g_plungerAnimDone = 0;
         g_serveState = 0;
         g_serveBlink = 0;
         g_serveFrame = -1;
         PBServe_Start();
         return;
     }
-    bool haveBall = g_gameInfo->extraBalls || g_gameInfo->balls;
+    bool haveBall = g_curPlayerRec->extraBalls || g_curPlayerRec->ballsLeft;
     bool canServe = !CountBalls() && !HasFreeSavedBall() && haveBall && g_serveAllowed
-                    && !g_47bb91 && !g_47bb90;
+                    && !g_paused && !g_endOfBall;
     g_serveBlink++;
     int frame = 2;                      // 2 = off, 0/1 = blink
     if (canServe)
         frame = (g_serveBlink / 20) % 2 == 0;
     if (frame != g_serveFrame) {
-        int base = g_tableAnim->FindSequence(1);
-        PBDraw_Frame2(base + frame, g_tableAnim, 0x84, 0, 0, 0);
+        int base = g_obstructionAnim->FindSequence(1);
+        PBDraw_Frame2(base + frame, g_obstructionAnim, 0x84, 0, 0, 0);
         g_serveFrame = frame;
     }
-    if (g_47bb91 || g_47bb90)
+    if (g_paused || g_endOfBall)
         return;
     if (g_serveState == 0) {
         if (canServe)
             PBServe_Start();
     } else if (g_serveState == 2) {
-        bool pressed = g_serveAllowed && g_btnLaunch;
-        if (g_47c050)
-            g_47c050 = 0;
+        bool pressed = g_serveAllowed && g_btnPlunger;
+        if (g_forceLaunch)
+            g_forceLaunch = 0;
         else if (!pressed)
             return;
         if (!canServe)
@@ -557,21 +557,21 @@ void __fastcall PBServe_Update(bool reset)
             g_tilted = 0;
         }
         if (!CountBalls() && !HasFreeSavedBall()) {
-            if (g_gameInfo->extraBalls) {
-                g_gameInfo->extraBalls--;
-                g_47bb94 = 1;
-            } else if (g_gameInfo->balls) {
-                g_gameInfo->balls--;
+            if (g_curPlayerRec->extraBalls) {
+                g_curPlayerRec->extraBalls--;
+                g_newBall = 1;
+            } else if (g_curPlayerRec->ballsLeft) {
+                g_curPlayerRec->ballsLeft--;
             }
-            g_gameInfo->m_10 = 0;
+            g_curPlayerRec->extraBallsThisBall = 0;
         }
-        if (g_serveDLL->mode == 1)
+        if (g_tableDLL->tableNum == 1)
             PBServe_Stop();
-        float k = (g_serveDLL->launchMax + g_serveDLL->launchMin) * 0.5f;
+        float k = (g_tableDLL->launchMax + g_tableDLL->launchMin) * 0.5f;
         PBIBall* b = NewBall();
         if (b)
             b->pos = g_table->launchDir * k;
-        TBPlaySound(g_serveDLL->launchSound, 0, 100, false, false, -1);
+        TBPlaySound(g_tableDLL->launchSound, 0, 100, false, false, -1);
     }
 }
 
@@ -606,13 +606,13 @@ void __fastcall PBServe_Stop()
 // FUNCTION: PINBALL 0x0042b300
 void __fastcall PBPlunger_Update(bool reset)
 {
-    if (g_serveDLL->mode == 1) {
+    if (g_tableDLL->tableNum == 1) {
         PBServe_Update(reset);
         return;
     }
     if (reset) {
-        g_48947c = 0;
-        g_48947d = 0;
+        g_plungerPulled = 0;
+        g_plungerAnimDone = 0;
         g_serveState = 0;
         return;
     }
@@ -621,21 +621,21 @@ void __fastcall PBPlunger_Update(bool reset)
             return;
         g_plungerWait = 0;
     }
-    if (g_47bb91 || g_47bb90)
+    if (g_paused || g_endOfBall)
         return;
-    bool pressed = g_serveAllowed && g_btnLaunch;
-    if (g_47c050) {                     // forced launch
+    bool pressed = g_serveAllowed && g_btnPlunger;
+    if (g_forceLaunch) {                     // forced launch
         pressed = true;
-        g_47c050 = 0;
+        g_forceLaunch = 0;
     } else if (!pressed) {
         goto np;                        // DECOMP: stand-in; places the !pressed re-test block before the held/release chain
     }
-    if (!g_48947c) {
+    if (!g_plungerPulled) {
         if (!CountBalls() && !HasFreeSavedBall()
-            && (g_gameInfo->extraBalls || g_gameInfo->balls)) {
+            && (g_curPlayerRec->extraBalls || g_curPlayerRec->ballsLeft)) {
             PBObj_StartAnim(1, 1, 20, 0, 0, 0, 0, PBServe_AnimDone2, 0, 0, 0, 0, 1);
-            TBPlaySound(g_serveDLL->m_18, 0, 100, false, false, -1);
-            g_48947c = 1;
+            TBPlaySound(g_tableDLL->plungerSound, 0, 100, false, false, -1);
+            g_plungerPulled = 1;
             if (g_tilted) {
                 g_tiltLayers->Stop(-1);
                 g_tilted = 0;
@@ -645,21 +645,21 @@ void __fastcall PBPlunger_Update(bool reset)
         return;
     }
 np:
-    if (!g_48947c)
+    if (!g_plungerPulled)
         return;
     if (!pressed) {
         UINT held = g_curTime - g_plungerStart;
-        g_48947c = 0;
+        g_plungerPulled = 0;
         PBObj_StopAnim(1);
-        TBSoundStop(g_serveDLL->m_18);
-        PBPlunger_Launch((g_serveDLL->launchMax - g_serveDLL->launchMin) * held * 0.0005f
-                         + g_serveDLL->launchMin);
+        TBSoundStop(g_tableDLL->plungerSound);
+        PBPlunger_Launch((g_tableDLL->launchMax - g_tableDLL->launchMin) * held * 0.0005f
+                         + g_tableDLL->launchMin);
         g_plungerStart = 0;
     } else if ((UINT)(g_curTime - g_plungerStart) > 2500) {
         PBObj_StartAnim(1, 2, 20, 0, 0, 0, 0, PBObj_AnimDone, 0, 0, 0, 0, 1);
-        g_48947c = 0;
+        g_plungerPulled = 0;
         g_plungerStart = 0;
-        g_48947d = 0;
+        g_plungerAnimDone = 0;
         g_plungerWait = g_curTime + 2000;
     }
 }
@@ -668,26 +668,26 @@ np:
 // FUNCTION: PINBALL 0x0042b500
 void __fastcall PBPlunger_Launch(float power)
 {
-    if (power < g_serveDLL->launchMin)
-        power = g_serveDLL->launchMin;
-    else if (power > g_serveDLL->launchMax)
-        power = g_serveDLL->launchMax;
-    if (g_48947d)
+    if (power < g_tableDLL->launchMin)
+        power = g_tableDLL->launchMin;
+    else if (power > g_tableDLL->launchMax)
+        power = g_tableDLL->launchMax;
+    if (g_plungerAnimDone)
         PBObj_StartAnim(1, 2, 20, 0, 0, 0, 0, PBObj_AnimDone, 0, 0, 0, 0, 1);
-    g_48947d = 0;
+    g_plungerAnimDone = 0;
     if (!CountBalls() && !HasFreeSavedBall()) {
-        if (g_gameInfo->extraBalls) {
-            g_gameInfo->extraBalls--;
-            g_47bb94 = 1;
-        } else if (g_gameInfo->balls) {
-            g_gameInfo->balls--;
+        if (g_curPlayerRec->extraBalls) {
+            g_curPlayerRec->extraBalls--;
+            g_newBall = 1;
+        } else if (g_curPlayerRec->ballsLeft) {
+            g_curPlayerRec->ballsLeft--;
         }
-        g_gameInfo->m_10 = 0;
+        g_curPlayerRec->extraBallsThisBall = 0;
     }
     PBIBall* b = NewBall();
     if (b)
         b->pos = g_table->launchDir * power;
-    TBPlaySound(g_serveDLL->launchSound, 0, 100, false, false, -1);
+    TBPlaySound(g_tableDLL->launchSound, 0, 100, false, false, -1);
 }
 
 // Launches a ball at full power, tagging it with arg (ball +0x7c). In serve mode it starts the
@@ -698,7 +698,7 @@ bool __fastcall PBLaunchBall(int arg)
 {
     if (g_tilted)
         return true;
-    if (g_serveDLL->mode == 1) {
+    if (g_tableDLL->tableNum == 1) {
         if (g_serveState == 1)
             return false;
         if (g_serveState == 0) {
@@ -709,9 +709,9 @@ bool __fastcall PBLaunchBall(int arg)
     }
     PBIBall* b = NewBall();
     if (b) {
-        b->pos = g_table->launchDir * g_serveDLL->launchMax;
+        b->pos = g_table->launchDir * g_tableDLL->launchMax;
         b->m_7c = arg;
-        TBPlaySound(g_serveDLL->launchSound, 0, 100, false, false, -1);
+        TBPlaySound(g_tableDLL->launchSound, 0, 100, false, false, -1);
         return true;
     }
     return false;
@@ -799,7 +799,7 @@ UINT __fastcall PBDescript_Idle(TBItem* self, UINT msg)
     if (!g_descText)
         return 0;
     TBItem* h;
-    if (!g_mouseButtons && !g_48aa04) {
+    if (!g_tbMouseLeft && !g_tbMouseRight) {
         g_descStr = 0;
         h = TBHotspotCollect(g_itemList, 0, 0);
         if (!g_tbMouseWnd && g_descLastId) {

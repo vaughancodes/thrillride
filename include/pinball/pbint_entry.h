@@ -8,8 +8,8 @@
 LRESULT CALLBACK TBDefDlgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);      // 0x00434b50
 typedef LRESULT (CALLBACK* TBDlgProc)(HWND, UINT, WPARAM, LPARAM);
 int __fastcall TBDoDialog(TBInterface* tbi, TBDlgProc proc, int a, int x, int y); // 0x00433fd0
-void __fastcall PBInit_427b20();                                                // 0x00427b20
-extern int g_tbKeyEnter;        // 0x0048aa24
+void __fastcall PBInit_UpdateSound();                                                // 0x00427b20
+extern int g_tbKeyChar;        // 0x0048aa24
 
 // Interface hotspot base (vtable 0x004668c4, size 0x50). Toolbox2 calls it TBHotspot.
 class TBHotspot {
@@ -29,7 +29,7 @@ void __fastcall CreateButton(int id, const char* text, TBFont* font, int palette
 void __fastcall TBSetEditText(int id, const char* text, int maxLen);            // 0x0043de20
 char* __fastcall TBGetEditText(int id);                                         // 0x0043ddc0
 bool __fastcall TBHotspotCapture(unsigned int id, int arg);                     // 0x00438920
-void __fastcall PBStub_424ef0(int id);                                          // 0x00424ef0 (empty, folded)
+void __fastcall PBStub(int id);                                          // 0x00424ef0 (empty, folded)
 void __fastcall PBWaitForSounds();                                              // 0x0042e6d0
 class TBInterfaceEx {
 public:
@@ -37,9 +37,9 @@ public:
 };
 #define TBI(p) ((TBInterfaceEx*)(p))
 extern TBInterface* g_curInterface;     // 0x00489b1c
-extern void* g_489b38;                  // 0x00489b38
-extern TBFont* g_uiFont;                // 0x004783b8
-extern int g_47c054;                    // 0x0047c054
+extern void* g_tbDialogHwnd;                  // 0x00489b38
+extern TBFont* g_font20;                // 0x004783b8
+extern int g_demoTime;                    // 0x0047c054
 
 void __fastcall LoadGenericRes(const char* font, int n);  // 0x00409c00
 void __fastcall FreeGenericRes();                                      // 0x00409c80

@@ -774,10 +774,10 @@ int TBSoundDeviceDirect::Stream(int channel, int mode)
 {
     DWORD n;
     DWORD play;
-    DWORD n1;
-    void* p1;
-    void* p2;
-    DWORD n2;
+    DWORD size1;
+    void* part1;
+    void* part2;
+    DWORD size2;
     EnterCriticalSection(&g_tbSoundCS);
     TBSoundChannel* c = &g_tbChannels[channel];
     if (c->buf && c->sample >= 0) {
@@ -804,7 +804,7 @@ int TBSoundDeviceDirect::Stream(int channel, int mode)
             if (c->playPos < 0)
                 d = c->length / 2;
             else {
-                c->buf->GetCurrentPosition(&play, &n1);
+                c->buf->GetCurrentPosition(&play, &size1);
                 d = play - c->playPos;
                 if (d < 0)
                     d += TB_SOUND_RING;
@@ -815,7 +815,7 @@ int TBSoundDeviceDirect::Stream(int channel, int mode)
         }
         if (!c->buf)
             goto leave;
-        c->buf->GetCurrentPosition(&play, &n1);
+        c->buf->GetCurrentPosition(&play, &size1);
         if (fp == c->fp) {
             offset = c->writePos;
             DWORD d = play - offset;
@@ -827,26 +827,26 @@ int TBSoundDeviceDirect::Stream(int channel, int mode)
                 goto unlock;
         }
         n &= ~3;
-        if (c->buf->Lock(offset, n, &p1, &n1, &p2, &n2, 0)) {
+        if (c->buf->Lock(offset, n, &part1, &size1, &part2, &size2, 0)) {
             if (!c->fp)
                 fclose(fp);
             c->lock = 0;
             goto leave;
         }
         if (!fp) {
-            memset(p1, 0x80, n1);
-            if (p2)
-                memset(p2, 0x80, n2);
-        } else if (n1 + n2 > (DWORD)c->remain) {
+            memset(part1, 0x80, size1);
+            if (part2)
+                memset(part2, 0x80, size2);
+        } else if (size1 + size2 > (DWORD)c->remain) {
             if (!c->loopPos) {
-                memset(p1, 0x80, n1);
-                if (p2)
-                    memset(p2, 0x80, n2);
+                memset(part1, 0x80, size1);
+                if (part2)
+                    memset(part2, 0x80, size2);
             }
             n = c->remain;
-            n -= TBSoundReadStream(&c->dec, (char*)p1, n < n1 ? n : n1, fp, c->compressed);
-            if (n && p2)
-                TBSoundReadStream(&c->dec, (char*)p2, n, fp, c->compressed);
+            n -= TBSoundReadStream(&c->dec, (char*)part1, n < size1 ? n : size1, fp, c->compressed);
+            if (n && part2)
+                TBSoundReadStream(&c->dec, (char*)part2, n, fp, c->compressed);
             if (c->loopPos) {
                 fseek(fp, c->loopPos, SEEK_SET);
                 fread(&n, 4, 1, fp);
@@ -859,21 +859,21 @@ int TBSoundDeviceDirect::Stream(int channel, int mode)
                     c->dec.step = 7;
                     c->dec.index = 0;
                 }
-                if (n1 > (DWORD)c->remain) {
-                    TBSoundReadStream(&c->dec, (char*)p1 + c->remain, n1 - c->remain, fp, c->compressed);
-                    if (p2)
-                        TBSoundReadStream(&c->dec, (char*)p2, n2, fp, c->compressed);
-                } else if (p2 && n2 + n1 > (DWORD)c->remain)
-                    TBSoundReadStream(&c->dec, (char*)p2 + (c->remain - n1), n2 - c->remain + n1, fp, c->compressed);
+                if (size1 > (DWORD)c->remain) {
+                    TBSoundReadStream(&c->dec, (char*)part1 + c->remain, size1 - c->remain, fp, c->compressed);
+                    if (part2)
+                        TBSoundReadStream(&c->dec, (char*)part2, size2, fp, c->compressed);
+                } else if (part2 && size2 + size1 > (DWORD)c->remain)
+                    TBSoundReadStream(&c->dec, (char*)part2 + (c->remain - size1), size2 - c->remain + size1, fp, c->compressed);
                 c->remain += n;
             }
         } else {
-            n1 = TBSoundReadStream(&c->dec, (char*)p1, n1, fp, c->compressed);
-            if (p2)
-                n2 = TBSoundReadStream(&c->dec, (char*)p2, n2, fp, c->compressed);
+            size1 = TBSoundReadStream(&c->dec, (char*)part1, size1, fp, c->compressed);
+            if (part2)
+                size2 = TBSoundReadStream(&c->dec, (char*)part2, size2, fp, c->compressed);
         }
-        c->buf->Unlock(p1, n1, p2, n2);
-        c->writePos += n1 + n2;
+        c->buf->Unlock(part1, size1, part2, size2);
+        c->writePos += size1 + size2;
         if (c->writePos >= TB_SOUND_RING)
             c->writePos -= TB_SOUND_RING;
         if (!fp) {
@@ -884,7 +884,7 @@ int TBSoundDeviceDirect::Stream(int channel, int mode)
             if (c->remain <= 0)
                 c->streaming = 2;
         } else if (c->fp) {
-            c->remain -= n1 + n2;
+            c->remain -= size1 + size2;
             if (c->remain <= 0) {
                 fclose(c->fp);
                 c->fp = 0;

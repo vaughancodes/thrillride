@@ -38,7 +38,7 @@ void TBBuffer::DrawSpans(TBSpanImage* img, int x, int y, float arg)
     unsigned int n;
     TBSpanRect r;
     GetClipEdges(&r);
-    TBSelectBlend(flags, GetF58());
+    TBSelectBlend(flags, GetPixelFormat());
     Lock(0);
     // fast path: whole image inside the clip
     if (x >= 0 && y >= 0 && d->w + x < (unsigned int)r.right && d->h + y < (unsigned int)r.bottom) {

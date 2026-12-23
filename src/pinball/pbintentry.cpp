@@ -30,7 +30,7 @@ LRESULT CALLBACK EntryDlgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     case WM_ENTERIDLE:
         TBDefDlgProc(hwnd, msg, wp, lp);
-        switch (g_lastKey) {
+        switch (g_tbKeyCode) {
         case 13:
             EndDialog(hwnd, 1);
             break;
@@ -38,7 +38,7 @@ LRESULT CALLBACK EntryDlgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
             EndDialog(hwnd, 0);
             break;
         }
-        PBInit_427b20();
+        PBInit_UpdateSound();
         return 1;
     case 0x2400:                // item notification, wp = item id
         switch (wp) {
@@ -64,7 +64,7 @@ bool __fastcall EntryDialog(const char* title, char* buf, int len)
     PauseGame(true);
     TBItem* focus = g_focusItem;
     TBInterface* savedUI = g_curInterface;
-    void* saved38 = g_489b38;
+    void* saved38 = g_tbDialogHwnd;
     TBInterface* ui = 0;
     g_focusItem = 0;
     ui = new TBInterface;
@@ -78,18 +78,18 @@ bool __fastcall EntryDialog(const char* title, char* buf, int len)
     g_entryBuf->SetPalette(g_entryPal);
     ui->SetBuffer(g_entryBuf);
     g_curInterface = ui;
-    CreateButton(0x55f2, title, g_uiFont, 0, 0);   // 0x55f2 title, 0x55f1 edit field
-    CreateButton(0x55f3, "OK", g_uiFont, 0, 0);
-    CreateButton(0x55f4, "Cancel", g_uiFont, 0, 0);
+    CreateButton(0x55f2, title, g_font20, 0, 0);   // 0x55f2 title, 0x55f1 edit field
+    CreateButton(0x55f3, "OK", g_font20, 0, 0);
+    CreateButton(0x55f4, "Cancel", g_font20, 0, 0);
     TBSetEditText(0x55f1, buf, len - 1);
     TBHotspotCapture(0x55f1, 0);
-    PBStub_424ef0(0x55f1);
+    PBStub(0x55f1);
     PBWaitForSounds();
     int r = TBDoDialog(ui, EntryDlgProc, 0, -7777, -7777);
     if (r == 1)
         strcpy(buf, TBGetEditText(0x55f1));
     g_curInterface = savedUI;
-    g_489b38 = saved38;
+    g_tbDialogHwnd = saved38;
     g_focusItem = focus;
     TBSetCurrentBuffer(prevBuf);
     if (ui)
@@ -100,7 +100,7 @@ bool __fastcall EntryDialog(const char* title, char* buf, int len)
         delete g_entryPal;
     g_entryPal = 0;
     PauseGame(false);
-    g_47c054 = 0;
+    g_demoTime = 0;
     return r != 0;
 }
 
@@ -191,7 +191,7 @@ int __fastcall GenericInterface(const char* text, const char* button, const char
 {
     PBText box;
     int w, h;
-    g_47c054 = 0;
+    g_demoTime = 0;
     g_genFormat = format;
     int cursor = TBSetCursorR(-3, 0);
     TBSetCursorR(-5, -1);
@@ -272,7 +272,7 @@ int __fastcall GenericInterface(const char* text, const char* button, const char
     TBInterface* ui = new TBInterface;
     ui->SetBuffer(g_genericBuf);
     ui->m_04 = 99;
-    void* saved38 = g_489b38;
+    void* saved38 = g_tbDialogHwnd;
     TBInterface* savedUI = g_curInterface;
     memset(g_genIds, 0, sizeof(g_genIds));
     g_curInterface = ui;
@@ -288,7 +288,7 @@ int __fastcall GenericInterface(const char* text, const char* button, const char
     TBSetCursorR(0, -1);
     int r = TBDoDialog(ui, GenericProc, 0, -7777, -7777);
     TBSetCursorR(-5, -1);
-    g_489b38 = saved38;
+    g_tbDialogHwnd = saved38;
     g_curInterface = savedUI;
     TBHotspotRemove(0, 99);
     g_focusItem = capture;
@@ -390,22 +390,22 @@ bool __fastcall JoyButton(int stick, int button);               // 0x004085c0
 extern int g_useJoystick;               // 0x0047b6dc
 extern int g_joyButtons[2][6];          // 0x0047b6e0
 void __fastcall TBButtonMoveMouse(unsigned int id, int x, int y); // 0x0043f280
-void __fastcall TB_438730(int a, int b);                        // 0x00438730
+void __fastcall TBHotspotRedraw(int a, int b);                        // 0x00438730
 extern TBPoint g_mouse;                 // 0x0048a9d0
-extern bool g_47c052;                   // 0x0047c052
+extern bool g_demoMode;                   // 0x0047c052
 DWORD g_genTimeout;                     // 0x00476e6c
 
 // Dialog proc for GenericInterface. Keys: the first letter of a button's text picks it (if no
 // other button starts with the same letter), Enter = 1, Esc = 0. Joystick buttons move the mouse
-// onto a button or press the default one. If g_47c052 is set the box closes itself with 1 after 5s.
+// onto a button or press the default one. If g_demoMode is set the box closes itself with 1 after 5s.
 // FUNCTION: PINBALL 0x00409d20
 LRESULT CALLBACK GenericProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {
     case WM_ENTERIDLE:
         TBDefDlgProc(hwnd, msg, wp, lp);
-        if (g_tbKeyEnter) {
-            int key = toupper(g_tbKeyEnter);
+        if (g_tbKeyChar) {
+            int key = toupper(g_tbKeyChar);
             int k1 = g_genBtnText1 ? toupper(*g_genBtnText1) : 0;
             int k2 = g_genBtnText2 ? toupper(*g_genBtnText2) : 0;
             int k3 = g_genBtnText3 ? toupper(*g_genBtnText3) : 0;
@@ -445,8 +445,8 @@ LRESULT CALLBACK GenericProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
                 }
             }
         }
-        PBInit_427b20();
-        switch (g_lastKey) {
+        PBInit_UpdateSound();
+        switch (g_tbKeyCode) {
         case 13:
             EndDialog(hwnd, 1);
             break;
@@ -458,7 +458,7 @@ LRESULT CALLBACK GenericProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     case WM_INITDIALOG: {
         TBDefDlgProc(hwnd, msg, wp, lp);
         g_genericBuf->SetWindow(hwnd);
-        TB_438730(99, 0);       // TBHotspotRedraw(id, group)
+        TBHotspotRedraw(99, 0);       // TBHotspotRedraw(id, group)
         for (int i = 0; g_genIds[i]; i++) {
             TBSetItemFlags(0x80, g_genIds[i], 0);
             TBItem* it = TBFindItem(g_genIds[i], 0);
@@ -469,7 +469,7 @@ LRESULT CALLBACK GenericProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         if (it)
             it->flags |= 0x20;
         TBFlushInput();
-        if (g_47c052)
+        if (g_demoMode)
             g_genTimeout = timeGetTime() + 5000;
         else
             g_genTimeout = 0;
@@ -527,7 +527,7 @@ LRESULT CALLBACK GenericProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         return lp;
     case 0x2403:                // idle tick
         if (g_genTimeout && timeGetTime() > g_genTimeout) {
-            g_47c052 = true;
+            g_demoMode = true;
             EndDialog(hwnd, 1);
         }
         break;
@@ -643,7 +643,7 @@ void __fastcall GenericDrawButton(TBItem* item)
 // FUNCTION: PINBALL 0x0040a630
 UINT __fastcall GenericButtonClick(TBItem* item, UINT flags)
 {
-    int buttons = g_mouseButtons;
+    int buttons = g_tbMouseLeft;
     if (!g_genClicked && buttons)
         return 0;
     g_genClicked = 1;
@@ -668,12 +668,12 @@ UINT __fastcall GenericButtonClick(TBItem* item, UINT flags)
         flags = g_genArmed;     // hover = inside, or the focused button still armed
     if (!flags) {
         item->m_24 = 0;
-        if (item == g_focusItem && !g_mouseButtons)
+        if (item == g_focusItem && !g_tbMouseLeft)
             g_focusItem = 0;
     } else {
         if (item == focus) {
             item->m_24 = 2;
-            if (!g_mouseButtons) {
+            if (!g_tbMouseLeft) {
                 item->m_24 = 0;
                 item->dirty = 1;
                 g_focusItem = 0;
@@ -743,18 +743,18 @@ void __fastcall PlayTimer(int op)
 // End-of-game check for player pl: score (against the 5th entry of the list for the current
 // settings preset; GetTableIndex gives 0-2 for the presets, 3 for custom settings),
 // most brass rings, ride photos and thrill points. Shows a box per record, saves the file if any
-// were set. Skipped for invalid players and when g_47c051/g_47bbc0/g_47bbc2 are set.
+// were set. Skipped for invalid players and when g_restoredGame/g_cheated/g_noHighScores are set.
 // FUNCTION: PINBALL 0x0040a8b0
 bool __fastcall CheckHighScore(PBPlayer* pl)
 {
     char buf[512];
     PlayTimer(3);
     PlayTimer(4);
-    if (g_47c051)
+    if (g_restoredGame)
         return false;
-    if (g_47bbc0)
+    if (g_cheated)
         return false;
-    if (g_47bbc2)
+    if (g_noHighScores)
         return false;
     if (!pl->IsValid())
         return false;
@@ -766,37 +766,37 @@ bool __fastcall CheckHighScore(PBPlayer* pl)
         sprintf(buf, "%s:\n%s\n%s", pl->name, "You got a high score!", FormatNumber(pl->score));
         GenericInterface(buf, "OK", 0, 0, "VerdanaB18.TBF", 0x27);
         e->score = pl->score;
-        e->level = g_47c06c;
-        e->m_1c = pl->m_7c;
+        e->level = g_gameNumBalls;
+        e->m_1c = (short)pl->lightsOut;
         e->times = g_playTimes;
         strncpy(e->name, pl->name, sizeof(e->name));
         SortHighScores();
         got = true;
     }
-    if (g_highScores.ext[0].count < pl->rings) {
-        sprintf(buf, "%s:\n%s\n(%s)", pl->name, "You got the most Brass Rings!", FormatNumber(pl->rings));
+    if (g_highScores.ext[0].count < pl->brassRings) {
+        sprintf(buf, "%s:\n%s\n(%s)", pl->name, "You got the most Brass Rings!", FormatNumber(pl->brassRings));
         GenericInterface(buf, "OK", 0, 0, "VerdanaB18.TBF", 0x27);
-        g_highScores.ext[0].count = pl->rings;
+        g_highScores.ext[0].count = pl->brassRings;
         strncpy(g_highScores.ext[0].name, pl->name, sizeof(g_highScores.ext[0].name));
         got = true;
     }
-    if (g_highScores.ext[1].count < pl->photos) {
-        sprintf(buf, "%s:\n%s\n(%s)", pl->name, "You got the most Ride Photos!", FormatNumber(pl->photos));
+    if (g_highScores.ext[1].count < pl->ridePhotos) {
+        sprintf(buf, "%s:\n%s\n(%s)", pl->name, "You got the most Ride Photos!", FormatNumber(pl->ridePhotos));
         GenericInterface(buf, "OK", 0, 0, "VerdanaB18.TBF", 0x27);
-        g_highScores.ext[1].count = pl->photos;
+        g_highScores.ext[1].count = pl->ridePhotos;
         strncpy(g_highScores.ext[1].name, pl->name, sizeof(g_highScores.ext[1].name));
         got = true;
     }
-    if (g_highScores.ext[2].count < pl->thrills) {
-        sprintf(buf, "%s:\n%s\n(%s)", pl->name, "You got the most Thrill Points!", FormatNumber(pl->thrills));
+    if (g_highScores.ext[2].count < pl->thrillPoints) {
+        sprintf(buf, "%s:\n%s\n(%s)", pl->name, "You got the most Thrill Points!", FormatNumber(pl->thrillPoints));
         GenericInterface(buf, "OK", 0, 0, "VerdanaB18.TBF", 0x27);
-        g_highScores.ext[2].count = pl->thrills;
+        g_highScores.ext[2].count = pl->thrillPoints;
         strncpy(g_highScores.ext[2].name, pl->name, sizeof(g_highScores.ext[2].name));
         got = true;
     }
     if (got) {
         SaveHighScores();
-        g_47bbc3 = true;
+        g_newHighScore = true;
     }
     ClearHighScores();
     return got;
@@ -1018,7 +1018,7 @@ void __fastcall BuildMarquee(int net)
     TBLoadText(12000, "MARQUEE.TBT", 0);
     for (int i = 0; i < 7; i++) {
         if (GetScoreLine(0, net, i)) {
-            strcat(buf, TBGetText(12012 + i * 3 + g_random.Random(3)));
+            strcat(buf, TBGetText(12012 + i * 3 + g_random.Rand(3)));
             GetScoreLine(buf, net, i);
             strcat(buf, g_marqueeSep);
         }
@@ -1087,14 +1087,14 @@ void __fastcall DrawBoxText(const char* text, int id, TBFont* font, TBBuffer* un
         x = r.w - ts.w + r.x;
         break;
     }
-    UINT old = g_curBuffer->m_color;
-    TBSetColorRGB(g_curBuffer, 0x1000000);
+    UINT old = g_tbCurBuffer->m_color;
+    TBSetColorRGB(g_tbCurBuffer, 0x1000000);
     font->DrawText(g_hsBuffer, text, x + 1, y + 2, -1);
     if (!shadow)
-        TBSetColorRGB(g_curBuffer, 0x103e022);
+        TBSetColorRGB(g_tbCurBuffer, 0x103e022);
     else
-        g_curBuffer->SetColor(old);
+        g_tbCurBuffer->SetColor(old);
     font->DrawText(g_hsBuffer, text, x, y, -1);
-    g_curBuffer->Present(&r, 1);
+    g_tbCurBuffer->Present(&r, 1);
     g_hsBuffer->SetClipRect(&clip);
 }

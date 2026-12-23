@@ -40,15 +40,15 @@ void __fastcall NewFlipper(char left, Vec3 pos)
     f->m_pivot.x = pos.x;
     f->m_pivot.y = pos.y;
     f->m_pivot.z = pos.z + 380.0f;   // ball-centre height
-    f->m_116 = 1;
+    f->m_enabled = 1;
     f->m_ballMask = 0;
-    f->m_e8 = 20.0f;
+    f->m_shotPower = 20.0f;
     f->m_left = left;
     f->m_restAngle = (float)(left ? 23 : -23);   // about 32 degrees down
     f->m_upAngle = (float)(left ? -18 : 18);   // about 25 degrees up
     f->m_numFrames = 6.0f;   // swing positions 0..6 = sprite frames
     f->m_value = 0.0f;
-    f->m_fc = 0;
+    f->m_keyHeld = 0;
     f->m_104 = 0.4f;
     f->m_angle = ((f->m_numFrames - f->m_value) * f->m_restAngle + f->m_value * f->m_upAngle) / f->m_numFrames;   // lerp rest -> up by m_value
     f->m_pivotC.c.x = pos.x;
@@ -65,7 +65,7 @@ void __fastcall NewFlipper(char left, Vec3 pos)
     f->m_y = 0;
     f->m_w = 0;
     f->m_h = 0;
-    f->m_14 = 0x1000;   // draw depth: behind everything until a ball passes over
+    f->m_depth = 0x1000;   // draw depth: behind everything until a ball passes over
     int n = g_numFlippers;
     if (left) {
         if (!(n & 1))
@@ -81,11 +81,11 @@ void __fastcall NewFlipper(char left, Vec3 pos)
     float px = f->m_pivotC.c.x;
     float py = f->m_pivotC.c.y;
     float tx = f->m_tipC.c.x;
-    f->m_tipC.r2 = 19600.0f;
+    f->m_tipC.rSq = 19600.0f;
     float d = tx - px;
     f->m_extent = (float)fabs(d) + 140.0f;
     float ty = f->m_tipC.c.y;
-    f->m_pivotC.r2 = r * r;
+    f->m_pivotC.rSq = r * r;
     f->m_curPivotC = f->m_pivotC;
     f->m_curTipC = *tc;
     int i = (int)floor(64.0f - (float)asin((r - 140.0f) / d) * 40.743664f) % 256;   // tangent angle; 40.74 = 256 / 2pi, 64 = quarter turn
@@ -252,10 +252,10 @@ bool __fastcall FlipperNearBall(PBFlipper* f, PBBall* b)
 }
 
 extern bool g_flippersHidden;   // 0x004769fc
-extern bool g_bb95;             // 0x0047bb95
-extern bool g_bb93;             // 0x0047bb93
-extern int g_flipKeyLeft;       // 0x0047bbac
-extern int g_flipKeyRight;      // 0x0047bbb0
+extern bool g_tilted;             // 0x0047bb95
+extern bool g_gameOver;             // 0x0047bb93
+extern int g_btnLeft;       // 0x0047bbac
+extern int g_btnRight;      // 0x0047bbb0
 
 int __fastcall FlipperKey(int side);
 float __fastcall FlipperDistSq(int idx, float px, float py);
@@ -314,26 +314,26 @@ void UpdateFlippers()
     int ballIdx;
 
     for (i = 0; i < g_numFlippers; i++) {
-        g_flippers[i]->m_fc = g_flippers[i]->m_116 && FlipperKey(g_flippers[i]->m_isLeft) ? 1 : 0;
+        g_flippers[i]->m_keyHeld = g_flippers[i]->m_enabled && FlipperKey(g_flippers[i]->m_isLeft) ? 1 : 0;
         for (k = 0; k < PB_MAX_BALLS; k++) {
             if (g_balls[k].m_active)
                 g_flipBallDist[i][k] = FlipperDistSq(i, g_balls[k].m_pos.x, g_balls[k].m_pos.y);
         }
     }
-    if (g_tableHooks->OnFlipperKey) {
+    if (g_tableDLL->FlipperKey) {
         leftCur = FlipperKey(0);
         rightCur = FlipperKey(1);
         if (leftCur && !g_prevFlipKeyL)
-            g_tableHooks->OnFlipperKey(-1);
+            g_tableDLL->FlipperKey(-1);
         if (rightCur && !g_prevFlipKeyR)
-            g_tableHooks->OnFlipperKey(1);
+            g_tableDLL->FlipperKey(1);
         g_prevFlipKeyL = leftCur;
         g_prevFlipKeyR = rightCur;
     }
     for (i = 0; i < g_numFlippers; i++) {
         pFlp = g_flippers[i];
         prev = pFlp->m_value;
-        if (!pFlp->m_fc)
+        if (!pFlp->m_keyHeld)
             fStep = -1.0f;
         else
             fStep = 0.8f;   // times 1.5 below
@@ -390,10 +390,10 @@ void UpdateFlippers()
         if (pFlp->m_value != prev) {
             if (pFlp->m_value == pFlp->m_numFrames) {
                 if (i < 2)
-                    PlaySound(pFlp->m_left ? 0xbba : 0xbbc, 0, 100, false, false, -1);
+                    PBPlaySound(pFlp->m_left ? 0xbba : 0xbbc, 0, 100, false, false, -1);
             } else if (pFlp->m_value == 0.0f) {
                 if (i < 2)
-                    PlaySound(pFlp->m_left ? 0xbb9 : 0xbbb, 0, 100, false, false, -1);
+                    PBPlaySound(pFlp->m_left ? 0xbb9 : 0xbbb, 0, 100, false, false, -1);
             }
         }
         pFlp->m_angle = fGoodAngle;
@@ -402,17 +402,17 @@ void UpdateFlippers()
             touch = FlipperNearest(pFlp, pBall->m_pos.x, pBall->m_pos.y);
             touch.z = 0.0f;
             power = (vlen = (float)sqrt(g_flipBallDist[i][pBall->m_index])) / 100.0f;   // ball distance from the outline before the flipper moved
-            if (!pFlp->m_fc)
+            if (!pFlp->m_keyHeld)
                 power *= 0.25f;   // falling flipper: weak push
             dx = touch.x - pFlp->m_pivot.x;
             dy = touch.y - pFlp->m_pivot.y;
             l = (float)sqrt(dx * dx + dy * dy + 100.0f);
-            power = 34.0f / l * pFlp->m_e8 * power;   // weaker the farther from the pivot
+            power = 34.0f / l * pFlp->m_shotPower * power;   // weaker the farther from the pivot
             dx = pBall->m_pos.x - touch.x;
             dy = pBall->m_pos.y - touch.y;
             deltaX = dx * power;
             deltaY = dy * power;
-            if (pFlp->m_fc) {
+            if (pFlp->m_keyHeld) {
                 toPt.x = pBall->m_pos.x + pBall->m_vel.x + deltaX;
                 toPt.y = pBall->m_pos.y + pBall->m_vel.y + deltaY;
             } else {
@@ -425,7 +425,7 @@ void UpdateFlippers()
             nTilt = 0;
             if (index >= 0 && index < 21)
                 nTilt = pFlp->m_timing.v[index];
-            if (!pFlp->m_fc) {
+            if (!pFlp->m_keyHeld) {
                 vAdd = toPt - pBall->m_pos;
             } else {
                 RotatePoint(&toPt, &touch, (float)(pFlp->m_left ? -nTilt : nTilt), &vAdd);
@@ -446,9 +446,9 @@ void UpdateFlippers()
 // FUNCTION: PINBALL 0x00405f30
 int __fastcall FlipperKey(int side)
 {
-    if (g_flippersHidden || g_bb95 || g_bb93)
+    if (g_flippersHidden || g_tilted || g_gameOver)
         return 0;
-    return side == 1 ? g_flipKeyRight : g_flipKeyLeft;
+    return side == 1 ? g_btnRight : g_btnLeft;
 }
 
 // Squared distance from (px, py) to the nearest part of flipper idx's outline.
@@ -470,7 +470,7 @@ float __fastcall FlipperDistSq(int idx, float px, float py)
 bool __fastcall FlipperTouchesBall(PBFlipper* f, PBBall* b)
 {
     if (FlipperNearBall(f, b)) {
-        f->m_ballMask |= b->m_80;
+        f->m_ballMask |= b->m_mask;
         if (f->m_curSeg1.DistSq(b->m_pos.x + b->m_vel.x, b->m_vel.y + b->m_pos.y) < 144400.0f)
             return true;
         if (f->m_curSeg2.DistSq(b->m_pos.x + b->m_vel.x, b->m_vel.y + b->m_pos.y) < 144400.0f)
@@ -492,7 +492,7 @@ int __fastcall FlipperClosestBall(PBFlipper* f)
     for (int i = 0; i < PB_MAX_BALLS; i++) {
         PBBall* b = &g_balls[i];
         if (b->m_active && FlipperNearBall(f, b)) {
-            f->m_ballMask |= b->m_80;
+            f->m_ballMask |= b->m_mask;
             float d = f->m_curSeg1.DistSq(b->m_pos.x, b->m_pos.y);
             if (d < 144400.0f && d < bestD) {
                 bestD = d;
@@ -580,7 +580,7 @@ Vec3 __fastcall CircleNearest(PBCircle* ci, float px, float py)
     Vec3 r;
     float dx = px - ci->c.x;
     float dy = py - ci->c.y;
-    float k = (float)sqrt((dx * dx + dy * dy) / ci->r2);
+    float k = (float)sqrt((dx * dx + dy * dy) / ci->rSq);
     r.x = dx / k + ci->c.x;
     r.y = dy / k + ci->c.y;
     return r;

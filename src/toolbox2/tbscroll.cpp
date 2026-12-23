@@ -13,7 +13,7 @@
 // File data after the TBIButton part: u32 version (ignored), u32 flags, u32 buddy item id,
 // u16 repeat rate, u16 step, then the four part image ids.
 // FUNCTION: PINBALL 0x00450a00
-TBIScrollBar::TBIScrollBar(int a, int b, TBBFile* f) : TBIButton(a, b, f)
+TBIScrollBar::TBIScrollBar(int itf, int type, TBBFile* f) : TBIButton(itf, type, f)
 {
     Init();
     if (f) {
@@ -52,7 +52,7 @@ void TBIScrollBar::Init()
     m_pressed = -1;
     m_enabled = 0xffffffff;
     for (int i = 0; i < 4; i++)
-        m_parts[i].m_10 = -1;
+        m_parts[i].m_drawnFrame = -1;
 }
 
 // Animation of a button background (toolbox1 TBAnim); only GetFrameRect.
@@ -68,9 +68,9 @@ struct TBIBackground {
 };
 struct TBIMousePos { int x, y; };
 extern TBIMousePos g_tbMousePos;    // 0x0048a9d0
-extern int g_tbMouseButtons;        // 0x0048aa00
+extern int g_tbMouseLeft;        // 0x0048aa00
 extern TBIBuffer* g_tbMouseBuffer;  // 0x0048aa0c
-void __fastcall TBSound_Play(int id, int a, int b, int c, int vol, int d);  // 0x004411d0
+void __fastcall TBSound_Play(int id, int prio, int flags, int pan, int vol, int freq);  // 0x004411d0
 void __fastcall TBSendItemFlags(int id, int flags);    // 0x00438620
 int __fastcall TBScrollBarKey(int id, int key, int mods);
 extern TBIButton* g_tbFocusItem;    // 0x0048aa70 (also the mouse-capture item)
@@ -147,7 +147,7 @@ unsigned int TBIScrollBar::Handle(unsigned int flags)
                 Scroll(m_step);
                 break;
             case 2: {
-                if (g_tbMouseButtons & 6) {
+                if (g_tbMouseLeft & 6) {
                     if ((char)(m_sbFlags >> 2) & 1)
                         s_dragStart = g_tbMousePos.x;
                     else
@@ -178,7 +178,7 @@ unsigned int TBIScrollBar::Handle(unsigned int flags)
                         m = g_tbMousePos.y - y;
                     int dir = m < ThumbOffset() + m_parts[3].m_offset ? -1 : 1;
                     Scroll(m_page * dir);
-                } else if (g_tbMouseButtons & 6) {
+                } else if (g_tbMouseLeft & 6) {
                     int range = m_max - m_min;
                     int len = TrackLength();
                     if (range && len) {
@@ -226,7 +226,7 @@ void TBIScrollBar::Draw()
         else
             axis = &m_imageY;
         int off = ThumbOffset() + (m_parts[3].m_offset - m_parts[2].m_offset);
-        int image = m_54;
+        int image = m_anim;
         unsigned int fl = m_flags;
         m_flags = fl & ~0x40;
         for (int k = 0; k < 4; k++) {
@@ -234,24 +234,24 @@ void TBIScrollBar::Draw()
             if (m_parts[part].m_image) {
                 if (part == 2)
                     *axis += off;
-                m_64 = m_parts[part].m_frame;
-                m_frame = m_parts[part].m_10;
-                m_54 = m_parts[part].m_image;
+                m_frame = m_parts[part].m_frame;
+                m_drawnFrame = m_parts[part].m_drawnFrame;
+                m_anim = m_parts[part].m_image;
                 if (m_layout && !m_parts[2].m_image) {
                     TBButtonRedraw(m_id);
-                    m_parts[part].m_10 = -1;
+                    m_parts[part].m_drawnFrame = -1;
                 }
                 if ((1 << part) & m_enabled) {
                     BaseDraw();
-                    m_parts[part].m_10 = m_64;
+                    m_parts[part].m_drawnFrame = m_frame;
                 }
                 if (part == 2)
                     *axis -= off;
             } else
-                m_parts[part].m_10 = -1;
+                m_parts[part].m_drawnFrame = -1;
         }
         m_flags = fl;
-        m_54 = image;
+        m_anim = image;
     }
 }
 
@@ -286,9 +286,9 @@ bool TBIScrollBar::Save(TBBFile* f)
 // Slot 3: flags & 4 is passed on with TBSendItemFlags; otherwise the current key goes to TBScrollBarKey
 // unless another item has the focus. Returns -1 if the key was used.
 // FUNCTION: PINBALL 0x004511d0
-int TBIScrollBar::V0c(int flags)
+int TBIScrollBar::OnFocus(int how)
 {
-    if (flags & 4) {
+    if (how & 4) {
         TBSendItemFlags(m_id, 4);
         return 1;
     }
@@ -355,7 +355,7 @@ int TBIScrollBar::HitPart(int part)
             else
                 in = true;
             bool ret = false;
-            if (g_tbMouseButtons) {
+            if (g_tbMouseLeft) {
                 if (part == 2 && (in || m_pressed == part))
                     ret = true;
                 else
@@ -364,14 +364,14 @@ int TBIScrollBar::HitPart(int part)
             int old = p->m_frame;
             if (!in) {
                 p->m_frame = p->m_frameBase;
-                if (part == m_pressed && !g_tbMouseButtons)
+                if (part == m_pressed && !g_tbMouseLeft)
                     m_pressed = -1;
             } else {
                 if (part == m_pressed) {
                     if (old < p->m_frames + p->m_frameBase - 1) {
                         p->m_frame = old + 1;
                         REPEAT->Get(1);
-                    } else if (!g_tbMouseButtons) {
+                    } else if (!g_tbMouseLeft) {
                         p->m_frame = p->m_frameBase;
                         m_dirty = 1;
                         g_tbScrollLastPart = m_pressed;
@@ -387,13 +387,13 @@ int TBIScrollBar::HitPart(int part)
                             ret = true;
                         }
                     }
-                } else if (!g_tbMouseButtons) {
+                } else if (!g_tbMouseLeft) {
                     p->m_frame = (p->m_frames > 1) + p->m_frameBase;
                     if (p->m_frame != old && g_tbScrollLastPart != part)
                         { int snd = GetColor(1); TBSound_Play(snd, 0, 0, 0, -1, 0); }
                     g_tbScrollLastPart = -1;
                 }
-                if (g_tbMouseButtons & 6) {
+                if (g_tbMouseLeft & 6) {
                     m_pressed = part;
                     s_repeat.m_max = 500;
                     REPEAT->Get(1);
@@ -543,10 +543,10 @@ unsigned int TBIScrollBar::SetPartImage(int part, unsigned int image)
             m_parts[part].m_length = ((char)(m_sbFlags >> 2) & 1) ? r.w : r.h;
         }
         if (part == 3) {
-            m_54 = m_parts[3].m_image;
+            m_anim = m_parts[3].m_image;
             m_frameBase = m_parts[3].m_frameBase;
             m_frames = m_parts[3].m_frames;
-            m_64 = m_parts[3].m_frame;
+            m_frame = m_parts[3].m_frame;
         }
         if (m_parts[3].m_image == 0) {
             int off = 0;

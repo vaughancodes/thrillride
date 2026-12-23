@@ -106,7 +106,7 @@ bool __fastcall CryptWrite(TBStream* s, const void* data, unsigned int size, boo
         PBAssert(buf != 0, true, CRYPT_FILE, 0xd1, 0);
         memcpy(buf + 4, data, size);
         for (int i = 0; i < 4; i++)
-            buf[i] = (unsigned char)g_random.NextShort();
+            buf[i] = (unsigned char)g_random.Next();
     }
     CryptHeader hdr;
     hdr.sum = CryptChecksum(p, total);

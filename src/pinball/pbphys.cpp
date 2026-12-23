@@ -1,6 +1,6 @@
 // pbphys.cpp - collision record pool, wire riding, and input.
 // A ball on a wire (m_state 2) leaves normal physics and slides along the wire's vertex path:
-// its speed comes from conserving m_dc = g*height + speed^2/2, so it slows going up and can roll
+// its speed comes from conserving m_wireEnergy = g*height + speed^2/2, so it slows going up and can roll
 // back. The rest of the file is DirectInput keyboard and winmm joystick polling, plus a hidden
 // dialog's proc.
 #include <windows.h>
@@ -30,7 +30,7 @@ struct PBWirePt {
 };
 
 // Puts the ball at the start of wire `wire`, moving along the first segment at `speed`;
-// m_dc = height * g + speed^2 / 2 is the energy kept while following the wire.
+// m_wireEnergy = height * g + speed^2 / 2 is the energy kept while following the wire.
 // DECOMP: Length(d) before the stores gives the fst of d.y; the Drop() result in a local lets the
 // DECOMP: 0.5 multiply sink past the last stores.
 // FUNCTION: PINBALL 0x00407e60
@@ -45,13 +45,13 @@ void __fastcall PutOnWire(PBBall* b, int wire, float speed, float g)
     b->m_wireSeg = 0;
     b->m_pos = p0;
     b->m_wire = wire;
-    b->m_e0 = g;
+    b->m_wireGravity = g;
     b->m_vel.x = d.x * speed / len;
     b->m_vel.y = d.y * speed / len;
     b->m_vel.z = d.z * speed / len;
     float e = ((PBWirePt*)&p0)->Drop(g);
-    b->m_dc = e + speed * speed * 0.5f;
-    b->m_e8 = 0;
+    b->m_wireEnergy = e + speed * speed * 0.5f;
+    b->m_wireEnd = 0;
     b->m_wireDir = 1;
     b->m_ec = -1;
 }
@@ -64,8 +64,8 @@ float PBWirePt::Drop(float k)
 
 // Moves a ball that is riding a wire (m_state 2) along the wire path for one step.
 // The step length is the energy-derived speed (at least 10). Running out of energy turns the
-// ball back (m_wireDir 0). Falling off either end ends the ride: m_e8 = +1 off the far end, -1
-// back off the start, and the wire's Collide_ proc is called (also every step mid-wire, m_e8 0).
+// ball back (m_wireDir 0). Falling off either end ends the ride: m_wireEnd = +1 off the far end, -1
+// back off the start, and the wire's Collide_ proc is called (also every step mid-wire, m_wireEnd 0).
 // DECOMP: Wave 10: the partial step is the vector add `b->m_pos = b->m_pos + MakeVec3(...)` inside the
 // DECOMP: loop (0.874 -> 0.978). Left: ours CSEs `lea [esi+0xc]` (&m_pos) across the loop blocks
 // DECOMP: where the original recomputes it, and the add's temps land in other slots.
@@ -78,7 +78,7 @@ float PBWirePt::Drop(float k)
 void __fastcall FollowWire(PBBall* b)
 {
     PBWire* w = &g_table->m_wires[b->m_wire];
-    float e = (b->m_dc - ((PBWirePt*)&b->m_pos)->Drop(b->m_e0)) * 2.0f;   // speed^2
+    float e = (b->m_wireEnergy - ((PBWirePt*)&b->m_pos)->Drop(b->m_wireGravity)) * 2.0f;   // speed^2
     if (e <= 0.0f) {
         b->m_wireDir = 0;
         e = -e;
@@ -116,7 +116,7 @@ void __fastcall FollowWire(PBBall* b)
                 b->m_vel.y = (d.y - 4.0f) * speed / len;   // exit velocity nudged by (0, -4, -2)
                 b->m_vel.z = (d.z - 2.0f) * speed / len;
                 if (w->m_onEnd) {
-                    b->m_e8 = 0;
+                    b->m_wireEnd = 0;
                     w->m_onEnd(b);
                 }
                 return;
@@ -136,11 +136,11 @@ void __fastcall FollowWire(PBBall* b)
     b->m_wire = -1;
     b->m_wireSeg = -1;
     b->m_state = 0;
-    b->m_dc = -1.0f;
+    b->m_wireEnergy = -1.0f;
     b->m_wireDir = 0;
     if (b->m_pos.z < 380.0f)   // not below the floor
         b->m_pos.z = 380.0f;
-    b->m_e8 = dir ? 1 : -1;
+    b->m_wireEnd = dir ? 1 : -1;
     if (w->m_onEnd)
         w->m_onEnd(b);
     // DECOMP: dead edge (no code) from the end into the hit block just past its m_pos add. The extra
@@ -351,8 +351,8 @@ LRESULT CALLBACK TBDefDlgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);   // 0
 void __fastcall TBSetItemProcs(int id, void* draw, PBItemFn click, int x);  // 0x00438a20
 TBItem* __fastcall TBFindItem(int id, int group);                           // 0x004382b0
 UINT __fastcall SecretDlgTick(TBItem* item, UINT flags);                    // 0x00408600 (DECOMP: not attempted)
-extern int g_48aa00;                // 0x0048aa00
-extern int g_48aa24;                // 0x0048aa24
+extern int g_tbMouseLeft;                // 0x0048aa00
+extern int g_tbKeyChar;                // 0x0048aa24
 char g_secretDone;                  // 0x00476c20
 int g_secretTimer;                  // 0x00476c24
 TBItem* g_secretItem;               // 0x00476c2c
@@ -373,7 +373,7 @@ LRESULT CALLBACK SecretDlgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     case WM_ENTERIDLE:
         TBDefDlgProc(hwnd, WM_ENTERIDLE, wp, lp);
-        if (g_48aa00 || g_48aa24 || g_secretDone)
+        if (g_tbMouseLeft || g_tbKeyChar || g_secretDone)
             SendMessageA(hwnd, WM_CLOSE, 0, 0);
         return 1;
     }

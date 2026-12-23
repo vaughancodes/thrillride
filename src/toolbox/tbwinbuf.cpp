@@ -85,7 +85,7 @@ TBWinBuffer::TBWinBuffer(HWND wnd, int bits, int alloc) : TBBuffer(0, 0, 0, 0)
             TBError("TBWinBuffer : Invalid window handle specified! - %p", wnd);
         } else {
             m_bpp = GetDeviceCaps(dc, BITSPIXEL) / 8;
-            ReleaseDC(wnd, dc);
+            ::ReleaseDC(wnd, dc);
         }
     }
     RECT rc;
@@ -143,7 +143,7 @@ void TBWinBuffer::AllocateImage()
     HDC dc = ::GetDC(0);
     memset(pe, 0, sizeof(pe));
     GetSystemPaletteEntries(dc, 0, 256, pe);
-    ReleaseDC(0, dc);
+    ::ReleaseDC(0, dc);
     bmi.h.biSize = sizeof(BITMAPINFOHEADER);
     bmi.h.biWidth = m_width;
     bmi.h.biHeight = -m_height;         // top-down DIB
@@ -248,20 +248,20 @@ void TBWinBuffer::Invalidate(RECT* r)
 // Lock/Unlock nest; the outermost pair gets/releases the window DC with the game palette
 // selected (used while blitting to the window).
 // FUNCTION: PINBALL 0x00439790
-void TBWinBuffer::Lock(int a)
+void TBWinBuffer::Lock(int wantDC)
 {
-    if (a && m_lock++ == 0 && m_wnd) {
+    if (wantDC && m_lock++ == 0 && m_wnd) {
         m_dc = ::GetDC(m_wnd);
         m_oldPal = SelectPalette(m_dc, g_tbHPalette, FALSE);
     }
 }
 
 // FUNCTION: PINBALL 0x004397d0
-void TBWinBuffer::Unlock(int a)
+void TBWinBuffer::Unlock(int wantDC)
 {
-    if (a && --m_lock == 0 && m_wnd) {
+    if (wantDC && --m_lock == 0 && m_wnd) {
         SelectPalette(m_dc, m_oldPal, FALSE);
-        ReleaseDC(m_wnd, m_dc);
+        ::ReleaseDC(m_wnd, m_dc);
         m_dc = 0;
     }
 }
@@ -305,7 +305,7 @@ void TBWinBuffer::Paint(HWND wnd, HDC dc)
 }
 
 // FUNCTION: PINBALL 0x004398e0
-void TBWinBuffer::SetPalette(int how)
+void TBWinBuffer::RealizePalette(int how)
 {
     TBRealizePalette(m_palette, how);
 }
@@ -391,7 +391,7 @@ void __fastcall TBRealizePalette(TBPalette* pal, unsigned int how)
 
 // Copies p into the buffer's palette; an 8-bit buffer also gets its DIB colour table updated.
 // FUNCTION: PINBALL 0x00439b10
-void TBWinBuffer::SetColors(TBPalette* p)
+void TBWinBuffer::SetPalette(TBPalette* p)
 {
     if (m_palette && p && !(*m_palette == *p)) {
         *m_palette = *p;

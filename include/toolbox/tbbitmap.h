@@ -10,11 +10,11 @@ class TBBFile;
 struct TBBitmap {
     short width;          // +0x00
     short height;         // +0x02
-    short unk04;          // +0x04
+    short depth;          // +0x04 bytes per pixel
     short pitch;          // +0x06 bytes per row
     unsigned char* bits;  // +0x08 0 until loaded
-    int unk0c;            // +0x0c
-    int unk10;            // +0x10
+    int pal;              // +0x0c palette / 16-bit remap
+    int flags;            // +0x10 image flags (&3: packed / RLE)
 };
 
 extern int g_tbBitmapError;  // 0x48da98: 1 = no file, 8 = stop trying formats
@@ -41,14 +41,14 @@ public:
 
     TBBFile* m_file;      // +0x18
     int m_count;          // +0x1c
-    int m_unk20;          // +0x20
+    int m_depth;          // +0x20 bytes per pixel
     unsigned int m_flags; // +0x24  1: ?, 2: load all now, 0x80: ?, 0x100: keep TBBFile open
     TBBitmap* m_bitmaps;  // +0x28
-    void* m_unk2c;        // +0x2c
-    void* m_unk30;        // +0x30
-    void* m_unk34;        // +0x34
-    void* m_unk38;        // +0x38
-    int m_unk3c;          // +0x3c
+    void* m_palette;      // +0x2c TBPalette*
+    void* m_remap;        // +0x30 256-byte colour remap (MAP: chunk)
+    void* m_offsets;      // +0x34 file offset of each bitmap
+    void* m_rel;          // +0x38 REL: chunk
+    int m_version;        // +0x3c file version
 };
 
 int __fastcall TBSetBitmapOption(int value);  // 0x433970 (returns previous)

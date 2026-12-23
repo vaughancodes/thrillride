@@ -12,7 +12,7 @@
 static volatile bool s_inAssert;     // 0x00489748  stops an assert inside the message box recursing
 static char s_formatBuf[512];        // 0x00489548  PBFormat result; overwritten by the next call
 
-extern int g_47b754;                 // screen bit depth
+extern int g_bitDepth; // 0x0047b754 screen bit depth
 struct PBRectU {
     int x, y, w, h;
     PBRectU(int ax, int ay, int aw, int ah) { x = ax; y = ay; w = aw; h = ah; }
@@ -28,10 +28,10 @@ public:
     int x800;
 };
 struct PBSurfaceC {
-    virtual void v00();
+    virtual void Destroy();                          // +0x00 (deleting dtor slot)
     virtual void Update(PBRectU* r);                 // +0x04
-    virtual void v08(); virtual void v0c();
-    virtual void v10(int a);                         // +0x10
+    virtual void Lock(int a); virtual void Unlock(int a);
+    virtual void RealizePalette(int a);                         // +0x10
     virtual void SetPalette(TBPalette* pal);         // +0x14
     char pad04[0x0c - 4];
     unsigned char* m_bits;           // +0x0c
@@ -52,7 +52,7 @@ unsigned int __fastcall PBLerpByte(unsigned int a, unsigned int b, unsigned int 
 void __fastcall PBFadePalette(PBSurfaceC* buf, TBPalette* pal, int first, int count, int from,
                               int to, int step, int r, int g, int b)
 {
-    if (g_47b754 != 8)
+    if (g_bitDepth != 8)
         return;
     TBPalette tmp(pal);
     int end = to + step;
@@ -65,7 +65,7 @@ void __fastcall PBFadePalette(PBSurfaceC* buf, TBPalette* pal, int first, int co
             d->peBlue = PBLerpByte(e->peBlue, b, v, 0x100);
         }
         buf->SetPalette(&tmp);
-        buf->v10(0);
+        buf->RealizePalette(0);
         {
             PBRectU rc(0, 0, buf->m_width, buf->m_height);
             buf->Update(&rc);
@@ -109,11 +109,11 @@ void __fastcall PBRemapPalette(PBSurfaceC* buf, TBPalette* pal)
 }
 
 unsigned int __fastcall PBMapColor(PBSurfaceC* s, unsigned int c);            // 0x0042e1d0
-void __fastcall SetCursorImage(int which, TBBuffer* img);                      // 0x0042ca50
+void __fastcall SetFadeImage(int which, TBBuffer* img);                      // 0x0042ca50
 void __fastcall PBFadeScreen(TBBuffer* surf, bool unused, float speed);        // 0x0042cb90
-void __fastcall PBInit_427ea0();                                               // 0x00427ea0
+void __fastcall PBInit_FlushMusic();                                               // 0x00427ea0
 void __fastcall PBQueueMusic(int track, int mode, int slot);                   // 0x00427ec0
-void __fastcall PBInit_427b20();                                               // 0x00427b20
+void __fastcall PBInit_UpdateSound();                                               // 0x00427b20
 bool __fastcall PBInit_SoundBusyB();         // = PBInit_SoundBusy 0x00427e70 (caller tests al)
 void __fastcall PBArle_ShadeMask(const char* fmt, int mask);                   // 0x00418740
 void __fastcall PBDraw_LoadBackground(const char* name);                       // 0x00416590
@@ -136,12 +136,12 @@ extern TBBuffer* g_frontBuf;     // 0x00489424
 void __fastcall PBApi_ResetScreen()
 {
     char path[0x50];
-    SetCursorImage(1, g_backBuf);
+    SetFadeImage(1, g_backBuf);
     g_backBuf->Clear(PBMapColor((PBSurfaceC*)g_backBuf, 0x1000000));
-    SetCursorImage(2, g_backBuf);
+    SetFadeImage(2, g_backBuf);
     PBFadeScreen(g_backBuf, false, 4.0f);
-    SetCursorImage(1, g_backBuf);
-    PBInit_427ea0();
+    SetFadeImage(1, g_backBuf);
+    PBInit_FlushMusic();
     PBQueueMusic(0x53, 0, -1);
     PBQueueMusic(0x54, 0, -1);
     PBQueueMusic(0x55, 0, -1);
@@ -152,7 +152,7 @@ void __fastcall PBApi_ResetScreen()
         TBInput::Update();
         TBInput::SetCursor((unsigned int)-1, (unsigned int)-1);
         TBInput::SetCursor(0, 0);
-        PBInit_427b20();
+        PBInit_UpdateSound();
         if (!PBInit_SoundBusyB() && i > 100)
             break;
         i++;
@@ -169,19 +169,19 @@ void __fastcall PBApi_ResetScreen()
         ResetFlippers(true, false);
     }
     PBPlaySound(0xd02, 0, 100, false, false, -1);
-    SetCursorImage(2, g_backBuf);
+    SetFadeImage(2, g_backBuf);
     PBFadeScreen(g_backBuf, false, 2.0f);
 }
 
 struct PBZoneU { char pad[0x114]; char dirty; };      // view of PBZone (pbtblapi.h)
 struct PB3DBlock10;                                   // z-buffer block (pb3d.cpp)
-struct PBZBufU { char pad[0x10]; void* data; };
-extern int g_numZones;               // 0x0047bb68
-extern PBZoneU** g_zones;            // 0x004769f8
-extern PBZBufU* g_zbuf;              // 0x00489410
+struct PBZBuffer { char pad[0x10]; void* m_data; };
+extern int g_numFlippers;               // 0x0047bb68
+extern PBZoneU** g_flippers;            // 0x004769f8
+extern PBZBuffer* g_zbuf;              // 0x00489410
 extern void* g_zBuffer;              // 0x0047b128
-PBZBufU* __fastcall LoadZBuffer(const char* name);            // 0x004015c0
-void __fastcall FreeBlock10(PBZBufU* b);                       // 0x00401740
+PBZBuffer* __fastcall LoadZBuffer(const char* name);            // 0x004015c0
+void __fastcall FreeZBuffer(PBZBuffer* b);                       // 0x00401740
 void __fastcall PBArle_LoadAndDraw(const char* name, int frame);   // 0x00418720
 
 // Table API +0xe0: swap the table art. `background` reloads <table>.TBB and marks every zone
@@ -194,19 +194,19 @@ void __fastcall PBApi_LoadArt(int frame, const char* name, bool zbuf, bool backg
     if (background) {
         PBGetTableFilename(path, ".TBB");
         PBDraw_LoadBackground(path);
-        for (int i = 0; i < g_numZones; i++)
-            g_zones[i]->dirty = 1;
+        for (int i = 0; i < g_numFlippers; i++)
+            g_flippers[i]->dirty = 1;
         PBLight_DrawAll();
     }
     if (zbuf) {
         if (g_zbuf)
-            FreeBlock10(g_zbuf);
+            FreeZBuffer(g_zbuf);
         PBGetTableFilename(path, ".ZBX");
         g_zbuf = LoadZBuffer(path);
         if (!g_zbuf)
             PBError("Invalid game resource file. Please re-install Pinball.", true);
         else
-            g_zBuffer = g_zbuf->data;
+            g_zBuffer = g_zbuf->m_data;
     }
     if (frame >= 0 && name)
         PBArle_LoadAndDraw(name, frame);
@@ -252,14 +252,14 @@ bool __fastcall PBShellOpen(const char* target, bool inGameDir, bool minimizeFir
         target = path;
     }
     if (minimizeFirst) {
-        ShowWindow(g_hMainWnd, SW_MINIMIZE);
+        ShowWindow(g_tbHwnd, SW_MINIMIZE);
         TBPumpMessages(0, 0);
         Sleep(250);
         TBPumpMessages(0, 0);
     }
-    if ((int)ShellExecuteA(g_hMainWnd, "open", target, 0, 0, SW_SHOWNORMAL) > 32) {   // <= 32 = error code
+    if ((int)ShellExecuteA(g_tbHwnd, "open", target, 0, 0, SW_SHOWNORMAL) > 32) {   // <= 32 = error code
         if (minimizeAfter)
-            ShowWindow(g_hMainWnd, SW_MINIMIZE);
+            ShowWindow(g_tbHwnd, SW_MINIMIZE);
         return true;
     }
     return false;
@@ -291,8 +291,8 @@ bool __fastcall PBAssert(bool cond, bool fatal, const char* file, int line, cons
     if (cond || s_inAssert)
         return false;
     s_inAssert = true;
-    if (fatal && g_48942c != 0 && g_hMainWnd != 0)
-        ShowWindow(g_hMainWnd, SW_MINIMIZE);
+    if (fatal && g_ddBuffer != 0 && g_tbHwnd != 0)
+        ShowWindow(g_tbHwnd, SW_MINIMIZE);
     char buf[1024];
     buf[0] = 0;
     if (msg)
@@ -304,7 +304,7 @@ bool __fastcall PBAssert(bool cond, bool fatal, const char* file, int line, cons
         sprintf(buf + strlen(buf), "\r\n\r\n   %s %s (#%d)\r\n", "File:", file, line);
     }
     MessageBeep(0);
-    MessageBoxA(g_hMainWnd, buf, "Internal error.",
+    MessageBoxA(g_tbHwnd, buf, "Internal error.",
                 fatal ? MB_TASKMODAL | MB_ICONHAND : MB_TASKMODAL | MB_ICONEXCLAMATION);
     if (fatal)
         PBQuit();
@@ -410,7 +410,7 @@ void __fastcall PBWaitForSounds()
     do {
         TBPumpMessages(0, 0);
         TBSoundIdle();
-    } while (g_48aa00 || g_48aa04 || g_48aa14);
+    } while (g_tbMouseLeft || g_tbMouseRight || g_tbKeyCode);
 }
 
 
@@ -450,21 +450,21 @@ int __fastcall TBSound_Suspend(unsigned int id, int on);   // 0x00441320
 void TBPauseInput();                                        // 0x004376c0
 extern TBBuffer* g_overlayBuf;   // 0x00489430
 extern TBBuffer* g_backBuf;      // 0x00489428
-extern int g_48aa2c;
-extern int g_47b75c;             // screen width in mm-ish units (< 0x60: half-size video)
+extern int g_tbKeyMods;              // 0x0048aa2c
+extern int g_detailLevel; // 0x0047b75c screen width in mm-ish units (< 0x60: half-size video)
 
 // DECOMP: whole-buffer invalidate as a helper: x/y stores before the w/h loads (0x42e700).
 static inline void InvalidateWhole(TBBuffer* b) { b->Invalidate(&TBRect(0, 0, b->width, b->height)); }
 
 // Plays data\<name>.avi from the CD centred on an 800x600 black screen.
 // Sound is suspended and the game's buffer detached from the window during playback. Movies
-// are 640x480 ("intro" is 800x600), shown at half size when g_47b75c < 0x60.
+// are 640x480 ("intro" is 800x600), shown at half size when g_detailLevel < 0x60.
 // FUNCTION: PINBALL 0x0042e700
 void __fastcall PBPlayMovie(const char* name)
 {
     TBSound_Suspend(-1, 1);
-    TBWinBuffer* buf = new TBWinBuffer(800, 600, g_47b754, 1);
-    buf->SetWindow(g_hMainWnd);
+    TBWinBuffer* buf = new TBWinBuffer(800, 600, g_bitDepth, 1);
+    buf->SetWindow(g_tbHwnd);
     if (g_overlayBuf) {
         ((TBWinBuffer*)g_overlayBuf)->SetWindow(0);
         buf->SetPalette((int)g_overlayBuf->palette);
@@ -472,19 +472,19 @@ void __fastcall PBPlayMovie(const char* name)
         ((TBWinBuffer*)g_backBuf)->SetWindow(0);
         buf->SetPalette((int)g_backBuf->palette);
     }
-    buf->v10(0);
+    buf->RealizePalette(0);
     buf->Clear(0);
     buf->Invalidate(&TBRect(0, 0, buf->width, buf->height));
     delete buf;
     TBPauseInput();
     TBSoundIdle();
-    while (g_48aa00 || g_48aa04 || g_48aa24 || g_48aa2c || g_48aa14) {   // wait for keys up so they don't skip the movie
+    while (g_tbMouseLeft || g_tbMouseRight || g_tbKeyChar || g_tbKeyMods || g_tbKeyCode) {   // wait for keys up so they don't skip the movie
         TBPumpMessages(0, 0);
         TBSoundIdle();
-        if (g_48aa2c & 0x10) {
-            g_48aa24 = 0;
-            g_48aa14 = 0;
-            g_48aa2c &= ~0x10;
+        if (g_tbKeyMods & 0x10) {
+            g_tbKeyChar = 0;
+            g_tbKeyCode = 0;
+            g_tbKeyMods &= ~0x10;
         }
     }
     char path[260];
@@ -500,7 +500,7 @@ void __fastcall PBPlayMovie(const char* name)
         w = 800;
         h = 600;
     }
-    if (g_47b75c < 0x60) {
+    if (g_detailLevel < 0x60) {
         w /= 2;
         h /= 2;
     }
@@ -509,12 +509,12 @@ void __fastcall PBPlayMovie(const char* name)
     TBAvi* avi = new TBAvi(0, path, x, y, w, h, 0);   // ctor plays it to the end
     delete avi;
     if (g_overlayBuf) {
-        ((TBWinBuffer*)g_overlayBuf)->SetWindow(g_hMainWnd);
-        g_overlayBuf->v10(0);
+        ((TBWinBuffer*)g_overlayBuf)->SetWindow(g_tbHwnd);
+        g_overlayBuf->RealizePalette(0);
         InvalidateWhole(g_overlayBuf);
     } else if (g_backBuf && g_scoreBoard) {
-        ((TBWinBuffer*)g_backBuf)->SetWindow(g_hMainWnd);
-        g_backBuf->v10(0);
+        ((TBWinBuffer*)g_backBuf)->SetWindow(g_tbHwnd);
+        g_backBuf->RealizePalette(0);
         InvalidateWhole(g_backBuf);
     }
     TBSound_Suspend(-1, 0);

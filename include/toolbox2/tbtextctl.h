@@ -8,11 +8,11 @@
 struct TBBitmap {
     short width;          // +0x00
     short height;         // +0x02
-    short unk04;          // +0x04
+    short depth;          // +0x04 bytes per pixel
     short pitch;          // +0x06
     unsigned char* bits;  // +0x08
-    int unk0c;            // +0x0c
-    int unk10;            // +0x10
+    int pal;              // +0x0c palette / 16-bit remap
+    int flags;            // +0x10 image flags (&3: packed / RLE)
 };
 
 class TBBitmapTable {
@@ -28,10 +28,10 @@ public:
 class TBTextControl {
 public:
     TBTextControl(const char* text, unsigned int flags);   // 0x0043e620
-    virtual void v0();
+    virtual int MeasureWord(const char* s, int* w, int* h, int raw); // 0 (no virtual dtor in this class)
     virtual int GetTextWidth(const char* s, unsigned int len, int unused);
     virtual int GetTextHeight(const char* s, unsigned int len);
-    virtual void v3();                          // draws m_text in its rect
+    virtual void Draw();                        // 3 draws m_text in its rect
     virtual void DrawString(const char* s, int x, int y, unsigned int len);
     int m_x;                // +0x04
     int m_y;                // +0x08
@@ -39,7 +39,7 @@ public:
     int m_h;                // +0x10
     const char* m_text;     // +0x14
     unsigned int m_flags;   // +0x18 (0x40: '&' marks an underlined mnemonic)
-    int m_1c;
+    int m_skipLines;        // +0x1c layout lines skipped (scrolled off the top)
 };
 
 // vtable 0x00466ab4

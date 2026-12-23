@@ -2,7 +2,7 @@
 // Pinball.exe 0x00422440-0x00424fa0. Class names from RTTI.
 //
 // Scoreboard text: a TextBoard is one line of text in a font, laid out inside a rect on the
-// scoreboard back buffer (g_fxBackBuf). It can own one TextEffect that takes over drawing:
+// scoreboard back buffer (g_backBuf). It can own one TextEffect that takes over drawing:
 // glow (colour pulse), drop shadow, sweep (one highlighted letter running along the text),
 // slide (letters fly in one by one) or an EffectSequence that runs several in turn.
 // TimerBoard draws the two-digit countdown from ScoreTime.tba.
@@ -103,11 +103,11 @@ void TextBoard::Draw()
         if (effect) {
             effect->Draw(0);
         } else if (color != -1) {
-            ((FXBuffer*)g_fxBackBuf)->SetColor(color);
-            font->Draw(g_fxBackBuf, text, rect.x, rect.y, -1);
-            ((FXBuffer*)g_fxBackBuf)->SetColor(color);
+            ((FXBuffer*)g_backBuf)->SetColor(color);
+            font->Draw(g_backBuf, text, rect.x, rect.y, -1);
+            ((FXBuffer*)g_backBuf)->SetColor(color);
         } else {
-            font->Draw(g_fxBackBuf, text, rect.x, rect.y, -1);
+            font->Draw(g_backBuf, text, rect.x, rect.y, -1);
         }
         g_scoreBoard->AddDirty(&rect);
     }
@@ -266,12 +266,12 @@ void TextBoard::SetRectFrom(TBRect* r)
     rect.h = r->h;
 }
 
-// Returns the effect's type id (f14), 0 with no effect.
+// Returns the effect's type id (type), 0 with no effect.
 // FUNCTION: PINBALL 0x00422940
 int TextBoard::GetEffectValue()
 {
     if (effect)
-        return effect->f14;
+        return effect->type;
     return 0;
 }
 
@@ -284,12 +284,12 @@ bool TextBoard::IsEffectActive()
 }
 
 // TextEffect base. state: 1 = (re)started, 2 = running, 4 = finished. duration -1 = forever.
-// f14 is the effect type id: 1 glow, 4 shadow, 5 sweep, 6 slide, 7 sequence.
+// type is the effect type id: 1 glow, 4 shadow, 5 sweep, 6 slide, 7 sequence.
 // FUNCTION: PINBALL 0x00422960
 TextEffect::TextEffect(int a)
 {
     state = 1;
-    f14 = 0;
+    type = 0;
     endTime = -1;
     duration = -1;
 }
@@ -335,7 +335,7 @@ void TextEffect::Start()
 GlowEffect::GlowEffect(TextBoard* b) : TextEffect(0)
 {
     owner = b;
-    f14 = 1;
+    type = 1;
     lastTime = timeGetTime();
     nextTime = timeGetTime();
     onTime = 400;
@@ -411,11 +411,11 @@ void GlowEffect::Draw(int a)
     TBRect r;
     if (text && font && control) {
         control->GetTextRect(text, &r, 1);
-        unsigned int old = ((FXBuffer*)g_fxBackBuf)->SetColor(TBMapColor(g_fxBackBuf, 0x1000000));
-        control->DrawText(text, r.x + 1, r.y + 1, -1);    // black shadow, 1 px down-right
-        ((FXBuffer*)g_fxBackBuf)->SetColor(FXRGB16(cur[0], cur[1], cur[2]));
-        control->Paint();
-        ((FXBuffer*)g_fxBackBuf)->SetColor(old);
+        unsigned int old = ((FXBuffer*)g_backBuf)->SetColor(TBMapColor(g_backBuf, 0x1000000));
+        control->DrawString(text, r.x + 1, r.y + 1, -1);    // black shadow, 1 px down-right
+        ((FXBuffer*)g_backBuf)->SetColor(FXRGB16(cur[0], cur[1], cur[2]));
+        control->Draw();
+        ((FXBuffer*)g_backBuf)->SetColor(old);
     }
 }
 
@@ -480,8 +480,8 @@ void GlowEffect::SetTimes(int a, int b)
 ShadowEffect::ShadowEffect(TextBoard* b) : TextEffect(0)
 {
     owner = b;
-    color = g_fxBackBuf ? TBMapColor(g_fxBackBuf, 0x1000000) : 0x10000;
-    f14 = 4;
+    color = g_backBuf ? TBMapColor(g_backBuf, 0x1000000) : 0x10000;
+    type = 4;
     dy = 1;
     dx = 1;
 }
@@ -515,15 +515,15 @@ void ShadowEffect::Draw(int a)
     int col = owner->color;
     if (text && owner->font && control) {
         control->GetTextRect(text, &r, 1);
-        unsigned int old = ((FXBuffer*)g_fxBackBuf)->SetColor(color);
-        control->DrawText(text, dx + r.x, dy + r.y, -1);
+        unsigned int old = ((FXBuffer*)g_backBuf)->SetColor(color);
+        control->DrawString(text, dx + r.x, dy + r.y, -1);
         if (col > -1) {
-            ((FXBuffer*)g_fxBackBuf)->SetColor(col);
-            control->Paint();
-            ((FXBuffer*)g_fxBackBuf)->SetColor(old);
+            ((FXBuffer*)g_backBuf)->SetColor(col);
+            control->Draw();
+            ((FXBuffer*)g_backBuf)->SetColor(old);
         } else {
-            ((FXBuffer*)g_fxBackBuf)->SetColor(old);
-            control->Paint();
+            ((FXBuffer*)g_backBuf)->SetColor(old);
+            control->Draw();
         }
     }
 }
@@ -543,12 +543,12 @@ SweepEffect::SweepEffect(TextBoard* b) : TextEffect(0)
     owner = b;
     rects = 0;
     index = 0;
-    hiColor = g_fxBackBuf ? TBMapColor(g_fxBackBuf, 0x17c0084) : 0x17c00;
+    hiColor = g_backBuf ? TBMapColor(g_backBuf, 0x17c0084) : 0x17c00;
     delay = 75;
     nextTime = timeGetTime();
     dir = 1;
     flags = 0x1c;
-    f14 = 5;
+    type = 5;
     Start();
 }
 
@@ -604,21 +604,21 @@ void SweepEffect::Draw(int a)
     unsigned int col = owner->color;
     TBFontTextControl* control = owner->control;
     if (text && owner->font && control) {
-        unsigned int old = ((FXBuffer*)g_fxBackBuf)->SetColor(-1);
+        unsigned int old = ((FXBuffer*)g_backBuf)->SetColor(-1);
         for (int i = 0; i < count; i++) {
             if ((i == index && (flags & 8)) || (i != index && (flags & 0x10))) {
-                ((FXBuffer*)g_fxBackBuf)->SetColor(TBMapColor(g_fxBackBuf, 0x1000000));
-                control->DrawText(text + i, rects[i].x + 1, rects[i].y + 1, 1);
+                ((FXBuffer*)g_backBuf)->SetColor(TBMapColor(g_backBuf, 0x1000000));
+                control->DrawString(text + i, rects[i].x + 1, rects[i].y + 1, 1);
             }
             if (i == index && (flags & 8)) {
-                ((FXBuffer*)g_fxBackBuf)->SetColor(hiColor);
-                control->DrawText(text + i, rects[i].x, rects[i].y, 1);
+                ((FXBuffer*)g_backBuf)->SetColor(hiColor);
+                control->DrawString(text + i, rects[i].x, rects[i].y, 1);
             } else if (i != index && (flags & 0x10)) {
-                ((FXBuffer*)g_fxBackBuf)->SetColor(col);
-                control->DrawText(text + i, rects[i].x, rects[i].y, 1);
+                ((FXBuffer*)g_backBuf)->SetColor(col);
+                control->DrawString(text + i, rects[i].x, rects[i].y, 1);
             }
         }
-        ((FXBuffer*)g_fxBackBuf)->SetColor(old);
+        ((FXBuffer*)g_backBuf)->SetColor(old);
     }
 }
 
@@ -665,7 +665,7 @@ void SweepEffect::SetDelay(int d)
 SlideEffect::SlideEffect(TextBoard* b) : TextEffect(0)
 {
     owner = b;
-    f14 = 6;
+    type = 6;
     cur = new TBRect[64];
     dest = new TBRect[64];
     speed = new FXPoint[64];
@@ -738,24 +738,24 @@ void SlideEffect::Draw(int a)
     unsigned int col = owner->color;
     TBFontTextControl* control = owner->control;
     if (text && owner->font && control) {
-        unsigned int old = ((FXBuffer*)g_fxBackBuf)->SetColor(-1);
-        ((FXBuffer*)g_fxBackBuf)->GetClipRect(&oldClip);
-        ((FXBuffer*)g_fxBackBuf)->SetClipRect(&clip);
+        unsigned int old = ((FXBuffer*)g_backBuf)->SetColor(-1);
+        ((FXBuffer*)g_backBuf)->GetClipRect(&oldClip);
+        ((FXBuffer*)g_backBuf)->SetClipRect(&clip);
         for (int i = 0; i < count; i++) {
-            ((FXBuffer*)g_fxBackBuf)->SetColor(TBMapColor(g_fxBackBuf, 0x1000000));
-            control->DrawText(text + i, cur[i].x + 1, cur[i].y + 1, 1);
-            ((FXBuffer*)g_fxBackBuf)->SetColor(col);
-            control->DrawText(text + i, cur[i].x, cur[i].y, 1);
+            ((FXBuffer*)g_backBuf)->SetColor(TBMapColor(g_backBuf, 0x1000000));
+            control->DrawString(text + i, cur[i].x + 1, cur[i].y + 1, 1);
+            ((FXBuffer*)g_backBuf)->SetColor(col);
+            control->DrawString(text + i, cur[i].x, cur[i].y, 1);
         }
-        ((FXBuffer*)g_fxBackBuf)->SetColor(old);
-        ((FXBuffer*)g_fxBackBuf)->SetClipRect(&oldClip);
+        ((FXBuffer*)g_backBuf)->SetColor(old);
+        ((FXBuffer*)g_backBuf)->SetClipRect(&oldClip);
     }
 }
 
 // Compute each letter's start and end rect. mode = release order: 1 left to right,
 // 2 right to left, 4 middle outwards.
 // mode flag 8: letters start one text-width/height back along the path; 0x10: end one beyond it.
-// DECOMP: matched with `+= c ? -w : w` deltas, h/w zeroed before the GetWidth call, sw/sh locals
+// DECOMP: matched with `+= c ? -w : w` deltas, h/w zeroed before the GetTextWidth call, sw/sh locals
 // for the rect ctors and the rects at function scope (no EH state store after them).
 // FUNCTION: PINBALL 0x00423980
 void SlideEffect::Start()
@@ -793,8 +793,8 @@ void SlideEffect::Start()
     int sw = savedRect.w;
     int sh = savedRect.h;
     FXRect r(x0, y0, sw, sh);
-    FXRect r2(x1, y1, sw, sh);
-    r.Union(r2);
+    FXRect endRect(x1, y1, sw, sh);
+    r.Union(endRect);
     r.ClipToScreen();
     SetBoardRect(owner, &r);
     clip.x = r.x;
@@ -813,9 +813,9 @@ void SlideEffect::Start()
         int h = 0;
         int w = 0;
         if (x0 != x1)
-            w = control->GetWidth(text, -1, 1);
+            w = control->GetTextWidth(text, -1, 1);
         if (y0 != y1)
-            h = control->GetHeight(text, -1);
+            h = control->GetTextHeight(text, -1);
         for (i = 0; i < count; i++) {
             if (mode & 8) {
                 cur[i].x += x0 < x1 ? -w : w;
@@ -1016,7 +1016,7 @@ EffectSequence::EffectSequence(TextBoard* b) : TextEffect(0)
 {
     owner = b;
     cur = 0;
-    f14 = 7;
+    type = 7;
 }
 
 // FUNCTION: PINBALL 0x00424240
@@ -1136,7 +1136,7 @@ EffectSequence* __fastcall EffectSequence::Factory(int type)
         seq->Add(shadow, 0);
     } else if (type == 0x8000) {
         SweepEffect* sweep = new SweepEffect(0);
-        sweep->SetColor(TBMapColor(g_fxBackBuf, 0x17fffff));
+        sweep->SetColor(TBMapColor(g_backBuf, 0x17fffff));
         sweep->SetDelay(100);
         ShadowEffect* shadow = new ShadowEffect(0);
         seq->Add(sweep, 2000);
@@ -1152,7 +1152,7 @@ EffectSequence* __fastcall EffectSequence::Factory(int type)
 void FXRect::ClipToScreen()
 {
     TBRect c;
-    ((FXBuffer*)g_fxBackBuf)->GetClipRect(&c);
+    ((FXBuffer*)g_backBuf)->GetClipRect(&c);
     int t = x;
     if (t < c.x) {
         x = c.x;
@@ -1229,10 +1229,10 @@ TimerBoard::TimerBoard()
     anim = TBLoadAnim("ScoreTime.tba", 0);
     visible = true;
     timer = -1;
-    f2c = false;
+    unusedFlag = false;
     frame = 0;
     showZero = true;
-    f18 = 8;
+    type = 8;
     tensBlink = 0;
     onesBlink = 0;
     ScoreBoard::SetRect(&g_sbTimerRect);

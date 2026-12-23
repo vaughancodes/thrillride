@@ -22,60 +22,34 @@ class TBObject {
 public:
     virtual ~TBObject();
 };
-extern TBObject* g_48942c;           // 0x0048942c: display object; non-zero -> minimise on fatal error
-extern struct HWND__* g_hMainWnd;    // 0x00489b28
+extern TBObject* g_ddBuffer;         // 0x0048942c: display object; non-zero -> minimise on fatal error
+extern struct HWND__* g_tbHwnd;      // 0x00489b28
 
 extern char g_gameDir[];            // 0x004892e8
 extern bool g_europeanNumbers;       // 0x0047b648: use '.' as thousands separator
 
 extern int g_curTime;               // 0x004893f4: game clock in ms
 extern char g_cdPath[];             // 0x0047b950
-extern int g_48aa00, g_48aa04, g_48aa14;   // sound/stream activity flags
+extern int g_tbMouseLeft;            // 0x0048aa00: left mouse button state bits
+extern int g_tbMouseRight;           // 0x0048aa04: right mouse button state bits
+extern int g_tbKeyCode;              // 0x0048aa14: virtual-key code pressed this frame
 
-extern bool g_47bb91;                // game state flags (part of a bigger struct at 0x0047bb58?)
-extern bool g_47bb92;
+extern bool g_paused;                // 0x0047bb91
+extern bool g_needRedraw;            // 0x0047bb92: repaint and resume the clocks on the next tick
 
-extern bool g_47bbc3;
-extern bool g_47c052;
-extern int g_4893f8;                 // game-loop exit code (3,5,6,7 ...)
-extern int g_47bdc4;                 // number of players
+extern bool g_newHighScore;          // 0x0047bbc3: show the high-score screen after the game
+extern bool g_demoMode;              // 0x0047c052: attract-mode demo game is running
+extern int g_exitCode;               // 0x004893f8: game-loop exit code (3,5,6,7 ...)
+extern int g_numPlayers;             // 0x0047bdc4
 
-class PBView {                       // g_489424 / g_489428 (pbdraw package)
-public:
-    virtual ~PBView();
-    void SetMode(int a);             // 0x0041afc0
-};
-class PBSurface {                    // g_47b120
-public:
-    void Fill(int x, int y, int w, int h);   // 0x0041abf0
-    char pad00[0x30];
-    int m_width;                     // +0x30
-    int m_height;                    // +0x34
-};
 // g_scoreBoard (0x00489438): ScoreBoardContainer, pinball/pbscore.h
-typedef void (__cdecl* PBTableFn)();
-struct PBTableDLL {                  // g_48940c: table DLL callbacks
-    char pad00[0x34];
-    PBTableFn OnFrame;               // +0x34
-    char pad38[0x3c - 0x38];
-    int (__cdecl* OnCheat)(const char* code, int* sound, int* msg, char** str);   // +0x3c
-    void (__cdecl* OnMusic)(int on); // +0x40
-    char pad44[0x58 - 0x44];
-    int m_58;                        // +0x58 max balls for demo flipping?
-    int m_5c;                        // +0x5c extra-ball sound
-    int m_60;                        // +0x60 extra-ball light (-1 none)
-    int m_64;                        // +0x64 extra-ball music
-};
+#include "pinball/pbtabledesc.h"   // TableDesc* g_tableDLL (0x0048940c)
 // TBRandom g_random (0x00489a18): pinball/pbrandom.h
-extern PBView* g_489424;
-extern PBView* g_489428;
-extern PBSurface* g_47b120;
-extern PBTableDLL* g_48940c;
-extern int g_489408;                 // non-zero while a table is loaded
-extern int g_47c054;
-extern unsigned int g_47b76c;        // ms per physics tick
-extern int g_48aa24;
-extern int g_48974c;
+// TBBuffer* g_frontBuf / g_backBuf / g_tbCurBuffer: pinball/tbbuffer.h, pinball/pbdraw.h;
+// PBTable* g_table: pinball/pbcore.h; PBMap* g_map: pinball/pbmap.h.
+extern int g_demoTime;               // 0x0047c054: timeGetTime() when the idle main menu starts the demo
+extern unsigned int g_logicDivisor;  // 0x0047b76c: ms per physics tick ("Logic Divisor")
+extern int g_tbKeyChar;              // 0x0048aa24: character of the key pressed this frame
 
 // ---- pbinit.cpp ----
 bool __fastcall PBInit();                        // 0x00426720
@@ -85,17 +59,17 @@ void __fastcall PBInit_FreeTable();              // 0x00428680
 int __fastcall PBIntMain_Run();                  // 0x0040d4f0
 int __fastcall PBIntPrefs_Run();                 // 0x0040fc60 (returns bool)
 void __fastcall PBIntPrefsAdv_Run();             // 0x00411390
-void __fastcall PBInt_40aee0();                  // 0x0040aee0
+void __fastcall HighScores();                  // 0x0040aee0
 int __fastcall PBIntVault_Run();                 // 0x00412070
 void __fastcall PBIntHint_Run(const char* name); // 0x0040c950
-void __fastcall PBInt_4118d0();                  // 0x004118d0
-void __fastcall PBInt_4138d0();                  // 0x004138d0
-void __fastcall PBInt_413770();                  // 0x00413770
+void __fastcall IntroAnim1();                  // 0x004118d0
+void __fastcall FreeShell();                  // 0x004138d0
+void __fastcall InitShell();                  // 0x00413770
 bool __fastcall PBTableSelected();               // 0x00425bb0
 
 // ---- other packages ----
-void __fastcall PBDraw_416610(int a);            // 0x00416610
-void __fastcall PBSupt_42d340(bool a);           // 0x0042d340
+void __fastcall PBDraw_Message(int a);            // 0x00416610
+void __fastcall PBPauseClocks(bool a);           // 0x0042d340
 
 // ---- Toolbox ----
 class TBReleasable {
@@ -106,6 +80,7 @@ class TBAnim {
 public:
     virtual void Release();
     void SetId(int id);              // 0x00431970
+    bool GetFrameRect(unsigned int frame, int* rect);   // 0x00431830
 };
 TBAnim* __fastcall TBAnim_Load(const char* name, void* x);        // 0x00431100
 class TBBitmapTable {
@@ -114,7 +89,7 @@ public:
     void Select(int i);              // 0x00433790
 };
 TBBitmapTable* __fastcall TBBitmapTable_Load(const char* name, void* pal);   // 0x00433630
-extern void* g_489b04;               // palette
+extern void* g_tbBitmapOption;       // 0x00489b04: TBSetBitmapOption value (image load flags / palette)
 char* __fastcall TBStrCpy(char* dst, const char* src);   // 0x00433110
 void __fastcall TBSound_Load(int id);            // 0x00441290
 void __fastcall TBSound_Play(int id, int a, int b, int c, int vol, int d);  // 0x004411d0
@@ -149,11 +124,6 @@ bool __fastcall PBCheckCD(const char* volume, bool unused);
 
 #define PB_OUT_OF_MEM "Ran out of memory or disk space."
 
-// Toolbox byte stream: slot 0 Read, slot 1 Write.
-class TBStream {
-public:
-    virtual int Read(void* buf, int size) = 0;
-    virtual int Write(const void* buf, int size) = 0;
-};
+#include "pinball/tbstream.h"     // TBStream
 
 #endif

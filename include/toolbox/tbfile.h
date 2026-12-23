@@ -76,8 +76,8 @@ public:
     long m_base;          // +0x04 offset of the file inside the volume
     unsigned long m_size; // +0x08 0 = plain file
     long m_pos;           // +0x0c position relative to m_base
-    int m_unk10;          // +0x10
-    int m_unk14;          // +0x14
+    int m_pad10;          // +0x10 (never used)
+    int m_pad14;          // +0x14
     FILE* m_fp;           // +0x18
 };
 

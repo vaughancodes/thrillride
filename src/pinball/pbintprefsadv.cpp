@@ -30,7 +30,7 @@ void __fastcall PrefsAdvScreen()
     TBSetCursor(-5, -1);
     g_advIfc = new TBInterface;
     TBError(g_advIfc->Load("PrefsAdv.tbi", 0) != 0, true, "D:\\PB\\GAME\\SOURCE\\pbintprefsadv.cpp", 713, 0);
-    g_winBuffer->SetWindow(0);
+    g_backBuf->SetWindow(0);
     g_advIfc->Show();
     g_advBuf = new TBWinBuffer(800, 600, g_bitDepth, 1);
     ((TBWinBuffer*)g_advBuf)->SetWindow(g_hwnd);
@@ -50,7 +50,7 @@ void __fastcall PrefsAdvScreen()
     g_advFontRate = TBLoadFont("VerdanaB24.TBF");
     TBFlushInput();
     TBHotspotDispatch(0);
-    TB_438730(0, 0);
+    TBHotspotRedraw(0, 0);
     CreateButton(0x3ea5, "ADVANCED PREFS.", g_advFontHdr, 16000, 0);
     CreateButton(0x3e81, "OK", g_advFontBtn, 16000, 0);
     CreateButton(0x3e82, "CANCEL", g_advFontBtn, 16000, 0);
@@ -63,10 +63,10 @@ void __fastcall PrefsAdvScreen()
     TBGetItemRect(0x3ea4, &r);
     g_prefsChanged = true;
     bool shown = false;
-    oldProc = Set4783d8((int)PrefsAdvProc);
+    oldProc = SetScreenHook((int)PrefsAdvProc);
     TBSetCursor(0, -1);
     while (!g_advResult && TBEndDialog(-0x22, 1)) {
-        if (g_4893f8 == 1) {
+        if (g_exitCode == 1) {
             g_advResult = -1;
             break;
         }
@@ -79,23 +79,23 @@ void __fastcall PrefsAdvScreen()
         TBFlushInput();
         HandleDialogKeys();
         TBHotspotDispatch(0);
-        TB_438730(0, 0);
+        TBHotspotRedraw(0, 0);
         if (!shown) {
             shown = true;
-            SetCursorImage(2, (TBResource*)g_advBuf);
+            SetFadeImage(2, (TBResource*)g_advBuf);
             PBFadeScreen(g_advBuf, false, 0.0f);
         }
         g_advBuf->V48(1);
-        PBTimer_4296c0(false);
-        PBInit_427b20();
-        if (g_47b741)
+        PBReadControls(false);
+        PBInit_UpdateSound();
+        if (g_fullScreen)
             UpdateMenuBar();
         TBSetCursor(-1, -1);
         TBSetCursor(0, 0);
     }
-    g_winBuffer->SetWindow(g_hwnd);
-    SetCursorImage(1, (TBResource*)g_advBuf);
-    Set4783d8(oldProc);
+    g_backBuf->SetWindow(g_hwnd);
+    SetFadeImage(1, (TBResource*)g_advBuf);
+    SetScreenHook(oldProc);
     g_overlayBuf = 0;
     { TBInterface* n = 0; delete n; }   // DECOMP: no-code stand-in for the original's EH state 3 (NULL action, parent r's state 2)
     delete g_advIfc;
@@ -149,9 +149,9 @@ void __fastcall IntroAnim1()
     anim->Load(0x1e61);
     int frames = anim->NumFrames(1);
     buf->Clear(TBMapColor(buf, 0x1000000));
-    SetCursorImage(1, (TBResource*)buf);
+    SetFadeImage(1, (TBResource*)buf);
     anim->Draw(0, 0, 0, 0);
-    SetCursorImage(2, (TBResource*)buf);
+    SetFadeImage(2, (TBResource*)buf);
     PBFadeScreen(buf, false, 0.0f);
     TBPlaySound(0xed8, 0, 100, false, false, -1);
     bool skip = false;
@@ -159,7 +159,7 @@ void __fastcall IntroAnim1()
     g_introRunning = true;
     int last = -1;
     while (TBEndDialog(-0x22, 1)) {
-        if (g_mouseButtons || g_lastKey)
+        if (g_tbMouseLeft || g_tbKeyCode)
             skip = true;
         if (!g_introRunning || skip)
             break;
@@ -172,13 +172,13 @@ void __fastcall IntroAnim1()
         last = frame;
         if (frame > frames + 10)        // hold the last frame a little before fading out
             break;
-        TB_438730(0, 0);
+        TBHotspotRedraw(0, 0);
         buf->V48(1);
     }
     TBSound_Stop(0xed8);
-    SetCursorImage(1, (TBResource*)buf);
+    SetFadeImage(1, (TBResource*)buf);
     buf->Clear(0);
-    SetCursorImage(2, (TBResource*)buf);
+    SetFadeImage(2, (TBResource*)buf);
     PBFadeScreen(buf, false, 0.0f);
     anim->Unload(0x1e61);
     anim->Release();
@@ -219,16 +219,16 @@ void __fastcall IntroAnim2()
     TBSound_Load(0xef2);
     TBSound_Load(0xef3);
     buf->Clear(TBMapColor(buf, 0x1000000));
-    SetCursorImage(1, (TBResource*)buf);
+    SetFadeImage(1, (TBResource*)buf);
     anim->Draw(0, 0, 0, 0);
-    SetCursorImage(2, (TBResource*)buf);
+    SetFadeImage(2, (TBResource*)buf);
     PBFadeScreen(buf, false, 0.0f);
     bool skip = false;
     float t = 0.0f;
     int last = -1;
     g_introRunning = true;
     while (TBEndDialog(-0x22, 1)) {
-        if (g_mouseButtons || g_lastKey)
+        if (g_tbMouseLeft || g_tbKeyCode)
             skip = true;
         if (!g_introRunning || skip)
             break;
@@ -260,7 +260,7 @@ void __fastcall IntroAnim2()
         }
         t += 0.5;
         last = frame;
-        TB_438730(0, 0);
+        TBHotspotRedraw(0, 0);
         buf->V48(1);
     }
     TBSound_Unload(0xeec);
@@ -269,9 +269,9 @@ void __fastcall IntroAnim2()
     TBSound_Unload(0xef1);
     TBSound_Unload(0xef2);
     TBSound_Unload(0xef3);
-    SetCursorImage(1, (TBResource*)buf);
+    SetFadeImage(1, (TBResource*)buf);
     buf->Clear(0);
-    SetCursorImage(2, (TBResource*)buf);
+    SetFadeImage(2, (TBResource*)buf);
     PBFadeScreen(buf, false, 0.0f);
     anim->Unload(0x1e61);
     anim->Release();

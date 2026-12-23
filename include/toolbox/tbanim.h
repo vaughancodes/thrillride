@@ -34,7 +34,7 @@ public:
     virtual void DrawBitmapScaled(TBBitmap* bmp, int x, int y, int w, int h, int flags); // 2 0x431f90
     virtual void FillRect(int* rect);                                     // 3 0x431fc0
     virtual void DrawLine(int* pts);                                      // 4 0x431fe0
-    virtual void PlaySound(int id, int a, int b, int c, int vol, int d);  // 5 0x432010
+    virtual void PlaySound(int id, int prio, int flags, int pan, int vol, int freq); // 5 0x432010
     virtual void StopSound(int id);                                       // 6 0x432000
 
     bool Draw(unsigned int frame, int x, int y, unsigned int flags);      // 0x431680
@@ -52,7 +52,7 @@ public:
     unsigned int m_numFrames; // +0x28
     int m_width;              // +0x2c
     int m_height;             // +0x30
-    int m_unk34;              // +0x34
+    int m_numSeqs;            // +0x34
     int m_numTables;          // +0x38
     TBBitmapTable** m_tables; // +0x3c
     int m_srcW;               // +0x40 scale x: m_dstW / m_srcW

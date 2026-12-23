@@ -7,7 +7,7 @@
 // command handler and the key/joystick binding prompt.
 // Options item ids: 12001-12006 binding buttons (labelled left flipper, right flipper, plunger,
 // left/centre/right nudge), 12007 "use gamepad", 12011-12014 music/sound/voice/joystick toggles,
-// 12015-12017 volume sliders and 12053 detail level slider (g_gamma, registry "DetailLevel"),
+// 12015-12017 volume sliders and 12053 detail level slider (g_detailLevel, registry "DetailLevel"),
 // all 0-20 = value/5, 12018/12019 keyboard/joystick tab, 12030 OK, 12031 cancel, 12032 defaults,
 // 12008/12034 difficulty, 12023 display mode, 12055 advanced options.
 
@@ -23,7 +23,7 @@ TBFont* g_ngFont0;          // 0x00477fdc
 TBFont* g_ngFont1;          // 0x00477fe0
 TBFont* g_ngFont2;          // 0x00477fe4
 TBFont* g_ngFont3;          // 0x00477fe8
-int g_ngPlayers;            // 0x00477fec
+extern int g_menuNumPlayers;     // 0x00477fec 1-4 players picked on the main menu (pbintmain.cpp)
 int g_ngResult;             // 0x00477ff0 0x2af9 PLAY, 0x2afa CANCEL, -1 quit
 bool g_ngActive;            // 0x00477ff4
 int __stdcall NewGameKeyProc(HWND hwnd, int msg, int id, int p4);   // 0x0040e490 (pbintmain.cpp)
@@ -39,14 +39,14 @@ static inline bool SamePos(const TBPoint& a, const TBPoint& b)
 // g_playerNames and sets g_numPlayers.
 void __fastcall NewGame()
 {
-    g_47c051 = 0;
-    g_ngPlayers = g_numPlayers;
+    g_restoredGame = 0;
+    g_menuNumPlayers = g_numPlayers;
     if (g_numPlayers < 1 || g_numPlayers > 4)
-        g_ngPlayers = 1;
+        g_menuNumPlayers = 1;
     TBSetCursor(-5, -1);
     g_ngIface = new TBInterface;
     TBError(g_ngIface->Load("NewGame.tbi", 0) != 0, true, "D:\\PB\\GAME\\SOURCE\\pbintnewgame.cpp", 0xc2, 0);
-    g_winBuffer->SetWindow(0);
+    g_backBuf->SetWindow(0);
     ((TBInterfaceEx2*)g_ngIface)->ReleaseAnim();
     g_ngBuf = new TBWinBuffer(800, 600, g_bitDepth, 1);
     g_ngBuf->SetWindow(g_hwnd);
@@ -65,88 +65,88 @@ void __fastcall NewGame()
     g_ngFont3 = TBLoadFont("VerdanaB13.TBF");
     TBRect r;
     TBGetItemRect(11000, &r);
-    CreateButton(0x2af9, "PLAY", g_4783bc, 11000, 0);
-    CreateButton(0x2afa, "CANCEL", g_4783bc, 11000, 0);
+    CreateButton(0x2af9, "PLAY", g_font22, 11000, 0);
+    CreateButton(0x2afa, "CANCEL", g_font22, 11000, 0);
     CreateButton(0x2b08, "CHOOSE NUMBER OF PLAYERS", g_ngFont3, 11000, 0);
     CreateButton(0x2b09, "EACH PLAYER SIGN IN", g_ngFont2, 11000, 0);
     for (int i = 0; i < 4; i++) {
         TBSetEditText(i + 0x2b0b, g_playerNames[i], 15);
-        PBStub_424ef0(i + 0x2b0b);
+        PBStub(i + 0x2b0b);
     }
     TBHotspotCapture(0x2b0b, 0);
     UpdatePlayerButtons();
     TBFlushInput();
     TBHotspotDispatch(0);
-    TB_438730(0, 0);
+    TBHotspotRedraw(0, 0);
     UpdatePlayerButtons();
     SetFocus(g_hwnd);
     g_ngResult = 0;
-    int oldProc = Set4783d8((int)NewGameKeyProc);
+    int oldProc = SetScreenHook((int)NewGameKeyProc);
     g_ngActive = true;
     bool shown = false;
     TBSetCursor(0, -1);
     TBPoint pos = g_mouse;
     while (g_ngResult == 0 && TBPumpMessages(-0x22, 1)) {
-        if (g_4893f8 == 1) {
+        if (g_exitCode == 1) {
             g_ngResult = -1;
             goto quit;
         }
-        if (g_4893f8 == 6 && PBNet_425fc0()) {
+        if (g_exitCode == 6 && PBLoadGame()) {
             g_ngResult = 0x2af9;
             break;
         }
         TBFlushInput();
         HandleDialogKeys();
         TBHotspotDispatch(0);
-        TB_438730(0, 0);
-        if (g_46db80)
-            g_46db80 = 0;
+        TBHotspotRedraw(0, 0);
+        if (g_playerButtonsDirty)
+            g_playerButtonsDirty = 0;
         if (!shown) {
             shown = true;
-            SetCursorImage(2, (TBResource*)g_ngBuf);
+            SetFadeImage(2, (TBResource*)g_ngBuf);
             PBFadeScreen2(0.0f, g_ngBuf, false);
         }
         g_ngBuf->V48(1);
-        PBTimer_4296c0(false);
-        PBInit_427b20();
+        PBReadControls(false);
+        PBInit_UpdateSound();
         // self-started game (see MainMenu): press PLAY after 5s unless the mouse moves
-        if (g_47c052) {
-            if (g_47c054 == 0) {
-                g_47c054 = timeGetTime() + 5000;
+        if (g_demoMode) {
+            if (g_demoTime == 0) {
+                g_demoTime = timeGetTime() + 5000;
                 pos = g_mouse;
             } else if (!SamePos(pos, g_mouse)) {
-                g_47c052 = 0;
-                g_47c054 = 0;
-            } else if (g_47c054 < timeGetTime()) {
-                g_47c054 = 0;
+                g_demoMode = 0;
+                g_demoTime = 0;
+            } else if (g_demoTime < timeGetTime()) {
+                g_demoTime = 0;
                 SendMessageA(g_tbHwnd, 0x2400, 0x2af9, 0);
             }
         }
-        if (g_47b741)
+        if (g_fullScreen)
             UpdateMenuBar();
         TBSetCursor(-1, -1);
         TBSetCursor(0, 0);
     }
-    if (g_4893f8 != 6) {
+    if (g_exitCode != 6) {
 quit:
-        g_numPlayers = g_ngPlayers;
-        for (int i = 0; i < g_ngPlayers; i++) {
+        g_numPlayers = g_menuNumPlayers;
+        for (int i = 0; i < g_menuNumPlayers; i++) {
             strcpy(g_playerNames[i], TBGetEditText(i + 0x2b0b));
-            strcpy(g_47be04[i], g_playerNames[i]);
+            strcpy(g_playerName[i], g_playerNames[i]);
         }
     }
     g_ngActive = false;
     TBSetCursor(0, -1);
-    Set4783d8(oldProc);
+    SetScreenHook(oldProc);
     SetFocus(g_tbHwnd);
-    PBTimer_429570();
-    SetCursorImage(1, (TBResource*)g_ngBuf);
+    PBUpdateMenu();
+    SetFadeImage(1, (TBResource*)g_ngBuf);
     if (g_ngResult == 0x2af9) {
         g_ngBuf->Clear(TBMapColor(g_ngBuf, 0x1000000));
-        SetCursorImage(2, (TBResource*)g_ngBuf);
+        SetFadeImage(2, (TBResource*)g_ngBuf);
         PBFadeScreen2(0.0f, g_ngBuf, false);
     }
-    g_winBuffer->SetWindow(g_hwnd);
+    g_backBuf->SetWindow(g_hwnd);
     g_overlayBuf = 0;
     delete g_ngBuf;
     delete g_ngIface;
@@ -184,12 +184,12 @@ void __fastcall UpdateKeyPrefs()
     g_prefs.musicVol = Clamp(g_prefs.musicVol, 0, 100);
     g_prefs.soundVol = Clamp(g_prefs.soundVol, 0, 100);
     g_prefs.voiceVol = Clamp(g_prefs.voiceVol, 0, 100);
-    g_gamma = Clamp(g_gamma, 0, 100);
+    g_detailLevel = Clamp(g_detailLevel, 0, 100);
     int t = GetTableIndex();            // difficulty preset; name and two description lines
     DrawItemText(GetString(t + 20042), 12034, g_prefsFont, g_prefsBuf, 1, 0);
     DrawItemText(GetString(t * 2 + 20046), 12054, g_prefsFont2, g_prefsBuf, 0, 0);
     DrawItemText(GetString(t * 2 + 20047), 12057, g_prefsFont2, g_prefsBuf, 0, 0);
-    DrawItemText(GetString(g_47b768 + 20058), 12037, g_prefsFont, g_prefsBuf, 1, 0);
+    DrawItemText(GetString(g_isFullScreen + 20058), 12037, g_prefsFont, g_prefsBuf, 1, 0);
     TBSetItemDirty(1, 12045, 0);
     TBSetItemDirty(1, 12046, 0);
     TBSetItemDirty(1, 12047, 0);
@@ -200,7 +200,7 @@ void __fastcall UpdateKeyPrefs()
     TBSetItemDirty(1, 12060, 0);
     TBSetItemDirty(1, 12061, 0);
     if (GetButtonFrame(12018)) {
-        if (g_useMouse) {               // flippers on the shift keys
+        if (g_useShiftKeys) {               // flippers on the shift keys
             // key names are text ids 6000 + virtual key code
             DrawItemText("LEFT SHIFT", 12038, g_prefsFont, g_prefsBuf, 1, 0);
             DrawItemText("RIGHT SHIFT", 12039, g_prefsFont, g_prefsBuf, 1, 0);
@@ -208,10 +208,10 @@ void __fastcall UpdateKeyPrefs()
             DrawItemText(TBGetText(g_keyLeft + 6000), 12038, g_prefsFont, g_prefsBuf, 1, 0);
             DrawItemText(TBGetText(g_keyRight + 6000), 12039, g_prefsFont, g_prefsBuf, 1, 0);
         }
-        DrawItemText(TBGetText(g_keyBoth + 6000), 12040, g_prefsFont, g_prefsBuf, 1, 0);
-        DrawItemText(TBGetText(g_keyTilt + 6000), 12041, g_prefsFont, g_prefsBuf, 1, 0);
-        DrawItemText(TBGetText(g_keyLaunch + 6000), 12042, g_prefsFont, g_prefsBuf, 1, 0);
-        DrawItemText(TBGetText(g_keyNudge + 6000), 12043, g_prefsFont, g_prefsBuf, 1, 0);
+        DrawItemText(TBGetText(g_keyPlunger + 6000), 12040, g_prefsFont, g_prefsBuf, 1, 0);
+        DrawItemText(TBGetText(g_keyLeftNudge + 6000), 12041, g_prefsFont, g_prefsBuf, 1, 0);
+        DrawItemText(TBGetText(g_keyCenterNudge + 6000), 12042, g_prefsFont, g_prefsBuf, 1, 0);
+        DrawItemText(TBGetText(g_keyRightNudge + 6000), 12043, g_prefsFont, g_prefsBuf, 1, 0);
     } else if (GetButtonFrame(12019)) { // joystick button names: 6256 + button number
         DrawItemText(TBGetText(g_joyButtons[0][0] + 6256), 12038, g_prefsFont, g_prefsBuf, 1, 0);
         DrawItemText(TBGetText(g_joyButtons[0][1] + 6256), 12039, g_prefsFont, g_prefsBuf, 1, 0);
@@ -241,7 +241,7 @@ void __fastcall SetVolumeSliders()
     TBSetItemValue(12015, g_prefs.music ? g_prefs.musicVol / 5 : 0);
     TBSetItemValue(12016, g_prefs.sound ? g_prefs.soundVol / 5 : 0);
     TBSetItemValue(12017, g_prefs.voice ? g_prefs.voiceVol / 5 : 0);
-    TBSetItemValue(12053, g_gamma / 5);
+    TBSetItemValue(12053, g_detailLevel / 5);
 }
 
 // Prompt rectangle of the "press a key" box.
@@ -257,14 +257,14 @@ void __fastcall SetVolumeSliders()
 TBRect g_promptRect;
 
 // bindings edited by buttons 12001..12006
-int* g_keyPtrs[6] = { &g_keyLeft, &g_keyRight, &g_keyBoth, &g_keyTilt, &g_keyLaunch, &g_keyNudge };
+int* g_keyPtrs[6] = { &g_keyLeft, &g_keyRight, &g_keyPlunger, &g_keyLeftNudge, &g_keyCenterNudge, &g_keyRightNudge };
 
 PBPrefsData g_prefsSave;                     // 0x00478008 copy restored by Cancel
 int g_prefsExit;                             // 0x0047835c
 int g_prefsWindowed;                         // 0x00478368
-extern int g_47c058;
-extern int g_audioDepth;
-extern int g_isFullScreen;
+extern int g_ambientSound; // 0x0047c058
+extern int g_audioDepth; // 0x0047b758
+extern int g_isFullScreen; // 0x0047b768
 void __fastcall TBSound_Stop(int id);                   // 0x00441210
 int __fastcall TBSound_IsPlaying(int id);               // 0x00441250
 void __fastcall TBSound_SetVolume(int id, int vol);     // 0x00441300
@@ -274,7 +274,7 @@ void __fastcall ApplyPreset(PBPrefs* p, int n);         // 0x004135f0
 void __fastcall SaveSettings(bool a);                   // 0x00412ed0
 void __fastcall ResetSettings();                                   // 0x00413550
 void __fastcall TBSetCursor(int a, int b);              // 0x00437980
-void PBStub_424ef0();                                   // 0x00424ef0
+void PBStub();                                   // 0x00424ef0
 
 // Handles a click on options item id (see the id list at the top of the file).
 // FUNCTION: PINBALL 0x0040f3c0
@@ -288,7 +288,7 @@ void __fastcall PrefsCommand(int id)
             if (!m)
                 g_prefs.music = true;
         }
-        TBSound_Stop(g_47c058);
+        TBSound_Stop(g_ambientSound);
         TBSetItemCheck(12011, g_prefs.music);
         SetVolumeSliders();
         return;
@@ -307,9 +307,9 @@ void __fastcall PrefsCommand(int id)
     case 12024:                         // music volume -/+
     case 12051:
         g_prefs.musicVol = Clamp(g_prefs.musicVol + (id == 12051 ? 5 : -5), 0, 100);
-        TBSound_SetVolume(g_47c058, g_prefs.musicVol);
+        TBSound_SetVolume(g_ambientSound, g_prefs.musicVol);
         if (g_prefs.musicVol == 0)
-            TBSound_Stop(g_47c058);
+            TBSound_Stop(g_ambientSound);
     case 12015:                         // the slider itself just redraws
         SetVolumeSliders();
         return;
@@ -331,7 +331,7 @@ void __fastcall PrefsCommand(int id)
         return;
     case 12050:                         // detail level -/+
     case 12052:
-        g_gamma = Clamp(g_gamma + (id == 12052 ? 5 : -5), 0, 100);
+        g_detailLevel = Clamp(g_detailLevel + (id == 12052 ? 5 : -5), 0, 100);
     case 12053:
         SetVolumeSliders();
         return;
@@ -387,7 +387,7 @@ void __fastcall PrefsCommand(int id)
         bool music = ((PBPrefs*)&g_prefsSave)->music;
         *(PBPrefsData*)&g_prefs = g_prefsSave;
         if (!music)
-            TBSound_Stop(g_47c058);
+            TBSound_Stop(g_ambientSound);
         g_prefsExit = 12031;
         return;
     }
@@ -413,7 +413,7 @@ void __fastcall PrefsCommand(int id)
             g_prefs.fullScreen = full != 0;
             g_isFullScreen = fs;
             GetTableIndex();
-            PBStub_424ef0();
+            PBStub();
             UpdateKeyPrefs();
         }
         return;
@@ -425,7 +425,7 @@ void __fastcall PrefsCommand(int id)
     }
 }
 
-// Key hook for the prefs screen (installed with Set4783d8).
+// Key hook for the prefs screen (installed with SetScreenHook).
 // FUNCTION: PINBALL 0x0040f8d0
 LRESULT CALLBACK PrefsKeyProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
@@ -454,7 +454,7 @@ void __fastcall ShowKeyPrompt(int which)
         TBFlushInput();
     } while ((GetAsyncKeyState(VK_RETURN) & 0x8000) || (GetKeyState(VK_RETURN) & 0x8000)
              || (GetAsyncKeyState(VK_RETURN) & 0x8000) || (GetKeyState(VK_RETURN) & 0x8000)
-             || g_mouseButtons || g_48aa04 || g_lastKey);
+             || g_tbMouseLeft || g_tbMouseRight || g_tbKeyCode);
     strcpy(text, TBGetText(which + 6294));
     strcat(text, "\n\n");
     strcat(text, "(Press ESCAPE to cancel.)");
@@ -478,7 +478,7 @@ struct PBPrefsBtn {
 UINT __fastcall PrefsValueClick(TBItem* item, UINT flags)
 {
     PBPrefsBtn* b = (PBPrefsBtn*)item;
-    char btn = (char)g_mouseButtons;
+    char btn = (char)g_tbMouseLeft;
     UINT on = flags & 1;
     if (on && (btn & 8))
         flags |= 0x300;
@@ -503,7 +503,7 @@ UINT __fastcall PrefsSliderClick(TBItem* item, UINT flags)
 {
     PBPrefsBtn* b = (PBPrefsBtn*)item;
     int old = b->state;
-    if (((char)g_mouseButtons & 6) && (flags & 1)) {
+    if (((char)g_tbMouseLeft & 6) && (flags & 1)) {
         flags |= 0x200;
         b->toggle = b->toggle == 0;
         TBPlaySound(0xbcb, 0, 100, false, false, -1);
@@ -518,7 +518,7 @@ UINT __fastcall PrefsSliderClick(TBItem* item, UINT flags)
 
 // Polled while a binding button is selected: Esc cancels, any other key (keyboard tab) or
 // joystick button 1-36 (joystick tab) becomes the new binding. Binding Shift to a flipper turns
-// on the shift-key mode (g_useMouse) if KeyboardOk allows it.
+// on the shift-key mode (g_useShiftKeys) if KeyboardOk allows it.
 // FUNCTION: PINBALL 0x0040fb20
 void CheckKeyPrompt()
 {
@@ -535,9 +535,9 @@ void CheckKeyPrompt()
             if (*g_keyPtrs[1] == VK_SHIFT) {
             shift:
                 if (g_keyPressed == VK_SHIFT)
-                    g_useMouse = KeyboardOk();
+                    g_useShiftKeys = KeyboardOk();
                 else
-                    g_useMouse = false;
+                    g_useShiftKeys = false;
             }
         }
         *g_keyPtrs[n] = g_keyPressed;
@@ -558,7 +558,7 @@ void CheckKeyPrompt()
     if (g_keyItem == 0) {
     found:
         g_keyPressed = 0;
-        DrawRectText(&g_promptRect, g_emptyStr, g_btnFont, g_prefsBuf, 12000, 1, 0);
+        DrawRectText(&g_promptRect, g_emptyStr, g_font24, g_prefsBuf, 12000, 1, 0);
         UpdateKeyPrefs();
     }
 }

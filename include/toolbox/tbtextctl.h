@@ -65,7 +65,7 @@ public:
 
     const char* m_text;     // +0x14
     unsigned int m_flags;   // +0x18 TBTC_*
-    int m_1c;               // +0x1c
+    int m_skipLines;        // +0x1c layout lines skipped (scrolled off the top)
 };
 
 // vtable 0x4668ac, size 0x24

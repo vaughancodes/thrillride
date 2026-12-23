@@ -233,7 +233,7 @@ HWND __fastcall TBWindow::CreateChild(const char* title, WNDPROC proc, DWORD sty
 class TBInterface;
 struct TBDialogInterface {   // view of TBInterface: +0xc TBBuffer* (w +0x30, h +0x34)
     void* vt;
-    int m_id, m_08;
+    int m_id, m_pad08;
     TBBuffer* m_buffer;
 };
 DLGTEMPLATE* __fastcall TBMakeDialogTemplate(const char* title, DWORD style, int x, int y, int w,
@@ -335,7 +335,7 @@ LRESULT CALLBACK TBParentWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
             BringWindowToTop(next);
             b = TBWinBuffer::Find(next);
             if (b)
-                b->SetPalette(0);
+                b->RealizePalette(0);
         }
         break;
     }
@@ -475,7 +475,7 @@ LRESULT CALLBACK TBParentWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
         BringWindowToTop(hwnd);
         TBWinBuffer* b = TBWinBuffer::Find(hwnd);
         if (b)
-            b->SetPalette(0);
+            b->RealizePalette(0);
     }
     case WM_NCMOUSEMOVE:
     case WM_NCLBUTTONUP:
@@ -569,7 +569,7 @@ BOOL CALLBACK ToolboxDefaultDialogProc(HWND hwnd, UINT msg, WPARAM wParam, LPARA
             while (w) {
                 b = TBWinBuffer::Find(w);
                 if (b && b->m_palette) {
-                    b->SetPalette(0);
+                    b->RealizePalette(0);
                     break;
                 }
                 w = GetWindow(w, GW_HWNDNEXT);

@@ -5,7 +5,7 @@
 //   PBSAVE_MAGIC, PBSAVE_VERSION (6000), numPlayers, curPlayer, loaded-from-save flag,
 //   game settings block (0x340 bytes), 4 player records (4 x 0xa0), the pbgame.cpp memory
 //   buffers (count, then size/id/data each), PBSAVE_END.
-// PBSupt_42d340(true/false) brackets anything modal (dialogs, loading) so the game clocks
+// PBPauseClocks(true/false) brackets anything modal (dialogs, loading) so the game clocks
 // are shifted by the time spent there.
 #include <windows.h>
 #include <commdlg.h>
@@ -19,36 +19,36 @@
 bool __fastcall PBTableSelected()
 {
     g_gameSettings = g_settings;    // the running game uses a copy of the options
-    g_47c051 = 0;
-    PB_40a860(2);
-    PB_408470();
+    g_restoredGame = 0;
+    PlayTimer(2);
+    EnableJoysticks();
     if (g_exitCode == 6)
         goto restart;
     if (g_exitCode != 5) {
         g_numPlayers = 1;
-        PB_40e750();                // player setup screen
+        NewGame();                // player setup screen
     }
     if (g_exitCode == 6) {
 restart:
-        g_47bb8c = 2;
-        PB_429570();                // refresh menu check/enable states
+        g_gameStartMode = 2;
+        PBUpdateMenu();                // refresh menu check/enable states
         g_exitCode = 0;
-        PB_4144f0();
-        PB_415ba0();
-        PB_418000();
+        AttachWindowBuffer();
+        PBAnim_Shutdown();
+        PBObj_StopAll();
         PBLight_Reset(0x50);
-        g_47bb92 = 0;
-        PBSupt_42d340(false);
+        g_needRedraw = 0;
+        PBPauseClocks(false);
         g_exitCode = 0;
         g_curTime = timeGetTime();
-        PBSupt_42d340(true);
+        PBPauseClocks(true);
         PBInit_LoadTable();
-        PBSupt_42d340(false);
+        PBPauseClocks(false);
         g_scoreBoard->Layout();
-        PB_4044c0(true);
-        g_47bb93 = 0;
-        g_47bbc0 = 0;
-        g_47bbc3 = 0;
+        SetFlippersVisible(true);
+        g_gameOver = 0;
+        g_cheated = 0;
+        g_newHighScore = 0;
         return true;
     }
     if (g_tableLoadMode == -1)
@@ -70,21 +70,21 @@ restart:
         TBStrCpy(g_players[i].table, name);
     if (g_tableLoadMode == -1)      // PBApi_SetTable may refuse the table
         return false;
-    g_47bb8c = 2;
-    PB_429570();
-    g_47bb92 = 0;
-    PBSupt_42d340(false);
+    g_gameStartMode = 2;
+    PBUpdateMenu();
+    g_needRedraw = 0;
+    PBPauseClocks(false);
     g_exitCode = 0;
-    PB_4144f0();
-    PB_415ba0();
-    PB_418000();
-    PB_4266f0();                    // drop saved-game buffers from the previous game
+    AttachWindowBuffer();
+    PBAnim_Shutdown();
+    PBObj_StopAll();
+    PBGame_FreeBuffers();                    // drop saved-game buffers from the previous game
     PBLight_Reset(0x50);
     g_curTime = timeGetTime();
     PBApi_NewGame();
-    PBSupt_42d340(true);
+    PBPauseClocks(true);
     PBInit_LoadTable();
-    PBSupt_42d340(false);
+    PBPauseClocks(false);
     g_scoreBoard->Layout();
     return true;
 }
@@ -94,25 +94,25 @@ restart:
 // FUNCTION: PINBALL 0x00425df0
 bool __fastcall PBSaveGame()
 {
-    PBSupt_42d340(true);
+    PBPauseClocks(true);
     if (!PBGameFileDialog(true)) {
-        PBSupt_42d340(false);
+        PBPauseClocks(false);
         return false;
     }
-    PBSupt_42d340(false);
+    PBPauseClocks(false);
     int magic;                      // DECOMP: function scope: its store lands before the vtable load
     PBSaveFile* f = new PBSaveFile;
     if (!f->Open(g_savePath, "wb")) {
         PBError("Unable to create game file.", false);
     } else {
-        if (g_tableDLL->OnSave)
-            g_tableDLL->OnSave();
+        if (g_tableDLL->Save)
+            g_tableDLL->Save();
         magic = PBSAVE_MAGIC;
         f->Write(&magic, 4);
         PutInt(f, PBSAVE_VERSION);
         PutInt(f, g_numPlayers);
         PutInt(f, g_curPlayer);
-        PutInt(f, g_47c051);
+        PutInt(f, g_restoredGame);
         f->Write(&g_gameSettings, 0x340);
         f->Write(g_players, 0x280);
         if (!PBGame_SaveBuffers(f)) {
@@ -135,12 +135,12 @@ bool __fastcall PBSaveGame()
 // FUNCTION: PINBALL 0x00425fc0
 bool __fastcall PBLoadGame()
 {
-    PBSupt_42d340(true);
+    PBPauseClocks(true);
     if (!PBGameFileDialog(false)) {
-        PBSupt_42d340(false);
+        PBPauseClocks(false);
         return false;
     }
-    PBSupt_42d340(false);
+    PBPauseClocks(false);
     PBSaveFile* f = new PBSaveFile;
     if (!f->Open(g_savePath, "rb")) {
         PBError("Unable to open saved game.", false);
@@ -165,7 +165,7 @@ bool __fastcall PBLoadGame()
             return false;
         }
         g_tableLoadMode = 1;
-        g_47bb70 = 0;
+        g_tableStartParam = 0;
     }
     {
         int v;
@@ -175,13 +175,13 @@ bool __fastcall PBLoadGame()
     {
         int v;
         f->Read(&v, 4);
-        g_47bbc2 = 1;
+        g_noHighScores = 1;
         g_curPlayer = v;
     }
     {
         int v;
         f->Read(&v, 4);
-        g_47c051 = v != 0;
+        g_restoredGame = v != 0;
     }
     f->Read(&g_gameSettings, 0x340);
     f->Read(g_players, 0x280);
@@ -198,7 +198,7 @@ bool __fastcall PBLoadGame()
             delete f;
             g_curPlayerRec = &g_players[g_curPlayer];
             PBApi_SetTable(g_curPlayerRec->table, 1, 0);
-            PBSupt_42d340(false);
+            PBPauseClocks(false);
             return true;
         }
         f->Close();
@@ -229,7 +229,7 @@ bool __fastcall PBGameFileDialog(bool save)
     ofn.nMaxFile = MAX_PATH;
     ofn.lpstrFileTitle = 0;
     ofn.nMaxFileTitle = 0;
-    ofn.lpstrInitialDir = g_gameDir;
+    ofn.lpstrInitialDir = g_tbProgramDir;
     ofn.lpstrTitle = "Pinball Games";
     ofn.Flags = 0x880e;   // NOREADONLYRETURN | PATHMUSTEXIST | NOCHANGEDIR | HIDEREADONLY | OVERWRITEPROMPT
     ofn.nFileOffset = 0;
@@ -266,7 +266,7 @@ bool __fastcall PBTableFileDialog()
     ofn.nMaxFile = MAX_PATH;
     ofn.lpstrFileTitle = 0;
     ofn.nMaxFileTitle = 0;
-    ofn.lpstrInitialDir = g_gameDir;
+    ofn.lpstrInitialDir = g_tbProgramDir;
     ofn.lpstrTitle = "Pinball Tables";
     ofn.Flags = 0x880e;   // NOREADONLYRETURN | PATHMUSTEXIST | NOCHANGEDIR | HIDEREADONLY | OVERWRITEPROMPT
     ofn.nFileOffset = 0;

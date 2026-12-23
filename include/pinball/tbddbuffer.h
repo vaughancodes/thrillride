@@ -18,9 +18,9 @@ public:
     virtual void Invalidate(TBRect* r);                        // 0x04  0x0041c2e0 (copy from source)
     virtual void Lock(int a);                                  // 0x08  0x0041c070 ("Prepare")
     virtual void Unlock(int a);                                // 0x0c  0x0041c110
-    virtual void v10(int a);                                   // 0x10  0x0041c150 (realize palette)
-    virtual int v20();                                         // 0x20  0x0041c440 (surface GetDC)
-    virtual void v24(int dc);                                  // 0x24  0x0041c480 (surface ReleaseDC)
+    virtual void RealizePalette(int a);                                   // 0x10  0x0041c150 (realize palette)
+    virtual int GetDC();                                            // 0x20  0x0041c440 (surface GetDC)
+    virtual void ReleaseDC(int dc);                                  // 0x24  0x0041c480 (surface ReleaseDC)
 
     static void ShutdownDirectDraw();                          // 0x0041be30 (FreeLibrary ddraw)
     void AllocateImage();                                      // 0x0041be50

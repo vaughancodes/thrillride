@@ -51,19 +51,19 @@ void __fastcall TBSelectBlend(unsigned int flags, int mode);  // 0x004486e0 (asm
 
 class TBBuffer {
 public:
-    virtual void v00();
-    virtual void v04();
+    virtual ~TBBuffer();
+    virtual void Invalidate();
     virtual void Lock(int a);        // +0x08
     virtual void Unlock(int a);      // +0x0c
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28();
-    virtual void v2c();
-    virtual int GetF58();            // +0x30
+    virtual void RealizePalette();
+    virtual void SetPalette();
+    virtual void DrawBitmap();
+    virtual void FillRect();
+    virtual void GetDC();
+    virtual void ReleaseDC();
+    virtual void GetWindow();
+    virtual void Paint();
+    virtual int GetPixelFormat();            // +0x30
 
     void GetClipEdges(TBSpanRect* r);          // 0x0041a950
     void DrawSpans(TBSpanImage* img, int x, int y, float alpha);
@@ -83,8 +83,8 @@ public:
     unsigned int color;        // 0x44
     unsigned int flags;        // 0x48
     TBRGB rgb;                 // 0x4c
-    int f58;                   // 0x58
-    int f5c;                   // 0x5c
+    int pixelFormat;           // 0x58
+    int font;                  // 0x5c
 };
 
 #endif

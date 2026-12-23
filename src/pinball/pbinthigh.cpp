@@ -36,14 +36,14 @@ int __fastcall HighScoreScreen()
     g_hsIfc = new TBInterface;
     if (!g_hsIfc->Load("BestScores.TBI", 0))
         TBError(false, true, "D:\\PB\\GAME\\SOURCE\\pbinthigh.cpp", 810, 0);
-    g_winBuffer->SetWindow(0);
+    g_backBuf->SetWindow(0);
     g_hsIfc->Show();
     // centred horizontally, a quarter of the spare height from the top
     g_hsIfc->SetPos((800 - g_hsIfc->m_width) / 2, (600 - g_hsIfc->m_height) / 4);
     g_hsBuffer = new TBWinBuffer(800, 600, g_bitDepth, 1);
     g_overlayBuf = g_hsBuffer;
     g_hsIfc->SetBuffer(g_hsBuffer);
-    TBSetCurrentBuffer(g_winBuffer);
+    TBSetCurrentBuffer(g_backBuf);
     TBSetCurrentBuffer(g_hsBuffer);
     g_hsBuffer->SetPalette(g_shellPal);
     g_hsBuffer->V10(0);
@@ -52,7 +52,7 @@ int __fastcall HighScoreScreen()
     DrawWallpaper(g_hsIfc);
     TBFlushInput();
     TBHotspotDispatch(0);
-    TB_438730(0, 0);
+    TBHotspotRedraw(0, 0);
     TBAnimRes* banner = TBLoadAnim("banner02.tba", 0);
     TBRect r;
     UINT frame = 0;
@@ -84,42 +84,42 @@ int __fastcall HighScoreScreen()
     DrawHighScores();
     g_hsResult = 0;
     bool shown = false;
-    int oldProc = Set4783d8((int)HighScoreProc);
+    int oldProc = SetScreenHook((int)HighScoreProc);
     TBSetCursor(0, -1);
     // screen loop: runs until a button proc sets g_hsResult
     while (!g_hsResult && TBEndDialog(-0x22, 1)) {
-        if (g_4893f8 == 1) {
+        if (g_exitCode == 1) {
             g_hsResult = -1;
             break;
         }
         TBFlushInput();
         HandleDialogKeys();
         TBHotspotDispatch(0);
-        TB_438730(0, 0);
+        TBHotspotRedraw(0, 0);
         UpdateScoreMarquee();
         if (!shown) {               // fade in after the first frame is drawn
             shown = true;
-            SetCursorImage(2, (TBResource*)g_hsBuffer);
+            SetFadeImage(2, (TBResource*)g_hsBuffer);
             PBFadeScreen(g_hsBuffer, false, 0.0f);
         }
         g_hsBuffer->V48(1);
-        PBTimer_4296c0(false);
+        PBReadControls(false);
         if (banner) {
             frame++;
             if (frame == (UINT)banner->NumFrames(-1))
                 frame = 0;
             banner->Draw(frame, r.x, r.y, 0);
         }
-        PBInit_427b20();
-        if (g_47b741)
+        PBInit_UpdateSound();
+        if (g_fullScreen)
             UpdateMenuBar();
         TBSetCursor(-1, -1);
         TBSetCursor(0, 0);
     }
-    Set4783d8(oldProc);
-    g_winBuffer->SetWindow(g_hwnd);
+    SetScreenHook(oldProc);
+    g_backBuf->SetWindow(g_hwnd);
     g_overlayBuf = 0;
-    SetCursorImage(1, (TBResource*)g_hsBuffer);
+    SetFadeImage(1, (TBResource*)g_hsBuffer);
     delete g_hsIfc;
     g_hsIfc = 0;
     if (g_hsBuffer)
@@ -202,7 +202,7 @@ void __fastcall DrawHighScores()
         DrawScoreText(0x4293 + i, (WORD)e->m_1e, g_hsFont3, true, 0);
     }}
 
-// Item hook of the local high score screen (installed with Set4783d8). On item notifications
+// Item hook of the local high score screen (installed with SetScreenHook). On item notifications
 // (0x2400): OK / WORLD SCORES close the screen, RESET asks and clears the table, the category
 // buttons switch lists. Returns p4 for item notifications, 0 for anything else.
 // FUNCTION: PINBALL 0x0040bee0
@@ -257,13 +257,13 @@ int __fastcall NetScoreScreen()
     g_hsIfc = new TBInterface;
     if (!g_hsIfc->Load("inetscores.TBI", 0))
         TBError(false, true, "D:\\PB\\GAME\\SOURCE\\pbinthigh.cpp", 1086, 0);
-    g_winBuffer->SetWindow(0);
+    g_backBuf->SetWindow(0);
     g_hsIfc->Show();
     g_hsIfc->SetPos((800 - g_hsIfc->m_width) / 2, (600 - g_hsIfc->m_height) / 4);
     g_hsBuffer = new TBWinBuffer(800, 600, g_bitDepth, 1);
     g_overlayBuf = g_hsBuffer;
     g_hsIfc->SetBuffer(g_hsBuffer);
-    TBSetCurrentBuffer(g_winBuffer);
+    TBSetCurrentBuffer(g_backBuf);
     TBSetCurrentBuffer(g_hsBuffer);
     g_hsBuffer->SetPalette(g_shellPal);
     g_hsBuffer->V10(0);
@@ -272,7 +272,7 @@ int __fastcall NetScoreScreen()
     DrawWallpaper(g_hsIfc);
     TBFlushInput();
     TBHotspotDispatch(0);
-    TB_438730(0, 0);
+    TBHotspotRedraw(0, 0);
     TBAnimRes* banner = TBLoadAnim("banner02.tba", 0);
     TBRect r;
     UINT frame = 0;
@@ -309,41 +309,41 @@ int __fastcall NetScoreScreen()
     DrawNetScores();
     g_hsResult = 0;
     bool shown = false;
-    int oldProc = Set4783d8((int)NetScoreProc);
+    int oldProc = SetScreenHook((int)NetScoreProc);
     TBSetCursor(0, -1);
     while (!g_hsResult && TBEndDialog(-0x22, 1)) {
-        if (g_4893f8 == 1) {
+        if (g_exitCode == 1) {
             g_hsResult = -1;
             break;
         }
         TBFlushInput();
         HandleDialogKeys();
         TBHotspotDispatch(0);
-        TB_438730(0, 0);
+        TBHotspotRedraw(0, 0);
         UpdateScoreMarquee();
         if (!shown) {
             shown = true;
-            SetCursorImage(2, (TBResource*)g_hsBuffer);
+            SetFadeImage(2, (TBResource*)g_hsBuffer);
             PBFadeScreen(g_hsBuffer, false, 0.0f);
         }
         g_hsBuffer->V48(1);
-        PBTimer_4296c0(false);
+        PBReadControls(false);
         if (banner) {
             frame++;
             if (frame == (UINT)banner->NumFrames(-1))
                 frame = 0;
             banner->Draw(frame, r.x, r.y, 0);
         }
-        PBInit_427b20();
-        if (g_47b741)
+        PBInit_UpdateSound();
+        if (g_fullScreen)
             UpdateMenuBar();
         TBSetCursor(-1, -1);
         TBSetCursor(0, 0);
     }
-    Set4783d8(oldProc);
-    g_winBuffer->SetWindow(g_hwnd);
+    SetScreenHook(oldProc);
+    g_backBuf->SetWindow(g_hwnd);
     g_overlayBuf = 0;
-    SetCursorImage(1, (TBResource*)g_hsBuffer);
+    SetFadeImage(1, (TBResource*)g_hsBuffer);
     delete g_hsIfc;
     g_hsIfc = 0;
     if (g_hsBuffer)

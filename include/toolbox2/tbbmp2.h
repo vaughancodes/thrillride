@@ -37,8 +37,8 @@ public:
     long m_base;          // +0x04
     unsigned long m_size; // +0x08
     long m_pos;           // +0x0c
-    int m_unk10;          // +0x10
-    int m_unk14;          // +0x14
+    int m_pad10;          // +0x10 (never used)
+    int m_pad14;          // +0x14
     void* m_fp;           // +0x18
 };
 
@@ -58,8 +58,8 @@ struct TBBitmap {
     short pitch;          // +0x06
     unsigned char* bits;  // +0x08
     int pal;              // +0x0c palette handle (TBPalette +0x800)
-    short unk10;          // +0x10
-    short unk12;
+    short flags;          // +0x10 image flags (&3: packed / RLE)
+    short pad12;
 };
 
 class TBPalette {
@@ -111,7 +111,7 @@ public:
     int Close();                                        // 0x456c20
     bool m_write;           // +0x48
     char m_format[0x50];    // +0x49 clipboard format name ("Text" = CF_TEXT)
-    void* m_9c;             // +0x9c FILE* of a companion text file
+    void* m_textFile;             // +0x9c FILE* of a companion text file
 };
 
 extern "C" void TBFlipRows(void* bits, int rowBytes, int rows, int pitch);   // 0x00458120 (asm, cdecl)

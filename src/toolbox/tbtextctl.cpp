@@ -324,11 +324,11 @@ int TBTextControl::GetExtent(int* w, int* h)
     if (!m_text)
         return 0;
     int oldH = this->h;
-    int old1c = m_1c;
+    int oldSkip = m_skipLines;
     unsigned int oldFlags = m_flags;
     m_flags = oldFlags | TBTC_NOWRAP;
     this->h = 0x7fffffff;
-    m_1c = 0;
+    m_skipLines = 0;
     TBTextLayout lay(this, true);
     int lines = lay.m_lines;
     if (w)
@@ -337,7 +337,7 @@ int TBTextControl::GetExtent(int* w, int* h)
         *h = lay.m_height;
     this->h = oldH;
     m_flags = oldFlags;
-    m_1c = old1c;
+    m_skipLines = oldSkip;
     lay.Compute(this, true);
     return lines;
 }

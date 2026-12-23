@@ -16,8 +16,8 @@ extern int g_tbError;   // 0x0048da98 (4: write failed)
 // File data after the TBIButton part: u32 version, u32 style, u32 item height, u32 sort order,
 // u16 column count, then per column u32 width and u32 flags.
 // FUNCTION: PINBALL 0x00453f90
-TBIListBox::TBIListBox(int a, int b, TBFile* file)
-    : TBIButton(a, b, file), m_columns(5)
+TBIListBox::TBIListBox(int itf, int type, TBFile* file)
+    : TBIButton(itf, type, file), m_columns(5)
 {
     ResetAll();
     if (file) {
@@ -28,7 +28,7 @@ TBIListBox::TBIListBox(int a, int b, TBFile* file)
         file->Read(&v, 4);
         m_itemHeight = v;
         file->Read(&v, 4);
-        m_c0 = v;
+        m_sortOrder = v;
         file->Read(&v, 2);
         m_columns.SetSize((short)v);
         for (int i = 0; i < m_columns.m_count; i++) {
@@ -62,9 +62,9 @@ void TBIListBox::Reset()
     m_hot = -1;
     { { m_markEnd = -1;
     m_mark = -1; }
-    m_d4 = -1;
+    m_prevTop = -1;
     m_top = -1; }   // DECOMP: nested blocks for the original's store order
-    m_state = 1;
+    m_dirty = 1;
     m_redraw = true;
 }
 
@@ -72,10 +72,10 @@ struct TBIListPoint { int x, y; };
 bool __fastcall TBSetMouse(int x, int y);  // 0x00437900 (TBInput::SetMouse)
 extern TBIListPoint g_tbListMouse;          // 0x0048a9d0
 extern TBIListPoint g_tbListLiveMouse;      // 0x0048a9f0
-extern unsigned int g_tbMouseButtons;       // 0x0048aa00 (1 left down, 6 pressed this frame)
+extern unsigned int g_tbMouseLeft;       // 0x0048aa00 (1 left down, 6 pressed this frame)
 extern unsigned int g_tbKeyMods;            // 0x0048aa2c (1 shift, 4 control)
 extern TBIButton* g_tbCaptureItem;          // 0x0048aa70
-void __fastcall TBSound_Play(int id, int a, int b, int c, int vol, int d);  // 0x004411d0
+void __fastcall TBSound_Play(int id, int prio, int flags, int pan, int vol, int freq);  // 0x004411d0
 void __fastcall TBSendItemFlags(int id, int flags);                          // 0x00438620
 int g_tbListDragColumn = -1;    // 0x00474a88 column being resized
 static int s_dragMouse;         // 0x00490e0c mouse x at the last drag step (0: moved left)
@@ -104,7 +104,7 @@ unsigned int TBIListBox::Update(unsigned int flags)
     m_prevCurrent = m_current;
     m_prevFocus = m_focus;
     m_prevHot = m_hot;
-    m_d4 = m_top;
+    m_prevTop = m_top;
     m_drawnOnce = false;
     for (int i = 0; i < m_count; i++)
         ModifyItemState(i, 0x60, 0);
@@ -126,7 +126,7 @@ unsigned int TBIListBox::Update(unsigned int flags)
                 }
             }
         }
-        if (!g_tbCaptureItem && col != -1 && (g_tbMouseButtons & 6)) {
+        if (!g_tbCaptureItem && col != -1 && (g_tbMouseLeft & 6)) {
             g_tbListDragColumn = col;
         dragStart:
             s_dragMouse = g_tbListMouse.x;
@@ -137,7 +137,7 @@ unsigned int TBIListBox::Update(unsigned int flags)
                 s_dragOffset = 0;
         } else if (g_tbCaptureItem == this) {
             if (!(flags & 2)) {
-                if (!(g_tbMouseButtons & 1)) {
+                if (!(g_tbMouseLeft & 1)) {
                     g_tbCaptureItem = 0;
                     g_tbListDragColumn = col = -1;
                 } else {
@@ -170,7 +170,7 @@ unsigned int TBIListBox::Update(unsigned int flags)
                             }
                         }
                         m_columns[g_tbListDragColumn].width = w;
-                        m_state = 1;
+                        m_dirty = 1;
                         m_redraw = true;
                     }
                 }
@@ -188,7 +188,7 @@ unsigned int TBIListBox::Update(unsigned int flags)
             flags &= ~1;
         }
     }
-    if ((flags & 1) && (g_tbMouseButtons & 6))
+    if ((flags & 1) && (g_tbMouseLeft & 6))
         flags |= 0x200;
     if (flags & 1)
         flags |= 0x100;
@@ -207,7 +207,7 @@ unsigned int TBIListBox::Update(unsigned int flags)
         }
         if (i < m_drawn + m_top && !(GetItemState(i) & 8)) {
             focus = i;
-            if (g_tbMouseButtons & 6) {
+            if (g_tbMouseLeft & 6) {
                 if (m_style & 1) {
                     switch (g_tbKeyMods & 5) {
                     case 0:
@@ -232,7 +232,7 @@ unsigned int TBIListBox::Update(unsigned int flags)
                 } else
                     Select(i, 1);
             }
-            if (g_tbMouseButtons && i == GetMark())
+            if (g_tbMouseLeft && i == GetMark())
                 hot = i;
         }
     }
@@ -266,12 +266,12 @@ void TBIListBox::vDraw()
 {
     if (m_flags & 4)
         return;
-    if (m_state == 0x307) {
+    if (m_dirty == 0x307) {
         m_redraw = false;
-        m_state = 0;
+        m_dirty = 0;
         return;
     }
-    if ((unsigned int)m_state < 0x307 || (unsigned int)m_state > 0x309)
+    if ((unsigned int)m_dirty < 0x307 || (unsigned int)m_dirty > 0x309)
         m_redraw = true;
     if (m_redraw || m_drawnOnce) {
         TBIButton::Draw();
@@ -279,7 +279,7 @@ void TBIListBox::vDraw()
         m_drawnOnce = true;
         m_redraw = true;
         if (m_style & 0x40) {
-            int x = m_x - m_f8 - 4;
+            int x = m_x - m_scrollX - 4;
             for (int i = 0; i < m_columns.m_count; i++) {
                 x += m_columns[i].width;
                 if (x >= m_x && x < m_w + m_x) {
@@ -312,7 +312,7 @@ void TBIListBox::vDraw()
         }
         {
             m_buffer->SetClip((RECT*)&r);
-            int x = m_x - m_f8;
+            int x = m_x - m_scrollX;
             int y = m_y;
             int i = m_top;
             m_drawn = 0;
@@ -361,7 +361,7 @@ int TBIListBox::Save(TBFile* file)
     file->Write(&v, 4);
     v = m_itemHeight;
     file->Write(&v, 4);
-    v = m_c0;
+    v = m_sortOrder;
     file->Write(&v, 4);
     v = m_columns.m_count;
     file->Write(&v, 2);
@@ -385,7 +385,7 @@ extern int g_tbKeyCode;             // 0x0048aa14
 // a used key also moves the focus to the selection in single-select lists.
 // DECOMP: separate RECT zero stores and `return 0` (n is 0 there) give the edi zero register.
 // FUNCTION: PINBALL 0x00454d80
-int TBIListBox::v03(int flags)
+int TBIListBox::OnFocus(int flags)
 {
     if (flags & 4) {
         int n = GetCount();
@@ -420,7 +420,7 @@ int TBIListBox::v03(int flags)
             if (TBListBoxKey(m_id, g_tbKeyCode) > 0) {
                 if (!(m_style & 1))
                     SetFocus(GetCurrent(), false);
-                v03(4);
+                OnFocus(4);
             }
             return -1;
         }
@@ -429,7 +429,7 @@ int TBIListBox::v03(int flags)
 }
 
 // FUNCTION: PINBALL 0x00454ee0
-int TBIListBox::v14(int a, int b, int c)
+int TBIListBox::InsertString(int i, int text, int data)
 {
     return -1;
 }
@@ -496,7 +496,7 @@ int TBIListBox::FindExact(const char* s, int start)
 }
 
 // FUNCTION: PINBALL 0x00455050
-int TBIListBox::v13(int a, int b)
+int TBIListBox::AddString(int text, int data)
 {
     return -1;
 }
@@ -513,7 +513,7 @@ int TBIListBox::SetItemHeight(int i, int h)
     int old = m_itemHeight;
     if (h != old) {
         m_itemHeight = h;
-        m_state = 1;
+        m_dirty = 1;
         m_redraw = true;
     }
     return old;
@@ -600,7 +600,7 @@ unsigned int TBIListBox::ModifyItemState(int i, unsigned int s, int mode)
 }
 
 // FUNCTION: PINBALL 0x00455260
-bool TBIListBox::v27(int a, int b)
+bool TBIListBox::SetItemText(int i, int text)
 {
     return false;
 }
@@ -615,8 +615,8 @@ const char* TBIListBox::GetItemText(int i)
 void TBIListBox::InvalidateItem(int i)
 {
     ModifyItemState(i, 0x10, 1);
-    if ((m_state == 0 || m_state == 0x308) && !(m_flags & 0x800))   // unless a full redraw (1) is pending
-        m_state = 0x309;
+    if ((m_dirty == 0 || m_dirty == 0x308) && !(m_flags & 0x800))   // unless a full redraw (1) is pending
+        m_dirty = 0x309;
 }
 
 // FUNCTION: PINBALL 0x004552c0
@@ -678,7 +678,7 @@ unsigned int TBIListBox::ModifyStyle(unsigned int s, int mode)
 // FUNCTION: PINBALL 0x00455430
 void TBIListBox::SetCursor()
 {
-    TBSetCursor2((int)LoadCursorA(0, MAKEINTRESOURCE(32644)), m_28);   // IDC_SIZEWE
+    TBSetCursor2((int)LoadCursorA(0, MAKEINTRESOURCE(32644)), m_group);   // IDC_SIZEWE
 }
 
 // FUNCTION: PINBALL 0x00455450
@@ -773,7 +773,7 @@ int TBIListBox::SetTop(int i)
         i = m_count - 1;
     if (top != i) {
         m_top = i;
-        m_state = 1;
+        m_dirty = 1;
         m_redraw = true;
     }
     return top;
@@ -832,7 +832,7 @@ int TBIListBox::SetHot(int i)
 }
 
 // FUNCTION: PINBALL 0x00455750
-bool TBIListBox::v15(int a)
+bool TBIListBox::DeleteString(int i)
 {
     return false;
 }
@@ -916,7 +916,7 @@ int __fastcall TBListBoxKey(int id, int key)
 
 // Buddy slot 0 (SetPos): the scroll bar moved, scroll the list there. The GetTop result is unused.
 // FUNCTION: PINBALL 0x00455950
-void TBIListBox::b00(int pos)
+void TBIListBox::SetPos(int pos)
 {
     SetTop(pos);
     GetTop();
@@ -952,7 +952,7 @@ void TBIListBox::Scroll(int dx, int dy)
     m_w += dx;
     m_h += dy;
     m_redraw = true;
-    m_state = 1;
+    m_dirty = 1;
     m_dx -= dx;
     m_dy -= dy;
 }

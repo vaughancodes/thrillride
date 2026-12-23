@@ -2,7 +2,7 @@
 // The unit starts below 0x0041e000 (pbdrawA package); it ends with the List template
 // instantiations it uses (0x0041eb20-0x0041eff0).
 // Board slots: m_modes[0] is the wipe/snack animation behind the text, m_modes[1] the message on
-// screen. Messages run until their timer fires (v14) or something outranks them (CanShow); then the
+// screen. Messages run until their timer fires (TimerDone) or something outranks them (CanShow); then the
 // next queued pack is shown, else the current mode message, else the default (score) message.
 // Boards redraw into the back buffer and queue their rects in m_dirty; Update copies those from the
 // front buffer first so the previous frame's text is erased.
@@ -73,7 +73,7 @@ void ScoreBoardContainer::Update()
         int s = m_modes[i]->mode;
         if (s == 4 || s == 16 || (i == 1 && CanShow())) {
             int type;
-            if (m_modes[i]->mode != 4 || (i == 1 && (type = m_modes[1]->f18, GetTime(0) > type)))
+            if (m_modes[i]->mode != 4 || (i == 1 && (type = m_modes[1]->type, GetTime(0) > type)))
                 m_modes[i]->SetMode(16);
             RemoveMode(m_modes[i]);
             if (i == 1) {
@@ -84,7 +84,7 @@ void ScoreBoardContainer::Update()
                     PBTimer_Free(m_timer);
                 m_timer = 0;
                 if (t > -1)
-                    m_timer = SBC_StartTimer(this, (float)t, m_modes[1]->f18);
+                    m_timer = SBC_StartTimer(this, (float)t, m_modes[1]->type);
                 m_modes[1]->Update();
             }
         } else {
@@ -104,13 +104,13 @@ void ScoreBoardContainer::Update()
             m->SetLine2(PBGetString(m_pLine2));
         if (m_pLine3 > -1)
             m->SetLine3(PBGetString(m_pLine3));
-        if (m_p64 > -1)
-            m->SetValue(m_p64);
-        if (m_p5c > -1)
-            m->SetTimer(m_p5c);
-        if (m_p6c > -1)
-            m->SetTimerVisible(m_p6c != 0);
-        if (m->f18 == 3)
+        if (m_pValue > -1)
+            m->SetValue(m_pValue);
+        if (m_pTimer > -1)
+            m->SetTimer(m_pTimer);
+        if (m_pTimerVisible > -1)
+            m->SetTimerVisible(m_pTimerVisible != 0);
+        if (m->type == 3)
             ((BumpModeMessage*)m)->SetBumps(m_pBump.v[0], m_pBump.v[1], m_pBump.v[2], m_pBump.v[3]);
         ClearPending();
     }
@@ -184,8 +184,8 @@ int ScoreBoardContainer::GetTime(int which)
         return -1;
     }
     if (m_curMode)
-        return m_curMode->f18;
-    return m_default->f18;
+        return m_curMode->type;
+    return m_default->type;
 }
 
 // True if the head of the queue may replace the message on screen: anything replaces types 0/1,
@@ -196,7 +196,7 @@ bool ScoreBoardContainer::CanShow()
     if (!m_queue.IsEmpty()) {
         if (!m_modes[1])
             return true;
-        int cur = m_modes[1]->f18;
+        int cur = m_modes[1]->type;
         int next = m_queue.Get(0)->type;
         if (cur <= 1)
             return true;
@@ -223,10 +223,10 @@ void ScoreBoardContainer::PickSnack()
 
 // Display timer callback: ends the message on screen if it is still the one the timer was for.
 // FUNCTION: PINBALL 0x0041e650
-void ScoreBoardContainer::v14(int type)
+void ScoreBoardContainer::TimerDone(int type)
 {
     ScoreBoard* m = m_modes[1];
-    if (m && m->f18 == type)
+    if (m && m->type == type)
         m->SetMode(8);
 }
 
@@ -250,7 +250,7 @@ void ScoreBoardContainer::StopMode()
 {
     if (m_curMode)
         m_curMode->SetMode(4);
-    m_108 = 0;
+    m_modeName = 0;
     m_curMode = 0;
 }
 
@@ -373,10 +373,10 @@ void ScoreBoardContainer::ClearPending()
     m_pLine1 = -1;
     m_pLine2 = -1;
     m_pLine3 = -1;
-    m_p5c = -1;
-    m_p64 = -1;
-    m_p6c = -1;
-    m_pf0 = -1;
+    m_pTimer = -1;
+    m_pValue = -1;
+    m_pTimerVisible = -1;
+    m_pUnused = -1;
     for (int i = 0; i < 4; i++)
         m_pBump.v[i] = -1;
 }
@@ -417,9 +417,9 @@ int ScoreBoardContainer::TotalTime()
 }
 
 // FUNCTION: PINBALL 0x0041eab0
-int ScoreBoardContainer::Get108()
+int ScoreBoardContainer::GetModeName()
 {
-    return m_108;
+    return m_modeName;
 }
 
 // FUNCTION: PINBALL 0x0041eac0

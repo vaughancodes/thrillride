@@ -11,22 +11,22 @@
 // DECOMP: minimal view of TBBuffer (full class: include/pinball/tbbuffer.h).
 class TBBuffer {
 public:
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual void v24();
+    virtual ~TBBuffer();
+    virtual void Invalidate();
+    virtual void Lock();
+    virtual void Unlock();
+    virtual void RealizePalette();
+    virtual void SetPalette();
+    virtual void DrawBitmap();
+    virtual void FillRect();
+    virtual void GetDC();
+    virtual void ReleaseDC();
     virtual HWND GetHwnd();                               // 0x28
     static TBBuffer* __fastcall SetCurrent(TBBuffer* b);  // 0x418db0
 };
 
-extern TBBuffer* g_tbBufferList;   // 0x47b120
-extern unsigned int g_tbMouseButtons; // 0x48aa00 left button this frame (tbmsg.cpp g_tbButtons[0])
+extern TBBuffer* g_tbCurBuffer;   // 0x47b120
+extern unsigned int g_tbMouseLeft; // 0x48aa00 left button this frame (tbmsg.cpp g_tbButtons[0])
 extern TBBuffer* g_tbMouseBuffer;  // 0x48aa0c
 extern int g_tbCaptureArg;         // 0x48aa68
 void __fastcall TBSetCursor(unsigned int cursor, unsigned int group); // 0x437980
@@ -89,7 +89,7 @@ void __fastcall TBHotspotDispatch(unsigned int minGroup)
             lastId = h->m_id;
         }
         if (h != g_tbHotspotCapture && !(h->m_flags & TBHS_DISABLED) &&
-            ((over && (g_tbMouseButtons & 6)) || (h->m_flags & TBHS_ALWAYS)) &&   // clicked / double-clicked
+            ((over && (g_tbMouseLeft & 6)) || (h->m_flags & TBHS_ALWAYS)) &&   // clicked / double-clicked
             (TBHotspotSend(h->m_id, over) & 0x100)) {
             if (g_tbHotspotCurrent) {
                 unsigned int id = g_tbHotspotCurrent->m_id;
@@ -160,7 +160,7 @@ void __fastcall TBHotspotSendUp(unsigned int id, unsigned int group, unsigned in
 int __fastcall TBHotspotRedraw(unsigned int id, unsigned int group)
 {
     int count = 0;
-    TBBuffer* savedBuf = g_tbBufferList;
+    TBBuffer* savedBuf = g_tbCurBuffer;
     TBHotspot* savedCur = g_tbHotspotCurrent;
     int savedRemoved = g_tbHotspotRemoved;
     TBHotspot* h = g_tbHotspotTail;
@@ -302,7 +302,7 @@ void __fastcall TBHotspotSetCallbacks(unsigned int id, TBHotspotDrawFn draw, TBH
 // FUNCTION: PINBALL 0x00438a50
 unsigned int TBHotspot::OnEvent(unsigned int flags)
 {
-    if (g_tbMouseButtons & 2)       // left button pressed this frame -> action
+    if (g_tbMouseLeft & 2)       // left button pressed this frame -> action
         flags |= 0x200;
     return flags;
 }

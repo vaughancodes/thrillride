@@ -15,16 +15,16 @@ public:
     char** m_strings;           // +0x20
     unsigned int m_first;       // +0x24 first string id
     int m_count;                // +0x28
-    int m_2c;                   // +0x2c
+    int m_pad2c;                // +0x2c (unused)
     HINSTANCE m_module;         // +0x30 resource DLL (ids m_first..m_first+9999)
 };
 
 // View of TBBuffer (pinball/tbbuffer.h): slot 10 returns the window it draws to.
 class TBBufferView {
 public:
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24();
+    virtual ~TBBufferView(); virtual void Invalidate(); virtual void Lock(); virtual void Unlock();
+    virtual void RealizePalette(); virtual void SetPalette(); virtual void DrawBitmap(); virtual void FillRect();
+    virtual void GetDC(); virtual void ReleaseDC();
     virtual HWND GetWindow();   // 10 (+0x28)
     int m_valid;                // +0x04 (3: always hit-testable)
     TBBufferView* m_next;       // +0x08 circular list

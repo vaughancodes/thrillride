@@ -7,10 +7,10 @@
 // and uses its low nibble, odd index uses the high nibble of the saved byte. Returns the count.
 #define TB_NAKED __declspec(naked)
 
-extern "C" char D_00474bb0[];   // index adjust table (short[16])
-extern "C" char D_00474bd0[];   // step table (short[89])
-extern "C" char D_00474c82[];   // loop counter
-extern "C" char D_00474c86[];   // saved count (returned in eax)
+extern "C" char g_tbAdpcmIndexTable[]; // 0x00474bb0 index adjust table (short[16])
+extern "C" char g_tbAdpcmStepTable[]; // 0x00474bd0 step table (short[89])
+extern "C" char g_tbAdpcmCount[];    // 0x00474c82 loop counter
+extern "C" char g_tbAdpcmBytes[];    // 0x00474c86 saved count (returned in eax)
 
 // FUNCTION: PINBALL 0x00456e90
 extern "C" TB_NAKED void TBAdpcmDecodeBlock()
@@ -25,12 +25,12 @@ extern "C" TB_NAKED void TBAdpcmDecodeBlock()
         push edx
         mov ebx, dword ptr [ebp + 8]
         mov eax, dword ptr [ebp + 0xc]
-        mov dword ptr [D_00474c86], eax
+        mov dword ptr [g_tbAdpcmBytes], eax
         cmp word ptr [ebx + 0x24], 0x10
         jne L1
         shr eax, 1
     L1:
-        mov dword ptr [D_00474c82], eax
+        mov dword ptr [g_tbAdpcmCount], eax
         mov esi, dword ptr [ebx]
         mov edi, dword ptr [ebx + 4]
     Lloop:
@@ -95,7 +95,7 @@ extern "C" TB_NAKED void TBAdpcmDecodeBlock()
         stosb
     Lstep:
         movzx ecx, word ptr [ebx + 0x1e]
-        movzx eax, word ptr [ecx*2 + D_00474bb0]
+        movzx eax, word ptr [ecx*2 + g_tbAdpcmIndexTable]
         add word ptr [ebx + 0x22], ax
         cmp word ptr [ebx + 0x22], 0x8000   // step index went negative -> 0, cap at 88
         jb Lnoneg
@@ -107,14 +107,14 @@ extern "C" TB_NAKED void TBAdpcmDecodeBlock()
         mov word ptr [ebx + 0x22], 0x58
     Lidx:
         movzx ecx, word ptr [ebx + 0x22]
-        movzx eax, word ptr [ecx*2 + D_00474bd0]
+        movzx eax, word ptr [ecx*2 + g_tbAdpcmStepTable]
         add dword ptr [ebx + 0x10], 1
         mov word ptr [ebx + 0x20], ax
-        dec dword ptr [D_00474c82]
+        dec dword ptr [g_tbAdpcmCount]
         jne Lloop
         mov dword ptr [ebx], esi
         mov dword ptr [ebx + 4], edi
-        mov eax, dword ptr [D_00474c86]
+        mov eax, dword ptr [g_tbAdpcmBytes]
         pop edx
         pop ecx
         pop ebx

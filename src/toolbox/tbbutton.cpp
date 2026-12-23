@@ -11,37 +11,37 @@
 // Minimal view of TBBuffer (full class: include/pinball/tbbuffer.h).
 class TBBuffer {
 public:
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual void v24();
+    virtual ~TBBuffer();
+    virtual void Invalidate();
+    virtual void Lock();
+    virtual void Unlock();
+    virtual void RealizePalette();
+    virtual void SetPalette();
+    virtual void DrawBitmap();
+    virtual void FillRect();
+    virtual void GetDC();
+    virtual void ReleaseDC();
     virtual HWND GetHwnd();                               // 0x28
     static TBBuffer* __fastcall SetCurrent(TBBuffer* b);  // 0x418db0
     void GetClipRect(TBRect* r);                          // 0x41a920
     void SetClipRect(TBRect* r);                          // 0x41aa90
     unsigned int SetFlags(unsigned int f);                // 0x41ae50
     unsigned int ClearFlags(unsigned int f);              // 0x41aed0
-    int m_04;
-    TBBuffer* m_next;      // +0x08 (circular list from g_tbBufferList)
+    int m_type;
+    TBBuffer* m_next;      // +0x08 (circular list from g_tbCurBuffer)
     char m_pad0c[0x3c - 0x0c];
     int m_originX;         // +0x3c
     int m_originY;         // +0x40
 };
 
-extern TBBuffer* g_tbBufferList;   // 0x47b120
+extern TBBuffer* g_tbCurBuffer;   // 0x47b120
 extern int g_tbMouseX;             // 0x48a9d0
 extern int g_tbMouseY;             // 0x48a9d4
 extern TBBuffer* g_tbMouseSetBuffer; // 0x48a9e8
 extern int g_tbMouseSetX;          // 0x48a9f0
 extern int g_tbMouseSetY;          // 0x48a9f4
 extern int g_tbMouseFake;          // 0x48a9fc
-extern unsigned int g_tbMouseButtons; // 0x48aa00
+extern unsigned int g_tbMouseLeft; // 0x48aa00
 extern TBBuffer* g_tbMouseBuffer;  // 0x48aa0c
 extern int g_tbClickTime;          // 0x48aa18
 extern TBBuffer* g_tbClickBuffer;  // 0x48aa28
@@ -166,7 +166,7 @@ void __fastcall TBButtonKey(int key, unsigned int flags)
                 if (found)
                     break;
                 bool visible = IsWindowVisible(wnd) != 0;
-                TBBuffer* b = g_tbBufferList;
+                TBBuffer* b = g_tbCurBuffer;
                 if (b) {
                     while (1) {
                         if (found)
@@ -178,7 +178,7 @@ void __fastcall TBButtonKey(int key, unsigned int flags)
                                 ;
                         }
                         b = b->m_next;
-                        if (b == g_tbBufferList || !b)
+                        if (b == g_tbCurBuffer || !b)
                             break;
                     }
                 }
@@ -241,9 +241,9 @@ void __fastcall TBButtonKey(int key, unsigned int flags)
     }
 done:
     if (flags & 0x18000) {
-        g_tbMouseButtons |= 2;
+        g_tbMouseLeft |= 2;
         if (flags & 0x10000)
-            g_tbMouseButtons |= 4;
+            g_tbMouseLeft |= 4;
         g_tbClickX = g_tbMouseX;
         g_tbClickY = g_tbMouseY;
         g_tbClickBuffer = g_tbMouseBuffer;
@@ -487,9 +487,9 @@ TBIButton::TBIButton(TBInterface* itf, int type, TBFile* file)
     }
     if (g_tbInterfaceVersion >= 2000) {
         file->Read(&v, 2);
-        m_70 = (short)v;
+        m_state = (short)v;
     }
-    m_frame = m_firstFrame + (m_70 ? m_numFrames - 1 : 0);
+    m_frame = m_firstFrame + (m_state ? m_numFrames - 1 : 0);
     if (g_tbInterfaceVersion >= 2005) {
         for (int i = 0; i < 4; i++) {
             file->Read(&v, 2);
@@ -547,7 +547,7 @@ void TBIButton::Draw()
 // FUNCTION: PINBALL 0x0043ff10
 unsigned int TBIButton::OnEvent(unsigned int flags)
 {
-    if ((flags & 1) && (g_tbMouseButtons & 6))
+    if ((flags & 1) && (g_tbMouseLeft & 6))
         flags |= 0x300;
     if (m_numFrames > 1) {
         if (++m_frame >= m_numFrames + m_firstFrame)
@@ -599,7 +599,7 @@ bool TBIButton::Save(TBFile* file)
         file->Write(&s, 2);
         s = (short)m_imageY;
         file->Write(&s, 2);
-        s = (short)m_70;
+        s = (short)m_state;
         file->Write(&s, 2);
         for (int i = 0; i < 4; i++) {
             s = (short)m_colors[i];
@@ -734,9 +734,9 @@ bool TBIButton::GetFrameRect(unsigned int frame, TBRect* r)
         return m_interface->m_anim->GetFrameRect(frame, (int*)r);
 }
 
-// Empty virtual slot 8 (inline in tbbutton.h; ICF-folded `ret 4`).
+// Empty virtual slot 8, Enable (inline in tbbutton.h; ICF-folded `ret 4`).
 // FUNCTION: PINBALL 0x00440440
-// SYMBOL: ?v8@TBIButton@@UAEXH@Z
+// SYMBOL: ?Enable@TBIButton@@UAEXH@Z
 
 // FUNCTION: PINBALL 0x00440450
 int TBIButton::GetColor(int i)

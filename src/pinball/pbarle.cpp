@@ -14,22 +14,22 @@
 // byte n|0x80 + pixel (fill, pixel 0 = skip) or byte n + n pixels (copy); byte 0 ends a row.
 struct PBRleImage
 {
-    short f00;
+    short pad00;                // 0x00 never read here
     short type;                 // 0x02 1..5 (anything else is refused)
     short depth;                // 0x04 2 = 16-bit pixels, else 8-bit indices
-    short f06;
+    short pad06;                // 0x06 never read here
     unsigned short* data;       // 0x08 -> 0x1234 header + runs
     unsigned short* remap;      // 0x0c 8 -> 16 bit table
 };
 
-struct PB489410                 // 0x00489410 (owned elsewhere)
+struct PBZBuffer                // the .ZBX depth buffer (pb3d.cpp LoadZBuffer)
 {
-    int f00, f04;
-    int width;                  // 0x08 (in pixels)
-    int height;                 // 0x0c
-    char* bits;                 // 0x10 16-bit pixels, pitch = width * 2
+    int m_magic, m_reserved;
+    int m_width;                // 0x08 (in pixels)
+    int m_height;               // 0x0c
+    char* m_data;               // 0x10 16-bit pixels, pitch = m_width * 2
 };
-extern PB489410* g_489410;      // 0x00489410
+extern PBZBuffer* g_zbuf;      // 0x00489410
 extern int g_bitDepth;          // 0x0047b754
 extern TBBuffer* g_backBuf;     // 0x00489428
 extern TBBuffer* g_frontBuf;    // 0x00489424
@@ -66,10 +66,10 @@ void __fastcall PBArle_DarkenPixel(int x, int y, unsigned char a);
 
 // Draw an RLE image with its top-left at (x, y).  Returns false for a bad image (type out of range,
 // wrong magic); true otherwise, including an empty image, one outside the clip, or one clipped away.
-// a3/a4 are unused.  8-bit images on a 16-bit buffer go through the image's remap table; buffer
+// unused1/unused2 are ignored.  8-bit images on a 16-bit buffer go through the image's remap table; buffer
 // flag 0x80 suppresses the direct (non-remapped) paths.
 // FUNCTION: PINBALL 0x004181e0
-bool __fastcall PBArle_Draw(TBBuffer* buf, PBRleImage* img, int x, int y, int a3, int a4)
+bool __fastcall PBArle_Draw(TBBuffer* buf, PBRleImage* img, int x, int y, int unused1, int unused2)
 {
     if (img->type > 5 || img->type < 1)
         return false;
@@ -345,14 +345,14 @@ void __fastcall PBArle_Free(void* p)
 }
 
 // Multi-frame RLE file: dword table of frame offsets at +4.  Decodes the frame over the whole
-// of g_489410's 16-bit buffer (no clipping, no header).
+// of g_zbuf's 16-bit buffer (no clipping, no header).
 // FUNCTION: PINBALL 0x004186f0
 void __fastcall PBArle_DrawFrame(char* data, int frame)
 {
     unsigned char* src = (unsigned char*)(data + ((int*)(data + 4))[frame]);
-    g_rleDst = g_489410->bits;
-    g_rlePitch = g_489410->width * 2;
-    PBArle_Draw16(src, g_489410->height);
+    g_rleDst = g_zbuf->m_data;
+    g_rlePitch = g_zbuf->m_width * 2;
+    PBArle_Draw16(src, g_zbuf->m_height);
 }
 
 // FUNCTION: PINBALL 0x00418720

@@ -76,11 +76,11 @@ public:
     virtual void Move(int dx, int dy, bool keepImage);       // 5  0x4403a0
     virtual void Resize(int dw, int dh, bool keepImage);     // 6  0x4403e0
     virtual bool GetFrameRect(unsigned int frame, TBRect* r); // 7  0x440400
-    virtual void v8(int) {}                                  // 8  (folded 0x440440)
-    virtual int v9(int) { return 0; }                        // 9  (folded 0x455270)
+    virtual void Enable(int on) {}                           // 8  (folded 0x440440; TBIScrollBar: Enable)
+    virtual int GetInfo(int info) { return 0; }              // 9  (folded 0x455270; TBIScrollBar: GetInfo)
     virtual bool Save(TBFile* file);                         // 10 0x43ffb0
     virtual int GetColor(int i);                             // 11 0x440450 (also sound ids)
-    void SetOn(int on);                                      // 0x441130 (m_70, first/last frame)
+    void SetOn(int on);                                      // 0x441130 (m_state, first/last frame)
 
     TBInterface* m_interface; // +0x50
     unsigned int m_anim;      // +0x54 animation sequence id
@@ -90,7 +90,7 @@ public:
     unsigned int m_frame;     // +0x64
     int m_imageX;             // +0x68 image offset from the rect
     int m_imageY;             // +0x6c
-    int m_70;                 // +0x70 (nonzero: start on the last frame)
+    int m_state;              // +0x70 push/check state (nonzero: start on the last frame; edit buttons: bit 0 caret shown)
     int m_colors[4];          // +0x74 (0: use interface's, then g_tbButtonColors)
 };
 
@@ -114,7 +114,7 @@ public:
     TBIPushButton(TBInterface* itf, int type, TBFile* file); // 0x440500
     virtual unsigned int OnEvent(unsigned int flags);        // 1  0x440670
     virtual bool Save(TBFile* file);                         // 10 0x440620
-    virtual int GetState();                                  // 12 0x4410f0 (m_70)
+    virtual int GetState();                                  // 12 0x4410f0 (m_state)
     virtual int SetState(int state);                         // 13 0x440ef0
     virtual unsigned int GetStyle();                         // 14 0x441100
     virtual unsigned int SetStyle(unsigned int style);       // 15 0x441010

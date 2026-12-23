@@ -23,12 +23,12 @@ bool __fastcall PrefsScreen()
 {
     int lastKey = 0;
     g_prefsSave = *(PBPrefsData*)&g_prefs;      // for CANCEL
-    PBTimer_429570();
+    PBUpdateMenu();
     TBLoadText(6000, "KEYS.TBT", 0);            // key/button names and binding prompts
     TBSetCursor(-5, -1);
     g_prefsIface = new TBInterface;
     TBError(g_prefsIface->Load("Prefs.TBI", 0) != 0, true, "D:\\PB\\GAME\\SOURCE\\pbintprefs.cpp", 0x2f4, 0);
-    g_winBuffer->SetWindow(0);
+    g_backBuf->SetWindow(0);
     ((TBInterfaceEx2*)g_prefsIface)->ReleaseAnim();
     g_prefsBuf = new TBWinBuffer(800, 600, g_bitDepth, 1);
     g_prefsBuf->SetWindow(g_hwnd);
@@ -46,7 +46,7 @@ bool __fastcall PrefsScreen()
     g_prefsWindowed = 0;
     TBFlushInput();
     TBHotspotDispatch(0);
-    TB_438730(0, 0);
+    TBHotspotRedraw(0, 0);
     TBSetItemProcs(0x2ef8, 0, PrefsValueClick, 0);
     TBSetItemProcs(0x2f13, 0, PrefsValueClick, 0);
     TBSetItemProcs(0x2efa, 0, PrefsValueClick, 0);
@@ -63,14 +63,14 @@ bool __fastcall PrefsScreen()
     CreateButton(0x2f1b, "MUSIC", g_prefsFont, 0, 2);
     CreateButton(0x2f1c, "SOUND FX", g_prefsFont, 0, 2);
     CreateButton(0x2f1d, "VOICES", g_prefsFont, 0, 2);
-    CreateButton(0x2f0d, "CONTROLS:", g_btnFont, 0, 0);
-    CreateButton(0x2f0e, "OTHER SETTINGS:", g_btnFont, 0, 0);
-    CreateButton(0x2f0f, "PERFORMANCE:", g_btnFont, 0, 0);
-    CreateButton(0x2f18, "AUDIO:", g_btnFont, 0, 0);
-    CreateButton(0x2efe, "OK", g_4783c4, 0, 0);
-    CreateButton(0x2eff, "CANCEL", g_4783c4, 0, 0);
-    CreateButton(0x2f00, "DEFAULTS", g_4783bc, 0, 0);
-    CreateButton(0x2f17, "ADVANCED", g_4783bc, 0, 0);
+    CreateButton(0x2f0d, "CONTROLS:", g_font24, 0, 0);
+    CreateButton(0x2f0e, "OTHER SETTINGS:", g_font24, 0, 0);
+    CreateButton(0x2f0f, "PERFORMANCE:", g_font24, 0, 0);
+    CreateButton(0x2f18, "AUDIO:", g_font24, 0, 0);
+    CreateButton(0x2efe, "OK", g_font28, 0, 0);
+    CreateButton(0x2eff, "CANCEL", g_font28, 0, 0);
+    CreateButton(0x2f00, "DEFAULTS", g_font22, 0, 0);
+    CreateButton(0x2f17, "ADVANCED", g_font22, 0, 0);
     CreateButton(0x2ee8, "DIFFICULTY:", g_prefsFont, 0, 2);
     CreateButton(0x2ef7, "DISPLAY MODE", g_prefsFont, 0, 2);
     CreateButton(0x2f11, "DETAIL LEVEL", g_prefsFont, 0, 2);
@@ -81,17 +81,17 @@ bool __fastcall PrefsScreen()
     CreateButton(0x2ee5, "CENTER NUDGE:", g_prefsFont, 0, 2);
     CreateButton(0x2ee6, "RIGHT NUDGE:", g_prefsFont, 0, 2);
     CreateButton(0x2ee7, "USE GAMEPAD", g_prefsFont, 12000, 2);
-    CreateButton(0x2ef2, "KEYBOARD", g_4783bc, 12000, 0);
-    CreateButton(0x2ef3, "GAMEPAD", g_4783bc, 12000, 0);
+    CreateButton(0x2ef2, "KEYBOARD", g_font22, 12000, 0);
+    CreateButton(0x2ef3, "GAMEPAD", g_font22, 12000, 0);
     SetButtonFrame(0x2ef2, 1);
     UpdateKeyPrefs();
     SetFocus(g_hwnd);
     g_prefsExit = 0;
     bool shown = false;
-    int oldProc = Set4783d8((int)PrefsKeyProc);
+    int oldProc = SetScreenHook((int)PrefsKeyProc);
     TBSetCursor(0, -1);
     while (g_prefsExit == 0 && TBPumpMessages(-0x22, 1)) {
-        if (g_4893f8 == 1) {
+        if (g_exitCode == 1) {
             g_prefsExit = -1;
             break;
         }
@@ -100,35 +100,35 @@ bool __fastcall PrefsScreen()
             HandleDialogKeys();
             TBHotspotDispatch(0);
         }
-        TB_438730(0, 0);
+        TBHotspotRedraw(0, 0);
         // display mode toggle, done once the click is released. On NT it only takes effect on
         // the next run; on 9x the window is switched right away.
-        if (g_prefsWindowed && !g_mouseButtons && !g_48aa04 && !g_lastKey) {
+        if (g_prefsWindowed && !g_tbMouseLeft && !g_tbMouseRight && !g_tbKeyCode) {
             g_prefsWindowed = 0;
             if (IsWinNT()) {
-                g_47b768 = g_47b768 == 0;
+                g_isFullScreen = g_isFullScreen == 0;
                 GenericInterface("The Full-Screen / Windowed change will take effect the next time you run Pinball",
                                  "OK", 0, 0, "VerdanaB18.TBF", 0x27);
             } else {
-                if (g_47b741)
+                if (g_fullScreen)
                     ShowWindowed();
                 else
                     HideMenuBar();
-                g_47b768 = g_47b741;
+                g_isFullScreen = g_fullScreen;
             }
             UpdateKeyPrefs();
         }
         if (!shown) {
             shown = true;
-            SetCursorImage(2, (TBResource*)g_prefsBuf);
+            SetFadeImage(2, (TBResource*)g_prefsBuf);
             PBFadeScreen2(0.0f, g_prefsBuf, false);
         }
         g_prefsBuf->V48(1);
         if (g_keyItem && !lastKey)      // binding button just selected
             ShowKeyPrompt(g_keyItem - 0x2ee1);
-        PBTimer_4296c0(false);
-        PBInit_427b20();
-        if (g_47b741)
+        PBReadControls(false);
+        PBInit_UpdateSound();
+        if (g_fullScreen)
             UpdateMenuBar();
         if (g_keyItem)
             CheckKeyPrompt();
@@ -136,10 +136,10 @@ bool __fastcall PrefsScreen()
         TBSetCursor(-1, -1);
         TBSetCursor(0, 0);
     }
-    g_winBuffer->SetWindow(g_hwnd);
-    Set4783d8(oldProc);
+    g_backBuf->SetWindow(g_hwnd);
+    SetScreenHook(oldProc);
     g_overlayBuf = 0;
-    SetCursorImage(1, (TBResource*)g_prefsBuf);
+    SetFadeImage(1, (TBResource*)g_prefsBuf);
     delete g_prefsIface;
     delete g_prefsBuf;
     if (g_prefsFont)
@@ -177,7 +177,7 @@ bool IsWinNT()
 UINT __fastcall PrefsButtonClick(TBItem* item, UINT flags)
 {
     TBItem* b = TBGetButton(item->id);
-    if (b->style && (flags & 1) && (g_mouseButtons & 6))
+    if (b->style && (flags & 1) && (g_tbMouseLeft & 6))
         flags |= 0x300;
     int old = b->state;
     b->state = 0;
@@ -185,7 +185,7 @@ UINT __fastcall PrefsButtonClick(TBItem* item, UINT flags)
         b->state = 3;
     } else if (flags & 1) {
         b->state = 1;
-        if (g_mouseButtons & 6) {
+        if (g_tbMouseLeft & 6) {
             TBPlaySound(0xbcb, 0, 100, false, false, -1);
             b->state = 2;
         }
@@ -203,7 +203,7 @@ const char* __fastcall SetPrefsItemText(int id, bool change, char* buf);
 void __fastcall InitPrefsItems();
 void __fastcall ApplyPreset(PBPrefs* p, int n);         // 0x004135f0
 
-// Item hook of the advanced prefs screen (PrefsAdv.tbi, installed with Set4783d8): remembers the
+// Item hook of the advanced prefs screen (PrefsAdv.tbi, installed with SetScreenHook): remembers the
 // key held (WM_KEYDOWN/UP); OK/CANCEL close the screen, the option items 0x3e84..0x3e9b step to
 // their next value, 0x3ea4 (difficulty rating) cycles the easy/medium/hard presets.
 // FUNCTION: PINBALL 0x00410500
@@ -632,7 +632,7 @@ void __fastcall DrawPrefsItem(TBItem* item)
                 g_advFont1->DrawText(buf, label, off + r.x, r.y + dy, -1);
                 i++;
             } while (i < 2);
-            g_curBuffer->Present(&r, 1);
+            g_tbCurBuffer->Present(&r, 1);
             buf->SetClipRect(&old);
         }
     }

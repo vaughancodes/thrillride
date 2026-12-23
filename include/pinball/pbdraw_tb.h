@@ -61,7 +61,8 @@ public:
     virtual void Release();
     void* GetImage(int i);        // 0x00433790
     void Free(int a);             // 0x004338b0
-    int f04, f08, f0c, f10, f14, f18;
+    int next, refCount, locked, name, dir;   // 0x04-0x14 TBResource (toolbox/tbresource.h)
+    int file;                     // 0x18 TBBFile*
     int count;                    // 0x1c
 };
 

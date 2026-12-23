@@ -50,9 +50,9 @@ void PBMap::Redraw()
     // 1000-unit line from the ball start along the table's +0x1c vector
     PBTable* t = m_table;
     Vec3* s = &t->m_ballStart;
-    DrawLine(*s, *s + t->m_1c * 1000.0f, 0x17fe0);
+    DrawLine(*s, *s + t->m_ballDir * 1000.0f, 0x17fe0);
     float r = 50.0f;
-    DrawCircle(m_table->m_camera->m_50, &r, 0x16c42, 0);
+    DrawCircle(m_table->m_camera->m_target, &r, 0x16c42, 0);
 }
 
 // Draws wire `index`: its polyline through m_verts, then its polygons. onlyPoly != -1 draws just
@@ -65,7 +65,7 @@ void PBMap::DrawWire(int index, int onlyPoly)
     if (index == m_selected) {
         m_buf->SetColor(0x1085b);
     } else {
-        switch (w->m_20) {
+        switch (w->m_type) {
         case 3:
             m_buf->SetColor(0x17042);
             break;
@@ -103,7 +103,7 @@ void PBMap::DrawWire(int index, int onlyPoly)
 
     for (i = 0; i < w->m_numPts; i++) {
         // poly record: 6 ushorts, vertex indices terminated by 0xffff; [5] indexes the normal
-        unsigned short* poly = (unsigned short*)w->m_28 + i * 6;
+        unsigned short* poly = (unsigned short*)w->m_polys + i * 6;
         if (onlyPoly != -1 && i != onlyPoly)
             continue;
         Vec3 first = m_table->m_verts[poly[0]];
@@ -251,16 +251,16 @@ void PBMap::DrawBalls()
         PBBall* b = &g_balls[i];
         if (b->m_active) {
             float r = 380.0f;
-            g_frontBuf->Invalidate((TBRect*)&b->m_ac);
+            g_frontBuf->Invalidate((TBRect*)&b->m_rectX);
             Vec3 s;
             DrawCircle(b->m_pos, &r, b->m_state ? 0x17c42 : 0x17c5f, &s);
-            b->m_ac = (int)(s.x - r);
-            b->m_b0 = (int)(s.y - r);
-            b->m_b4 = b->m_b8 = (int)(r + r + 1.0f);
-        } else if (b->m_ac && b->m_b0) {
-            g_frontBuf->Invalidate((TBRect*)&b->m_ac);
-            b->m_b0 = 0;
-            b->m_ac = 0;
+            b->m_rectX = (int)(s.x - r);
+            b->m_rectY = (int)(s.y - r);
+            b->m_rectW = b->m_rectH = (int)(r + r + 1.0f);
+        } else if (b->m_rectX && b->m_rectY) {
+            g_frontBuf->Invalidate((TBRect*)&b->m_rectX);
+            b->m_rectY = 0;
+            b->m_rectX = 0;
         }
     }
 }
@@ -432,7 +432,7 @@ void PBMap::Zoom(int up, int down, int left, int right)
 // FUNCTION: PINBALL 0x004301f0
 void PBMap::MoveTarget(int up, int down, int left, int right)
 {
-    Vec3 t = m_table->m_camera->m_50;
+    Vec3 t = m_table->m_camera->m_target;
     float step = kMoveStep;
     if (KeyDown(VK_SHIFT))
         step *= 4.0f;

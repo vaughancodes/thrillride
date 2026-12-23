@@ -9,8 +9,8 @@ class TBInterface {
 public:
     TBInterface();                                                 // 0x438ab0
     virtual TBIButton* CreateButton(int type, TBFile* file);       // 0  0x438ae0
-    virtual int v1(int) { return 0; }                              // 1  (folded 0x455270)
-    virtual int v2(int) { return 0; }                              // 2  (folded 0x455270)
+    virtual int Reserved1(int) { return 0; }                       // 1  (folded 0x455270; never overridden or called)
+    virtual int Reserved2(int) { return 0; }                       // 2  (folded 0x455270; never overridden or called)
 
     unsigned int Load(const char* path, unsigned int flags);       // 0x438d00 returns group id
     void Unload();                                                 // 0x439040
@@ -19,7 +19,7 @@ public:
     void SetBuffer(TBBuffer* buf);                                 // 0x439110
 
     unsigned int m_id;        // +0x04 group id (multiples of 100)
-    int m_08;                 // +0x08
+    int m_pad08;              // +0x08 (only zeroed by the ctor)
     TBBuffer* m_buffer;       // +0x0c
     TBAnim* m_anim;           // +0x10
     TBRect m_bounds;          // +0x14

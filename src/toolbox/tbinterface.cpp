@@ -35,11 +35,11 @@ public:
 // vtable 0x467918
 class TBIScrollBarBuddy {
 public:
-    virtual void b0() = 0;
-    virtual void b1() = 0;
-    virtual void b2() = 0;
-    virtual int b3() { return 0; }
-    virtual void b4(int, int) {}
+    virtual void SetScrollPos() = 0;
+    virtual void GetScrollPos() = 0;
+    virtual void GetScrollRange() = 0;
+    virtual int GetPageSize() { return 0; }
+    virtual void Resize(int, int) {}
 };
 
 // vtables 0x4678e4 / 0x4678cc, size 0x11c (toolbox1 F4)
@@ -51,15 +51,15 @@ public:
     virtual unsigned int OnEvent(unsigned int flags);             // 1  0x43aa30
     virtual int OnFocus(int how);                                 // 3  0x43b660
     virtual bool Save(TBFile* file);                              // 10 0x43b3b0
-    virtual void b0();                                            // 0x43de60
-    virtual void b1();                                            // 0x43de80
-    virtual void b2();                                            // 0x43de90
-    virtual int b3();                                             // 0x43dec0
-    virtual void b4(int, int);                                    // 0x43ded0
-    void SetMode(int a, int b);                                   // 0x43c580
+    virtual void SetScrollPos();                                  // 0x43de60 (TBIScrollBarBuddy)
+    virtual void GetScrollPos();                                  // 0x43de80
+    virtual void GetScrollRange();                                // 0x43de90
+    virtual int GetPageSize();                                    // 0x43dec0
+    virtual void Resize(int, int);                                // 0x43ded0
+    void ModifyStyle(int bits, int mode);                         // 0x43c580
     void SetMargins(int l, int t, int r, int b);                  // 0x43c4b0
     char m_pad88[0xc0 - 0x88];
-    int m_c0;                                                     // +0xc0
+    int m_textBack;                                               // +0xc0 m_textColor.back (-1 = see-through)
     char m_padc4[0x11c - 0xc4];
 };
 
@@ -69,9 +69,9 @@ public:
     TBITextBox(TBInterface* itf, int type, TBFile* file) : TBIEditButton(itf, type, file)
     {
         if (!file) {
-            SetMode(6, 1);
+            ModifyStyle(6, 1);
             SetMargins(0, 0, 0, 0);
-            m_c0 = -1;
+            m_textBack = -1;
         }
     }
 };

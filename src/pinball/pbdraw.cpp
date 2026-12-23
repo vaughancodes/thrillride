@@ -102,7 +102,7 @@ int __cdecl PBDraw_Compare(const void* a, const void* b)
 // FUNCTION: PINBALL 0x00415dc0
 void __fastcall PBDraw_Flush()
 {
-    if (g_options->noDraw) {
+    if (g_map->noDraw) {
         PBDraw_Reset();
         return;
     }
@@ -143,8 +143,8 @@ void __fastcall PBDraw_Flush()
                         continue;
                 } else {
                     g_tbCurBuffer->ResetClip();
-                    if (it->anim == g_anim47bb80)
-                        PBDraw_4175b0((it->frame / 7) % g_48940c->count, &it->rect);
+                    if (it->anim == g_flipperAnim)
+                        PBDraw_DirtyFlipper((it->frame / 7) % g_tableDLL->animCycle, &it->rect);
                 }
                 if (it->flags & 4) {
                     TBBuffer::SetCurrent(g_frontBuf);
@@ -195,37 +195,37 @@ void __fastcall PBDraw_Flush()
 // split so it never covers the corner below y=500 left of x=175, nor (while the scoreboard has
 // its second overlay up) the corner right of x=743 below y=503.
 // FUNCTION: PINBALL 0x004161d0
-void __fastcall PBDraw_Dirty(TBBuffer* buf, int x, int y, int w, int h, bool a, unsigned int restore)
+void __fastcall PBDraw_Dirty(TBBuffer* buf, int x, int y, int w, int h, bool clip, unsigned int restore)
 {
     if (x <= 174 && x + w >= 176 && y + h >= 501) {
         int h1 = 500 - y;
         int w2 = x + w - 175;
         int h2 = y + h - 500;
-        buf->AddDirty(x, y, w, h1, a);
-        buf->AddDirty(175, 500, w2, h2, a);
+        buf->AddDirty(x, y, w, h1, clip);
+        buf->AddDirty(175, 500, w2, h2, clip);
         if (restore) {
-            TBRect r1(x, y, w, h1);
-            TBRect r2(175, 500, w2, h2);
-            PBDraw_Restore(&r1, restore);
-            PBDraw_Restore(&r2, restore);
+            TBRect upper(x, y, w, h1);
+            TBRect lower(175, 500, w2, h2);
+            PBDraw_Restore(&upper, restore);
+            PBDraw_Restore(&lower, restore);
         }
     } else if (y + h > 503 && x + w > 743 && y < 503 && x < 743 && g_scoreBoard->HasOverlayB()) {
         int h2 = 503 - y;
         int w2 = 743 - x;
         if (w > 0 && h2 > 0)
-            buf->AddDirty(x, y, w, h2, a);
+            buf->AddDirty(x, y, w, h2, clip);
         if (w2 > 0 && h > 0)
-            buf->AddDirty(x, y, w2, h, a);
+            buf->AddDirty(x, y, w2, h, clip);
         if (restore) {
-            TBRect r1(x, y, w, h2);
-            TBRect r2(x, y, w2, h);
+            TBRect upper(x, y, w, h2);
+            TBRect left(x, y, w2, h);
             if (w > 0 && h2 > 0)
-                PBDraw_Restore(&r1, restore);
+                PBDraw_Restore(&upper, restore);
             if (w2 > 0 && h > 0)
-                PBDraw_Restore(&r2, restore);
+                PBDraw_Restore(&left, restore);
         }
     } else {
-        buf->AddDirty(x, y, w, h, a);
+        buf->AddDirty(x, y, w, h, clip);
         if (restore) {
             TBRect r(x, y, w, h);
             PBDraw_Restore(&r, restore);
@@ -234,12 +234,12 @@ void __fastcall PBDraw_Dirty(TBBuffer* buf, int x, int y, int w, int h, bool a, 
 }
 
 // Clip the current buffer to the ball's rect (grown to include its previous rect when
-// g_47b75c >= 50).  False if nothing is left on screen.
+// g_detailLevel >= 50).  False if nothing is left on screen.
 // FUNCTION: PINBALL 0x00416450
 bool __fastcall PBDraw_ClipToBall(PBBall* ball)
 {
     g_drawRect = ball->rect;
-    if (g_47b75c >= 50) {
+    if (g_detailLevel >= 50) {
         TBRect* d = &g_drawRect;
         TBRect* p = &ball->prevRect;
         if (p->w + p->x > d->w + d->x)
@@ -273,7 +273,7 @@ bool __fastcall PBDraw_ClipToBall(PBBall* ball)
 // FUNCTION: PINBALL 0x00416590
 void __fastcall PBDraw_LoadBackground(const char* name)
 {
-    TBImageList* img = TBLoadImages(name, g_489b04);
+    TBImageList* img = TBLoadImages(name, g_tbBitmapOption);
     if (img) {
         g_tbCurBuffer->Clear(TBMapColor(g_tbCurBuffer, 0x1000000));
         TBBuffer* buf = g_tbCurBuffer;
@@ -299,8 +299,8 @@ void __fastcall PBDraw_Message(int id)
         s_rect = *t;
     } else {
         flags = 6;
-        for (int i = 0; i < g_47bb68; i++)
-            g_4769f8[i]->dirty = 1;
+        for (int i = 0; i < g_numFlippers; i++)
+            g_flippers[i]->dirty = 1;
     }
     PBDraw_Restore(&s_rect, flags);
 }
@@ -331,7 +331,7 @@ void __fastcall PBDraw_Frame(int frame, TBAnim* anim, unsigned int flags, int x,
             PBDraw_AddAnim(&g_drawRect, z, anim, frame, flags);
         }
         if (flags & 0x20)
-            PBDraw_404770(&g_drawRect);
+            DirtyFlippersInRect(&g_drawRect);
     }
 }
 
@@ -373,13 +373,13 @@ void __fastcall PBDraw_Restore(TBRect* r, unsigned int flags)
         g_backBuf->Invalidate(&g_drawRect);
 }
 
-// Queue frame `frame` of sequence seq of g_anim47bb74; erase draws via the front buffer (item
+// Queue frame `frame` of sequence seq of g_obstructionAnim; erase draws via the front buffer (item
 // flag 4).
 // FUNCTION: PINBALL 0x00416960
 void __fastcall PBDraw_Light(int seq, int frame, bool erase)
 {
-    if (g_anim47bb74)
-        PBDraw_Frame(g_anim47bb74->FindSequence(seq) + frame, g_anim47bb74, erase ? 4 : 0, 0, 0, 0);
+    if (g_obstructionAnim)
+        PBDraw_Frame(g_obstructionAnim->FindSequence(seq) + frame, g_obstructionAnim, erase ? 4 : 0, 0, 0, 0);
 }
 
 struct PBPalEntry { unsigned char r, g, b, flags; };   // TBPalette entries start at data + 0x400
@@ -696,7 +696,7 @@ void __fastcall PBDraw_Ball(PBBall* ball, int frame, int z)
     TBImage* img = (TBImage*)g_ballImages->GetImage(frame + (ball->type + 2) * 15);
     if (ball->type == 0)
         PBDraw_Reflect(img, frame, ball->rect.x, ball->rect.y, 0);
-    if (g_bitDepth == 16 && g_47b75c >= 50)
+    if (g_bitDepth == 16 && g_detailLevel >= 50)
         img = PBDraw_Reflect16(img, frame, ball->rect.x, ball->rect.y);
     g_tbBufferZ = (short)z;
     if (g_tbBufferZ) {
@@ -713,9 +713,9 @@ void __fastcall PBDraw_Ball(PBBall* ball, int frame, int z)
 
 // Dirty the union of r and object i's previous rect (x == -1: none yet), then remember r.
 // FUNCTION: PINBALL 0x004175b0
-void __fastcall PBDraw_4175b0(int i, TBRect* r)
+void __fastcall PBDraw_DirtyFlipper(int i, TBRect* r)
 {
-    TBRect* prev = &g_4769f8[i]->rect;
+    TBRect* prev = &g_flippers[i]->rect;
     if (prev->x == -1) {
         g_backBuf->AddDirty(r->x, r->y, r->w, r->h, 1);
     } else {

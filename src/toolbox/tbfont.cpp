@@ -11,8 +11,8 @@
 // Minimal view of the game's TBBuffer ring (include/pinball/tbbuffer.h).
 class TBBufferView {
 public:
-    virtual void v00();
-    int SetFont(TBFont* f);   // 0x0041af20 (f5c)
+    virtual ~TBBufferView();
+    int SetFont(TBFont* f);   // 0x0041af20 (+0x5c font)
     int m_valid;              // +0x04
     TBBufferView* m_next;     // +0x08
     char pad0c[0x50];
@@ -23,7 +23,7 @@ extern TBBufferView* g_tbCurBuffer;  // 0x0047b120
 // Minimal view of TBWinBuffer (F2 / include/pinball/pbint.h): a TBBuffer bound to a window.
 class TBWinBuffer {
 public:
-    virtual void v00();
+    virtual ~TBWinBuffer();
     virtual void Invalidate(int* rect);                       // 1
     static TBWinBuffer* __fastcall FromWindow(HWND hwnd);     // 0x00439820
     void SetOrigin(int x, int y);                             // 0x0041af40 (TBBuffer)
@@ -515,12 +515,12 @@ int TBFont::GetTextHeight(const unsigned char* s, int len)
 #include "toolbox/tbbutton.h"   // TBRect
 class TBBuffer {
 public:
-    virtual void v00();
-    virtual void v04();
+    virtual ~TBBuffer();
+    virtual void Invalidate();
     virtual void Lock(int a);                   // 2
     virtual void Unlock(int a);                 // 3
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void RealizePalette(); virtual void SetPalette(); virtual void DrawBitmap(); virtual void FillRect();
+    virtual void GetDC(); virtual void ReleaseDC(); virtual void GetWindow(); virtual void Paint();
     virtual int GetFormat();                    // 12 (0x22b: 15-bit 555)
     void GetClipRect(TBRect* r);                // 0x41a920
     int m_type;            // +0x04

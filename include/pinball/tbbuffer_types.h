@@ -19,11 +19,12 @@ public:
     char data[0x804];
 };
 
-// Dirty-rectangle list (Toolbox, 0x441xxx-0x4425xx; 0x1c bytes, f08 = 9 on creation).
+// Dirty-rectangle list (Toolbox, 0x441xxx-0x4425xx; 0x1c bytes, flags = 9 on creation;
+// same layout as toolbox/tbdirty.h's TBDirty: first rect, total area, flags, bounding box).
 struct TBDirtyList
 {
-    int f00, f04, f08, f0c, f10, f14, f18;
-    TBDirtyList() { memset(this, 0, sizeof(*this)); f08 = 9; }
+    int first, area, flags, left, top, right, bottom;   // +0x00..+0x18 (first = TBDirtyRect*)
+    TBDirtyList() { memset(this, 0, sizeof(*this)); flags = 9; }
     void Blit(TBDirtyList* dst, TBRect* r);                       // 0x00441ea0
     void Add(int x, int y, int w, int h, TBRect* clip);           // 0x00441f70
     void Remove(TBRect* r, TBRect* clip);                         // 0x004422e0 (provisional)

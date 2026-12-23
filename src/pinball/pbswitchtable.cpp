@@ -31,20 +31,19 @@ struct PBSlot {                      // PBAnimSlot (pbanim.h), 0x48 bytes
     unsigned int flags;              // 0x24
     char pad28[0x48 - 0x28];
 };
-struct PBObj { char pad[0x54]; int animId; char pad58[100 - 0x58]; };
-struct PBTableView { int numObjects; int f04, f08; PBObj* objects; };
-struct PBSwitchInfo { char pad[0x14]; char name[0x40]; };
+struct PBWire { char pad[0x54]; int animId; char pad58[100 - 0x58]; };   // pinball/pbcore.h, 100 bytes
+struct PBTable { int numWires; int numVerts; void* verts; PBWire* wires; };   // pinball/pbcore.h
 
 extern PBBitmap* g_backBuf;          // 0x00489428
 extern PBBitmap* g_frontBuf;         // 0x00489424
-extern PBBitmap* g_screen;           // 0x0047b120
+extern PBBitmap* g_tbCurBuffer;      // 0x0047b120
 extern PBPal* g_tablePal;            // 0x00489418
-extern PBTableView* g_view;          // 0x00489408
-extern PBSwitchInfo* g_info;         // 0x00489434
-extern PBRes* g_47bb74;              // <table>1.TBA (obstructions)
-extern PBRes* g_47bb78;              // <table>4.TBA (ambients)
-extern PBRes* g_47bb7c;              // <table>3.TBA (lights)
-extern PBRes* g_47bb80;              // <table>2.TBA (flippers)
+extern PBTable* g_table;             // 0x00489408
+#include "pinball/pbplayer.h"        // PBPlayer, g_curPlayerRec
+extern PBRes* g_obstructionAnim;     // 0x0047bb74 <table>1.TBA (obstructions)
+extern PBRes* g_ambientAnim; // 0x0047bb78 <table>4.TBA (ambients)
+extern PBRes* g_lightAnim; // 0x0047bb7c <table>3.TBA (lights)
+extern PBRes* g_flipperAnim;         // 0x0047bb80 <table>2.TBA (flippers)
 extern int g_bitDepth;               // 0x0047b754
 struct PBScreenRect { char pad[0x30]; int w; int h; };
 
@@ -60,7 +59,7 @@ void __fastcall PBLight_DrawAll();                                // 0x00417e60
 PBBitmap* __fastcall TBSetCurrentBuffer(PBBitmap* buf);           // 0x00418db0
 void __fastcall PBInit_MountVolume(const char* path, int bpp, int priority);   // 0x00426bc0
 void __fastcall PBInit_SetAmbient(int id);                        // 0x00427c80
-void __fastcall SetCursorImage(int which, PBBitmap* img);         // 0x0042ca50
+void __fastcall SetFadeImage(int which, PBBitmap* img);         // 0x0042ca50
 void __fastcall PBFadeScreen(PBBitmap* surf, bool unused, float speed);   // 0x0042cb90
 void __fastcall PBGetTableFilename(char* out, const char* suffix);         // 0x0042d2d0
 void __fastcall PBFadePalette(PBBitmap* buf, PBPal* pal, int first, int count, int from,
@@ -76,7 +75,7 @@ void __fastcall PBSwitchTable(const char* name)
 {
     char path[80];
     ResetFlippers(true, true);
-    SetCursorImage(1, g_backBuf);        // snapshot for the cross-fade at the end
+    SetFadeImage(1, g_backBuf);        // snapshot for the cross-fade at the end
     PBRemapPalette(g_backBuf, g_tablePal);
     if (*name)
         PBFadePalette(g_backBuf, g_tablePal, 10, 0xec, 0, 0x100, 0x20, 0, 0, 0);   // entries 10..245 to black
@@ -93,37 +92,37 @@ void __fastcall PBSwitchTable(const char* name)
         }
         memset(s, 0, sizeof(PBSlot));
     }
-    for (int j = 1; j < g_view->numObjects; j++)
-        g_view->objects[j].animId = 0;
+    for (int j = 1; j < g_table->numWires; j++)
+        g_table->wires[j].animId = 0;
     PBAnim_FlushDeferred(true);
-    if (g_47bb74) {
-        g_47bb74->Unload(0x1e61);
-        if (!g_47bb74->Release())
+    if (g_obstructionAnim) {
+        g_obstructionAnim->Unload(0x1e61);
+        if (!g_obstructionAnim->Release())
             PBError("Failed to free obstructions", false);
     }
-    if (g_47bb7c) {
-        g_47bb7c->Unload(0x1e61);
-        if (!g_47bb7c->Release())
+    if (g_lightAnim) {
+        g_lightAnim->Unload(0x1e61);
+        if (!g_lightAnim->Release())
             PBError("Failed to free lights", false);
     }
-    if (g_47bb80) {
-        g_47bb80->Unload(0x1e61);
-        if (!g_47bb80->Release())
+    if (g_flipperAnim) {
+        g_flipperAnim->Unload(0x1e61);
+        if (!g_flipperAnim->Release())
             PBError("Failed to free flippers", false);
     }
-    if (g_47bb78) {
-        g_47bb78->Unload(0x1e61);
-        if (!g_47bb78->Release())
+    if (g_ambientAnim) {
+        g_ambientAnim->Unload(0x1e61);
+        if (!g_ambientAnim->Release())
             PBError("Failed to free ambients", false);
     }
-    g_47bb74 = 0;
-    g_47bb7c = 0;
-    g_47bb80 = 0;
-    g_47bb78 = 0;
+    g_obstructionAnim = 0;
+    g_lightAnim = 0;
+    g_flipperAnim = 0;
+    g_ambientAnim = 0;
     TBFile_RemoveVolumes(0x7b);          // 0x7b: priority of the table's .tbv volumes
-    PBInit_MountVolume(PBFormat("%s%s", g_info->name, name), g_bitDepth, 0x7b);
+    PBInit_MountVolume(PBFormat("%s%s", g_curPlayerRec->table, name), g_bitDepth, 0x7b);
     if (*name)
-        PBInit_MountVolume(PBFormat("%s%s", g_info->name, "C"), g_bitDepth, 0x7b);
+        PBInit_MountVolume(PBFormat("%s%s", g_curPlayerRec->table, "C"), g_bitDepth, 0x7b);
     PBGetTableFilename(path, PBFormat("%s.PAL", name));
     if (g_tablePal)
         delete g_tablePal;
@@ -132,36 +131,36 @@ void __fastcall PBSwitchTable(const char* name)
     PBAssert(g_tablePal != 0, true, PBSWITCH_FILE, __LINE__, "Invalid game resource file. Please re-install Pinball.");
     PBDraw_SetPalette(g_tablePal);
     PBGetTableFilename(path, PBFormat("%s1.TBA", name));
-    g_47bb74 = PBAnim_Load(path, 0);
+    g_obstructionAnim = PBAnim_Load(path, 0);
     // anim sets 1-3 are required; 4 (ambients) is optional
 #line 216
-    PBAssert(g_47bb74 != 0, true, PBSWITCH_FILE, __LINE__, "Invalid game resource file. Please re-install Pinball.");
-    g_47bb74->SetId(0x1e61);
+    PBAssert(g_obstructionAnim != 0, true, PBSWITCH_FILE, __LINE__, "Invalid game resource file. Please re-install Pinball.");
+    g_obstructionAnim->SetId(0x1e61);
     PBGetTableFilename(path, PBFormat("%s2.TBA", name));
-    g_47bb80 = PBAnim_Load(path, 0);
+    g_flipperAnim = PBAnim_Load(path, 0);
 #line 221
-    PBAssert(g_47bb80 != 0, true, PBSWITCH_FILE, __LINE__, "Invalid game resource file. Please re-install Pinball.");
-    g_47bb80->SetId(0x1e61);
+    PBAssert(g_flipperAnim != 0, true, PBSWITCH_FILE, __LINE__, "Invalid game resource file. Please re-install Pinball.");
+    g_flipperAnim->SetId(0x1e61);
     PBGetTableFilename(path, PBFormat("%s3.TBA", name));
-    g_47bb7c = PBAnim_Load(path, 0);
+    g_lightAnim = PBAnim_Load(path, 0);
 #line 226
-    PBAssert(g_47bb7c != 0, true, PBSWITCH_FILE, __LINE__, "Invalid game resource file. Please re-install Pinball.");
-    g_47bb7c->SetId(0x1e61);
+    PBAssert(g_lightAnim != 0, true, PBSWITCH_FILE, __LINE__, "Invalid game resource file. Please re-install Pinball.");
+    g_lightAnim->SetId(0x1e61);
     PBGetTableFilename(path, PBFormat("%s4.TBA", name));
-    g_47bb78 = PBAnim_Load(path, 0);
-    if (g_47bb78)
-        g_47bb78->SetId(0x1e61);
+    g_ambientAnim = PBAnim_Load(path, 0);
+    if (g_ambientAnim)
+        g_ambientAnim->SetId(0x1e61);
     TBSetCurrentBuffer(g_backBuf);
     PBGetTableFilename(path, PBFormat("%s.TBB", name));
     TBSetCurrentBuffer(g_frontBuf);
     PBDraw_LoadBackground(path);
     PBLight_DrawAll();
     TBSetCurrentBuffer(g_backBuf);
-    PBRect r(0, 0, ((PBScreenRect*)g_screen)->w, ((PBScreenRect*)g_screen)->h);
+    PBRect r(0, 0, ((PBScreenRect*)g_tbCurBuffer)->w, ((PBScreenRect*)g_tbCurBuffer)->h);
     PBDraw_Restore(&r, 4);               // redraw the whole screen into the back buffer
     ResetFlippers(true, true);
-    SetCursorImage(2, g_screen);
-    PBFadeScreen(g_screen, false, 8.0f); // alpha step 8 of 256 per frame
+    SetFadeImage(2, g_tbCurBuffer);
+    PBFadeScreen(g_tbCurBuffer, false, 8.0f); // alpha step 8 of 256 per frame
     if (*name)
         PBFadePalette(g_backBuf, g_tablePal, 10, 0xec, 0x100, 0, -0x20, 0, 0, 0);
     else

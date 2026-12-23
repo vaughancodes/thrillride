@@ -57,24 +57,24 @@ class TBTextControl
 public:
     TBTextControl(const char* text, int flags);           // 0x0043e620
     virtual ~TBTextControl();
-    virtual int GetWidth(const char* s, int n, int a);     // +0x04
-    virtual int GetHeight(const char* s, int n);           // +0x08
-    virtual void Paint();                                  // +0x0c
-    virtual void DrawText(const char* s, int x, int y, int n); // +0x10
+    virtual int GetTextWidth(const char* s, int n, int raw);     // +0x04
+    virtual int GetTextHeight(const char* s, int n);           // +0x08
+    virtual void Draw();                                   // +0x0c
+    virtual void DrawString(const char* s, int x, int y, int n); // +0x10
     void GetTextRect(const char* s, TBRect* r, int a);     // 0x0043e860
     TBRect rect;                // +0x04
     const char* text;           // +0x14
     unsigned int flags;         // +0x18
-    int f1c;
+    int skipLines;              // +0x1c (toolbox/tbtextctl.h)
 };
 class TBFontTextControl : public TBTextControl
 {
 public:
     TBFontTextControl() : TBTextControl(0, 7) { font = 0; }
     virtual ~TBFontTextControl();
-    virtual int GetWidth(const char* s, int n, int a);
-    virtual int GetHeight(const char* s, int n);
-    virtual void DrawText(const char* s, int x, int y, int n);
+    virtual int GetTextWidth(const char* s, int n, int raw);
+    virtual int GetTextHeight(const char* s, int n);
+    virtual void DrawString(const char* s, int x, int y, int n);
     TBFont* font;               // +0x20
 };
 
@@ -82,7 +82,7 @@ struct FXTableInfo { char pad[0x1024]; char fontName[1]; };
 
 void __fastcall FXAnim_Release(TBAnim* a, int count);      // 0x004158b0 (PBAnim_DeferRelease2)
 
-extern TBBuffer* g_fxBackBuf;                              // 0x00489428
+extern TBBuffer* g_backBuf;                              // 0x00489428
 // rgb = (0x10000 | rgb555) << 8 | palette index; returns the half the screen mode uses.
 unsigned int __fastcall TBMapColor(TBBuffer* buf, unsigned int rgb); // 0x0042e1d0
 extern "C" __declspec(dllimport) unsigned long __stdcall timeGetTime(void);

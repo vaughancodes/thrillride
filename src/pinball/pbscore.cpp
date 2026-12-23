@@ -156,7 +156,7 @@ void AnimationBoard::Load(const char* name, bool isAnim)
         m_frameTime = 50;
         m_anim->GetFrameRect(0, &rect);
     } else {
-        m_images = TBLoadImages(name, g_489b04);
+        m_images = TBLoadImages(name, g_tbBitmapOption);
         m_frame = 0;
         m_lastFrame = -1;
         m_start = 0;
@@ -238,7 +238,7 @@ SnackAnimation::~SnackAnimation()
 // Selects the snack: ids 0x4ee0..0x4f11 map to frame pair (id - 0x4ee0) * 2 in snackall.tba;
 // only that pair is kept loaded.
 // FUNCTION: PINBALL 0x0041cb30
-void SnackAnimation::v18(int id, int b)
+void SnackAnimation::Select(int id, int b)
 {
     if (id > 0x4edf && id < 0x4f12) {
         m_snack = id * 2 - 0x9dc0;
@@ -339,7 +339,7 @@ TBRect* ScoreBoard::GetRect()
 }
 
 // FUNCTION: PINBALL 0x0041cde0
-int ScoreBoard::v30(int a, int b)
+int ScoreBoard::GetDirtyRects(int a, int b)
 {
     return 0;
 }
@@ -390,7 +390,7 @@ ScoreBoard::ScoreBoard()
     rect.y = 0;
     rect.w = 0;
     rect.h = 0;
-    f18 = -1;
+    type = -1;
 }
 
 // FUNCTION: PINBALL 0x0041cfb0
@@ -409,7 +409,7 @@ void ScoreBoard::Layout()
 
 static void __cdecl SBC_TimerDone(void* user, int arg);
 
-// Starts a game timer of `secs` seconds; when it fires the container gets v14(type).
+// Starts a game timer of `secs` seconds; when it fires the container gets TimerDone(type).
 // FUNCTION: PINBALL 0x0041cff0
 int __fastcall SBC_StartTimer(ScoreBoardContainer* c, float secs, int type)
 {
@@ -430,7 +430,7 @@ void ScoreBoard::SetMode(int s)
 // FUNCTION: PINBALL 0x0041d030
 static void __cdecl SBC_TimerDone(void* user, int arg)
 {
-    ((ScoreBoardContainer*)user)->v14(arg);
+    ((ScoreBoardContainer*)user)->TimerDone(arg);
     g_scoreBoard->m_timer = 0;
 }
 
@@ -464,18 +464,18 @@ ScoreBoardContainer::ScoreBoardContainer()
     rect.w = 800;
     rect.h = 50;
     m_default = 0;
-    m_a8 = 0;
+    m_normalMsg = 0;
     m_wipeBall = 0;
     m_wipeCar = 0;
-    m_b4 = 0;
-    m_b8 = 0;
+    m_bigMsg = 0;
+    m_snackMsg = 0;
     m_curMode = 0;
     m_mode2 = 0;
     m_mode3 = 0;
-    m_c8 = 0;
+    m_pinWheelMsg = 0;
     m_timerBoard = 0;
     m_timer = 0;
-    m_108 = 0;
+    m_modeName = 0;
     m_pending = false;
     ClearPending();
 }
@@ -488,27 +488,27 @@ ScoreBoardContainer::~ScoreBoardContainer()
 {
     if (m_default)
         delete m_default;
-    if (m_a8)
-        delete m_a8;
+    if (m_normalMsg)
+        delete m_normalMsg;
     if (m_wipeBall)
         delete m_wipeBall;
     if (m_wipeCar)
         delete m_wipeCar;
-    if (m_b4)
-        delete m_b4;
-    if (m_b8)
-        delete m_b8;
+    if (m_bigMsg)
+        delete m_bigMsg;
+    if (m_snackMsg)
+        delete m_snackMsg;
     if (m_mode2)
         delete m_mode2;
     if (m_mode3)
         delete m_mode3;
-    if (m_c8)
-        delete m_c8;
+    if (m_pinWheelMsg)
+        delete m_pinWheelMsg;
     if (m_timerBoard)
         delete m_timerBoard;
 }
 
-// Font file names; Layout swaps in the "x" variants when g_47b75c <= 0x4b.
+// Font file names; Layout swaps in the "x" variants when g_detailLevel <= 0x4b.
 char g_fontB18[100] = "VerdanaB18.tbf";   // 0x0046e9a0
 char g_fontB20[100] = "VerdanaB20.tbf";   // 0x0046ea04
 char g_fontB24[100] = "VerdanaB24.tbf";   // 0x0046ea68
@@ -519,7 +519,7 @@ bool g_sbCreated;                         // 0x0047b1b4
 void ScoreBoardContainer::Layout()
 {
     m_timer = 0;
-    if (g_47b75c > 0x4b) {
+    if (g_detailLevel > 0x4b) {
         TBStrCpy(g_fontB18, "VerdanaB18.tbf");
         TBStrCpy(g_fontB20, "VerdanaB20.tbf");
         TBStrCpy(g_fontB24, "VerdanaB24.tbf");
@@ -540,25 +540,25 @@ void ScoreBoardContainer::Layout()
     m_default->SetCurrent(0);
     m_default->Layout();
     AddMode(m_default);
-    m_a8 = new NormalMessage;
-    m_a8->Layout();
-    m_b8 = new SnackMessage;
-    m_b8->Layout();
-    m_b4 = new BigMessage;
-    m_b4->Layout();
+    m_normalMsg = new NormalMessage;
+    m_normalMsg->Layout();
+    m_snackMsg = new SnackMessage;
+    m_snackMsg->Layout();
+    m_bigMsg = new BigMessage;
+    m_bigMsg->Layout();
     m_mode2 = new ModeMessage;
     m_mode2->Layout();
     m_mode3 = new BumpModeMessage;
     m_mode3->Layout();
-    m_c8 = new PinWheelMessage;
-    m_c8->Layout();
+    m_pinWheelMsg = new PinWheelMessage;
+    m_pinWheelMsg->Layout();
     m_timerBoard = new TimerBoard;
     m_timerBoard->SetRect(&g_sbTimerRect);
     m_timerBoard->SetVisible(false);
 }
 
 // FUNCTION: PINBALL 0x0041d6b0
-void ScoreBoardContainer::ResetTimer104()
+void ScoreBoardContainer::ClearTimer()
 {
     m_timer = 0;
 }
@@ -568,8 +568,8 @@ void ScoreBoardContainer::ResetTimer104()
 // same only if it outranks the current message's type, 0x400 inserts before the first queued pack
 // of lower type; otherwise appended. mp may be a caller-owned pack to reuse.
 // FUNCTION: PINBALL 0x0041d6c0
-void ScoreBoardContainer::AddMessage(int type, int s1, int s2, int s3, int s4, int time, int text,
-                                     int f20, int cb, int cbArg, unsigned int flags,
+void ScoreBoardContainer::AddMessage(int type, int s1, int s2, int s3, int s4, int anim, int text,
+                                     int time, int cb, int cbArg, unsigned int flags,
                                      MessagePack* mp)
 {
     bool inserted = false;
@@ -588,16 +588,16 @@ void ScoreBoardContainer::AddMessage(int type, int s1, int s2, int s3, int s4, i
     if (!s4 && !(flags & 8))
         s4 = -1;
     mp->str[3] = s4;
-    if (!time)
-        time = -1;
-    mp->anim = time;
+    if (!anim)
+        anim = -1;
+    mp->anim = anim;
     if (!text)
         text = -1;
     mp->text = text;
     mp->flags = flags;
-    if (!f20)
-        f20 = -1;
-    mp->time = f20;
+    if (!time)
+        time = -1;
+    mp->time = time;
     mp->cb = (void (__cdecl*)(int))cb;
     mp->cbArg = cbArg;
     if (flags & 0x80) {
@@ -607,7 +607,7 @@ void ScoreBoardContainer::AddMessage(int type, int s1, int s2, int s3, int s4, i
         return;
     }
     if (flags & 0x100) {
-        if (m_modes[1] && m_modes[1]->f18 < type) {
+        if (m_modes[1] && m_modes[1]->type < type) {
             m_modes[1]->SetMode(16);
             m_queue.InsertAt(0, mp);
             return;
@@ -729,58 +729,58 @@ ScoreBoardMessage* ScoreBoardContainer::ShowMessage(MessagePack* mp)
     switch (type) {
     case 2:
     case 3:
-        m_108 = s1;
+        m_modeName = s1;
         return StartModeMessage(type, line1, line2, time, text);
     case 4:
-        m_a8->Start(line1, line2, 0);
+        m_normalMsg->Start(line1, line2, 0);
         if (time > 0) {
-            m_a8->SetAnim(time, GetAnimationFlags(time));
+            m_normalMsg->SetAnim(time, GetAnimationFlags(time));
         } else {
-            m_a8->SetAnim(-1, 13);
-            if (g_48940c->f0 == 1)
+            m_normalMsg->SetAnim(-1, 13);
+            if (g_tableDLL->tableNum == 1)
                 PickSnack();
         }
         if (text > 0)
-            m_a8->SetText(PBGetString(text), 0);
+            m_normalMsg->SetText(PBGetString(text), 0);
         if (fx)
-            m_a8->SetString1Effect(EffectSequence::Factory(fx));
-        m_a8->Layout();
-        return m_a8;
+            m_normalMsg->SetString1Effect(EffectSequence::Factory(fx));
+        m_normalMsg->Layout();
+        return m_normalMsg;
     case 9:
         fx = 0x1000;    // big message with a forced effect; falls through
     case 5:
-        m_b4->Start(line1, 0, 0);
+        m_bigMsg->Start(line1, 0, 0);
         if (time > 0) {
-            m_b4->SetAnim(time, GetAnimationFlags(time));
+            m_bigMsg->SetAnim(time, GetAnimationFlags(time));
         } else {
-            m_b4->SetAnim(-1, 13);
-            if (g_48940c->f0 == 1)
+            m_bigMsg->SetAnim(-1, 13);
+            if (g_tableDLL->tableNum == 1)
                 PickSnack();
         }
         if (text > 0)
-            m_b4->SetText(PBGetString(text), 0);
+            m_bigMsg->SetText(PBGetString(text), 0);
         if (fx)
-            m_b4->SetString1Effect(EffectSequence::Factory(fx));
-        m_b4->Layout();
-        return m_b4;
+            m_bigMsg->SetString1Effect(EffectSequence::Factory(fx));
+        m_bigMsg->Layout();
+        return m_bigMsg;
     case 6:
-        m_c8->Start(line1, 0, 0);
+        m_pinWheelMsg->Start(line1, 0, 0);
         if (time > 0)
-            m_c8->SetAnim(time, 0);
+            m_pinWheelMsg->SetAnim(time, 0);
         else
-            m_c8->SetAnim(0, 13);
+            m_pinWheelMsg->SetAnim(0, 13);
         if (text > 0)
-            m_c8->SetText(PBGetString(text), 0);
+            m_pinWheelMsg->SetText(PBGetString(text), 0);
         if (fx)
-            m_c8->SetString1Effect(EffectSequence::Factory(fx));
-        m_c8->Layout();
-        return m_c8;
+            m_pinWheelMsg->SetString1Effect(EffectSequence::Factory(fx));
+        m_pinWheelMsg->Layout();
+        return m_pinWheelMsg;
     case 7:
         if (!m_modes[0])
-            m_b8->Layout();
-        m_b8->Start(line1, line2, 0);
-        m_b8->SetSnack(s1);
-        return m_b8;
+            m_snackMsg->Layout();
+        m_snackMsg->Start(line1, line2, 0);
+        m_snackMsg->SetSnack(s1);
+        return m_snackMsg;
     }
     return 0;
 }
@@ -788,53 +788,53 @@ ScoreBoardMessage* ScoreBoardContainer::ShowMessage(MessagePack* mp)
 // Wrappers: Interrupt* set 0x80 (show now), Message* queue normally. The masks clear the number /
 // format flags for the string slots a wrapper doesn't take.
 // FUNCTION: PINBALL 0x0041de00
-void ScoreBoardContainer::Interrupt(int type, int s1, int s2, int s3, int s4, int time, int text,
-                                    int f20, int cb, int cbArg, unsigned int flags)
+void ScoreBoardContainer::Interrupt(int type, int s1, int s2, int s3, int s4, int anim, int text,
+                                    int time, int cb, int cbArg, unsigned int flags)
 {
-    AddMessage(type, s1, s2, s3, s4, time, text, f20, cb, cbArg, flags | 0x80, 0);
+    AddMessage(type, s1, s2, s3, s4, anim, text, time, cb, cbArg, flags | 0x80, 0);
 }
 
 // FUNCTION: PINBALL 0x0041de50
-void ScoreBoardContainer::Interrupt3T(int type, int s1, int s2, int s3, int time, int text,
-                                      int f20, unsigned int flags)
+void ScoreBoardContainer::Interrupt3T(int type, int s1, int s2, int s3, int anim, int text,
+                                      int time, unsigned int flags)
 {
-    AddMessage(type, s1, s2, s3, -1, time, text, f20, 0, 0, flags & 0xff37 | 0x80, 0);
+    AddMessage(type, s1, s2, s3, -1, anim, text, time, 0, 0, flags & 0xff37 | 0x80, 0);
 }
 
 // FUNCTION: PINBALL 0x0041de90
-void ScoreBoardContainer::Interrupt3(int type, int s1, int s2, int s3, int f20, unsigned int flags)
+void ScoreBoardContainer::Interrupt3(int type, int s1, int s2, int s3, int time, unsigned int flags)
 {
-    AddMessage(type, s1, s2, s3, -1, -1, -1, f20, 0, 0, flags & 0xff37 | 0x80, 0);
+    AddMessage(type, s1, s2, s3, -1, -1, -1, time, 0, 0, flags & 0xff37 | 0x80, 0);
 }
 
 // FUNCTION: PINBALL 0x0041ded0
-void ScoreBoardContainer::Interrupt1(int type, int s1, int f20, unsigned int flags)
+void ScoreBoardContainer::Interrupt1(int type, int s1, int time, unsigned int flags)
 {
-    AddMessage(type, s1, -1, -1, -1, -1, -1, f20, 0, 0, flags & 0xff01 | 0x80, 0);
+    AddMessage(type, s1, -1, -1, -1, -1, -1, time, 0, 0, flags & 0xff01 | 0x80, 0);
 }
 
 // FUNCTION: PINBALL 0x0041df10
-void ScoreBoardContainer::Interrupt2(int type, int s1, int s2, int f20, unsigned int flags)
+void ScoreBoardContainer::Interrupt2(int type, int s1, int s2, int time, unsigned int flags)
 {
-    AddMessage(type, s1, s2, -1, -1, -1, -1, f20, 0, 0, flags & 0xff13 | 0x80, 0);
+    AddMessage(type, s1, s2, -1, -1, -1, -1, time, 0, 0, flags & 0xff13 | 0x80, 0);
 }
 
 // FUNCTION: PINBALL 0x0041df50
-void ScoreBoardContainer::Message(int type, int s1, int s2, int s3, int s4, int time, int text,
-                                  int f20, int cb, int cbArg, unsigned int flags)
+void ScoreBoardContainer::Message(int type, int s1, int s2, int s3, int s4, int anim, int text,
+                                  int time, int cb, int cbArg, unsigned int flags)
 {
-    AddMessage(type, s1, s2, s3, s4, time, text, f20, cb, cbArg, flags, 0);
+    AddMessage(type, s1, s2, s3, s4, anim, text, time, cb, cbArg, flags, 0);
 }
 
 // FUNCTION: PINBALL 0x0041dfa0
-void ScoreBoardContainer::Message3T(int type, int s1, int s2, int s3, int time, int text,
-                                    int f20, unsigned int flags)
+void ScoreBoardContainer::Message3T(int type, int s1, int s2, int s3, int anim, int text,
+                                    int time, unsigned int flags)
 {
-    AddMessage(type, s1, s2, s3, -1, time, text, f20, 0, 0, flags & 0xffb7, 0);
+    AddMessage(type, s1, s2, s3, -1, anim, text, time, 0, 0, flags & 0xffb7, 0);
 }
 
 // FUNCTION: PINBALL 0x0041dfe0
-void ScoreBoardContainer::Message3(int type, int s1, int s2, int s3, int f20, unsigned int flags)
+void ScoreBoardContainer::Message3(int type, int s1, int s2, int s3, int time, unsigned int flags)
 {
-    AddMessage(type, s1, s2, s3, -1, -1, -1, f20, 0, 0, flags & 0xffb7, 0);
+    AddMessage(type, s1, s2, s3, -1, -1, -1, time, 0, 0, flags & 0xffb7, 0);
 }

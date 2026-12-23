@@ -19,7 +19,7 @@ bool TBClipboard::Open(const char* format, const char* mode)
     GetTempPathA(300, tmp);
     char* path = TBFullPath(tmp, "Toolbox.cbd");
     m_write = TBStrChrN(mode, 'r') == 0;
-    m_9c = 0;
+    m_textFile = 0;
     memset(m_format, 0, sizeof(m_format));
     TBStrNCpy(m_format, format, sizeof(m_format) - 1);
     if (!m_write) {
@@ -100,10 +100,10 @@ int TBClipboard::Close()
         EmptyClipboard();
         SetClipboardData(fmt, h);
         TBMakeDir(path);
-        if (m_9c) {   // a plain-text version was written too (Toolbox.cbt): add it as CF_TEXT
-            fputc(0, (FILE*)m_9c);
-            fclose((FILE*)m_9c);
-            m_9c = 0;
+        if (m_textFile) {   // a plain-text version was written too (Toolbox.cbt): add it as CF_TEXT
+            fputc(0, (FILE*)m_textFile);
+            fclose((FILE*)m_textFile);
+            m_textFile = 0;
             TBStrCpy(TBStrRChr(path, '.'), ".cbt");
             if (f.Open(path, "rb")) {
                 f.Seek(0, 2);

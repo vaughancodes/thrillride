@@ -21,11 +21,11 @@ extern "C" char D_004570ba[];
 extern "C" char D_004570c6[];
 extern "C" char D_004570e9[];
 extern "C" char D_004570f6[];
-extern "C" char D_00474bb0[];   // step index adjust per code (short[16]: -1,-1,-1,-1,2,4,6,8 x2)
-extern "C" char D_00474bd0[];   // IMA step table (short[89], 7, 8, 9, ...)
-extern "C" char D_00474c82[];   // samples left
-extern "C" char D_00474c86[];   // byte count as passed in
-extern "C" char D_00474c8c[];   // step being tested in the code loop
+extern "C" char g_tbAdpcmIndexTable[]; // 0x00474bb0 step index adjust per code (short[16]: -1,-1,-1,-1,2,4,6,8 x2)
+extern "C" char g_tbAdpcmStepTable[]; // 0x00474bd0 IMA step table (short[89], 7, 8, 9, ...)
+extern "C" char g_tbAdpcmCount[];    // 0x00474c82 samples left
+extern "C" char g_tbAdpcmBytes[];    // 0x00474c86 byte count as passed in
+extern "C" char g_tbAdpcmTestStep[]; // 0x00474c8c step being tested in the code loop
 
 // TBAdpcmEncodeBlock(state, bytes), cdecl. Encodes bytes of PCM from state->src (+0) into 4-bit
 // codes at state->dst (+4). Input is 16-bit signed when state->bits (+0x24) is 16 (bytes is
@@ -47,12 +47,12 @@ extern "C" TB_NAKED void TBAdpcmEncodeBlock()
         push edx
         mov ebx, dword ptr [ebp + 8]
         mov eax, dword ptr [ebp + 0xc]
-        mov dword ptr [D_00474c86], eax
+        mov dword ptr [g_tbAdpcmBytes], eax
         cmp word ptr [ebx + 0x24], 0x10
         jne short L_456fcf
         shr eax, 1
 L_456fcf:
-        mov dword ptr [D_00474c82], eax
+        mov dword ptr [g_tbAdpcmCount], eax
         mov esi, dword ptr [ebx]
         mov edi, dword ptr [ebx + 4]
 L_456fd9:
@@ -78,16 +78,16 @@ L_456ff3:
 L_457005:
         mov word ptr [ebx + 0x1e], cx
         movsx ecx, word ptr [ebx + 0x20]
-        mov dword ptr [D_00474c8c], ecx
+        mov dword ptr [g_tbAdpcmTestStep], ecx
         mov edx, 4
         mov ecx, 3
 L_45701d:
-        cmp eax, dword ptr [D_00474c8c]
+        cmp eax, dword ptr [g_tbAdpcmTestStep]
         jl short L_45702f
         or word ptr [ebx + 0x1e], dx
-        sub eax, dword ptr [D_00474c8c]
+        sub eax, dword ptr [g_tbAdpcmTestStep]
 L_45702f:
-        shr dword ptr [D_00474c8c], 1
+        shr dword ptr [g_tbAdpcmTestStep], 1
         shr edx, 1
         loop L_45701d
         mov dword ptr [ebx + 0x18], eax
@@ -142,7 +142,7 @@ L_4570ba:
 L_4570c6:
         mov dword ptr [ebx + 0x14], eax
         movzx ecx, word ptr [ebx + 0x1e]
-        movzx eax, word ptr [ecx*2 + D_00474bb0]
+        movzx eax, word ptr [ecx*2 + g_tbAdpcmIndexTable]
         add word ptr [ebx + 0x22], ax
         cmp word ptr [ebx + 0x22], 0x8000
         jb short L_4570e9
@@ -154,14 +154,14 @@ L_4570e9:
         mov word ptr [ebx + 0x22], 0x58
 L_4570f6:
         movzx ecx, word ptr [ebx + 0x22]
-        movzx eax, word ptr [ecx*2 + D_00474bd0]
+        movzx eax, word ptr [ecx*2 + g_tbAdpcmStepTable]
         add dword ptr [ebx + 0x10], 1
         mov word ptr [ebx + 0x20], ax
-        dec dword ptr [D_00474c82]
+        dec dword ptr [g_tbAdpcmCount]
         jne L_456fd9
         mov dword ptr [ebx], esi
         mov dword ptr [ebx + 4], edi
-        mov eax, dword ptr [D_00474c86]
+        mov eax, dword ptr [g_tbAdpcmBytes]
         shr eax, 2
         pop edx
         pop ecx

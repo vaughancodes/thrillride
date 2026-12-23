@@ -7,38 +7,38 @@
 // blended over dst by alpha as in the plain set.
 // DECOMP: C with inline __asm (__fastcall; MSVC homes ecx/edx into locals because the body uses
 // __asm). Generated from the original instruction stream and checked with verify.py.
-// Parameter names are placeholders (l1/l2 = homed ecx/edx pointers, a0.. = stack args).
+// The homed copies of the ecx/edx params are the s/d locals (c/d in the fills).
 
 struct TBRGB { int r, g, b; };
-extern "C" float D_00466400;   // 1.0f
-extern "C" int D_00474428;     // tint colour r, g, b (0..255; 255, 255, 255 in the image)
-extern "C" int D_0047442c;
-extern "C" int D_00474430;
-extern "C" float D_00474c90;   // 65536.0f
-extern "C" float D_00474c94;   // 257.0039f: alpha byte 0..255 -> 16.16
-extern "C" float D_00474c98;   // really the int 58982 = 0.9 in 16.16 (used by integer mul)
-extern "C" int D_004918a0;
-extern "C" int D_004918a4;
-extern "C" int D_004918a8;
-extern "C" int D_004918ac;
-extern "C" int D_004918b0;
-extern "C" int D_004918b4;     // pixels left
-extern "C" int D_004918b8;
-extern "C" int D_004918bc;     // alpha as 16.16
+extern "C" float g_tbOne;            // 0x00466400 1.0f
+extern "C" int g_tbTintR;            // 0x00474428 tint colour r, g, b (0..255; 255, 255, 255 in the image)
+extern "C" int g_tbTintG;            // 0x0047442c
+extern "C" int g_tbTintB;            // 0x00474430
+extern "C" float g_tbFixed565;       // 0x00474c90 65536.0f
+extern "C" float g_tbAlphaScale565;  // 0x00474c94 257.0039f: alpha byte 0..255 -> 16.16
+extern "C" float g_tbAddScale565;    // 0x00474c98 really the int 58982 = 0.9 in 16.16 (used by integer mul)
+extern "C" int g_tbBlend565MaskG;    // 0x004918a0 green * alpha (mask blends)
+extern "C" int g_tbBlend565B;        // 0x004918a4 colour blue >> 3
+extern "C" int g_tbBlend565MaskR;    // 0x004918a8 red * alpha (mask blends)
+extern "C" int g_tbBlend565G;        // 0x004918ac colour green >> 2
+extern "C" int g_tbBlend565R;        // 0x004918b0 colour red >> 3
+extern "C" int g_tbBlend565Count;    // 0x004918b4 pixels left
+extern "C" int g_tbBlend565MaskB;    // 0x004918b8 blue * alpha (mask blends)
+extern "C" int g_tbBlend565Factor;   // 0x004918bc alpha as 16.16
 
 // Additive: n 555 pixels added onto 565 dst.
 // FUNCTION: PINBALL 0x004574f0
-void __fastcall TBBlend16_4574f0(void* p1, void* p2, int a0, float a1)
+void __fastcall TBBlendAdd555To565(void* src, void* dst, int n, float alpha)
 {
-    void* l1 = p1;
-    void* l2 = p2;
-    if (a1 == D_00466400) {
+    void* s = src;
+    void* d = dst;
+    if (alpha == g_tbOne) {
         __asm {
-        mov ebx, dword ptr a0
+        mov ebx, dword ptr n
         test ebx, ebx
         je l4575b7
-        mov esi, dword ptr l1
-        mov edi, dword ptr l2
+        mov esi, dword ptr s
+        mov edi, dword ptr d
         xor eax, eax
         push ebp
     l457527:
@@ -51,7 +51,7 @@ void __fastcall TBBlend16_4574f0(void* p1, void* p2, int a0, float a1)
         and eax, 0x1f
         and ecx, 0x1f
         add eax, ecx
-        mul dword ptr [D_00474c98]
+        mul dword ptr [g_tbAddScale565]
         shr eax, 0x10
         cmp eax, 0x1f
         jle short l457552
@@ -66,7 +66,7 @@ void __fastcall TBBlend16_4574f0(void* p1, void* p2, int a0, float a1)
         and eax, 0x3e
         and ecx, 0x3f
         add eax, ecx
-        mul dword ptr [D_00474c98]
+        mul dword ptr [g_tbAddScale565]
         shr eax, 0x10
         cmp eax, 0x3f
         jle short l45757e
@@ -79,7 +79,7 @@ void __fastcall TBBlend16_4574f0(void* p1, void* p2, int a0, float a1)
         and eax, 0x1f
         and ecx, 0x1f
         add eax, ecx
-        mul dword ptr [D_00474c98]
+        mul dword ptr [g_tbAddScale565]
         shr eax, 0x10
         cmp eax, 0x1f
         jle short l4575a2
@@ -98,15 +98,15 @@ void __fastcall TBBlend16_4574f0(void* p1, void* p2, int a0, float a1)
         return;
     }
     __asm {
-        mov ebx, dword ptr a0
+        mov ebx, dword ptr n
         test ebx, ebx
         je l457688
-        fld dword ptr a1
-        fld dword ptr [D_00474c90]
+        fld dword ptr alpha
+        fld dword ptr [g_tbFixed565]
         fmulp st(1), st
-        mov esi, dword ptr l1
-        mov edi, dword ptr l2
-        fistp dword ptr [D_004918bc]
+        mov esi, dword ptr s
+        mov edi, dword ptr d
+        fistp dword ptr [g_tbBlend565Factor]
         push ebp
     l4575e3:
         mov al, byte ptr [esi + 1]
@@ -115,10 +115,10 @@ void __fastcall TBBlend16_4574f0(void* p1, void* p2, int a0, float a1)
         shr ecx, 3
         and eax, 0x1f
         and ecx, 0x1f
-        mul dword ptr [D_004918bc]
+        mul dword ptr [g_tbBlend565Factor]
         shr eax, 0x10
         add eax, ecx
-        mul dword ptr [D_00474c98]
+        mul dword ptr [g_tbAddScale565]
         shr eax, 0x10
         cmp eax, 0x1f
         jle short l457613
@@ -132,10 +132,10 @@ void __fastcall TBBlend16_4574f0(void* p1, void* p2, int a0, float a1)
         shr ecx, 5
         and eax, 0x3e
         and ecx, 0x3f
-        mul dword ptr [D_004918bc]
+        mul dword ptr [g_tbBlend565Factor]
         shr eax, 0x10
         add eax, ecx
-        mul dword ptr [D_00474c98]
+        mul dword ptr [g_tbAddScale565]
         shr eax, 0x10
         cmp eax, 0x3f
         jle short l457648
@@ -147,10 +147,10 @@ void __fastcall TBBlend16_4574f0(void* p1, void* p2, int a0, float a1)
         shl ebp, 5
         and eax, 0x1f
         and ecx, 0x1f
-        mul dword ptr [D_004918bc]
+        mul dword ptr [g_tbBlend565Factor]
         shr eax, 0x10
         add eax, ecx
-        mul dword ptr [D_00474c98]
+        mul dword ptr [g_tbAddScale565]
         shr eax, 0x10
         cmp eax, 0x1f
         jle short l457675
@@ -167,24 +167,24 @@ void __fastcall TBBlend16_4574f0(void* p1, void* p2, int a0, float a1)
     }
 }
 
-// Additive fill: p1 = dst, p2 = n, a0..a2 = r, g, b (scaled by alpha up front).
+// Additive fill: args dst, count, r, g, b (scaled by alpha up front).
 // FUNCTION: PINBALL 0x004576a0
-void __fastcall TBBlend16_4576a0(void* p1, void* p2, int a0, int a1, int a2, float a3)
+void __fastcall TBBlendAddFill565(void* dst, void* count, int r, int g, int b, float alpha)
 {
-    void* l2 = p2;
-    void* l1 = p1;
-    if (a3 == D_00466400) {
+    void* c = count;
+    void* d = dst;
+    if (alpha == g_tbOne) {
         __asm {
-        mov ebx, dword ptr l2
+        mov ebx, dword ptr c
         test ebx, ebx
         je short l457747
-        mov edi, dword ptr l1
+        mov edi, dword ptr d
     l4576cd:
         mov cl, byte ptr [edi + 1]
-        mov eax, dword ptr a0
+        mov eax, dword ptr r
         and ecx, 0xf8
         add eax, ecx
-        mul dword ptr [D_00474c98]
+        mul dword ptr [g_tbAddScale565]
         shr eax, 0x13
         cmp eax, 0x1f
         jle short l4576ee
@@ -192,12 +192,12 @@ void __fastcall TBBlend16_4576a0(void* p1, void* p2, int a0, int a1, int a2, flo
     l4576ee:
         mov esi, eax
         mov cx, word ptr [edi]
-        mov eax, dword ptr a1
+        mov eax, dword ptr g
         shr ecx, 3
         shl esi, 6
         and ecx, 0xfc
         add eax, ecx
-        mul dword ptr [D_00474c98]
+        mul dword ptr [g_tbAddScale565]
         shr eax, 0x12
         cmp eax, 0x3f
         jle short l457717
@@ -205,12 +205,12 @@ void __fastcall TBBlend16_4576a0(void* p1, void* p2, int a0, int a1, int a2, flo
     l457717:
         add esi, eax
         mov cl, byte ptr [edi]
-        mov eax, dword ptr a2
+        mov eax, dword ptr b
         shl ecx, 3
         shl esi, 5
         and ecx, 0x1f
         add eax, ecx
-        mul dword ptr [D_00474c98]
+        mul dword ptr [g_tbAddScale565]
         shr eax, 0x13
         cmp eax, 0x1f
         jle short l45773c
@@ -226,29 +226,29 @@ void __fastcall TBBlend16_4576a0(void* p1, void* p2, int a0, int a1, int a2, flo
         return;
     }
     __asm {
-        mov ebx, dword ptr l2
+        mov ebx, dword ptr c
         test ebx, ebx
         je l457808
-        fld dword ptr a3
-        fild dword ptr a0
-        fild dword ptr a1
-        fild dword ptr a2
+        fld dword ptr alpha
+        fild dword ptr r
+        fild dword ptr g
+        fild dword ptr b
         fmul st, st(3)
         fxch st(1)
         fmul st, st(3)
         fxch st(1)
-        fistp dword ptr [D_004918a4]
+        fistp dword ptr [g_tbBlend565B]
         fxch st(1)
         fmulp st(2), st
-        fistp dword ptr [D_004918ac]
-        fistp dword ptr [D_004918b0]
-        mov edi, dword ptr l1
+        fistp dword ptr [g_tbBlend565G]
+        fistp dword ptr [g_tbBlend565R]
+        mov edi, dword ptr d
     l457788:
         mov cl, byte ptr [edi + 1]
-        mov eax, dword ptr [D_004918b0]
+        mov eax, dword ptr [g_tbBlend565R]
         and ecx, 0xf8
         add eax, ecx
-        mul dword ptr [D_00474c98]
+        mul dword ptr [g_tbAddScale565]
         shr eax, 0x13
         cmp eax, 0x1f
         jle short l4577ab
@@ -256,12 +256,12 @@ void __fastcall TBBlend16_4576a0(void* p1, void* p2, int a0, int a1, int a2, flo
     l4577ab:
         mov esi, eax
         mov cx, word ptr [edi]
-        mov eax, dword ptr [D_004918ac]
+        mov eax, dword ptr [g_tbBlend565G]
         shr ecx, 3
         shl esi, 6
         and ecx, 0xfc
         add eax, ecx
-        mul dword ptr [D_00474c98]
+        mul dword ptr [g_tbAddScale565]
         shr eax, 0x12
         cmp eax, 0x3f
         jle short l4577d6
@@ -269,12 +269,12 @@ void __fastcall TBBlend16_4576a0(void* p1, void* p2, int a0, int a1, int a2, flo
     l4577d6:
         add esi, eax
         mov cl, byte ptr [edi]
-        mov eax, dword ptr [D_004918a4]
+        mov eax, dword ptr [g_tbBlend565B]
         and ecx, 0x1f
         shl esi, 5
         shl ecx, 3
         add eax, ecx
-        mul dword ptr [D_00474c98]
+        mul dword ptr [g_tbAddScale565]
         shr eax, 0x13
         cmp eax, 0x1f
         jle short l4577fd
@@ -291,26 +291,26 @@ void __fastcall TBBlend16_4576a0(void* p1, void* p2, int a0, int a1, int a2, flo
 
 // Additive: 3-byte src pixels (555 + alpha byte), weighted by that byte * alpha.
 // FUNCTION: PINBALL 0x00457820
-void __fastcall TBBlend16_457820(void* p1, void* p2, int a0, float a1)
+void __fastcall TBBlendAdd555ATo565(void* src, void* dst, int n, float alpha)
 {
-    void* l1 = p1;
-    void* l2 = p2;
+    void* s = src;
+    void* d = dst;
     __asm {
-        mov ecx, dword ptr a0
+        mov ecx, dword ptr n
         test ecx, ecx
         je l45790d
-        fld dword ptr a1
-        fld dword ptr [D_00474c94]
+        fld dword ptr alpha
+        fld dword ptr [g_tbAlphaScale565]
         fmulp st(1), st
-        mov esi, dword ptr l1
-        mov edi, dword ptr l2
-        mov dword ptr [D_004918b4], ecx
+        mov esi, dword ptr s
+        mov edi, dword ptr d
+        mov dword ptr [g_tbBlend565Count], ecx
         xor eax, eax
-        fistp dword ptr [D_004918bc]
+        fistp dword ptr [g_tbBlend565Factor]
         push ebp
     l45785a:
         mov al, byte ptr [esi + 2]
-        mul dword ptr [D_004918bc]
+        mul dword ptr [g_tbBlend565Factor]
         mov ebx, eax
         mov al, byte ptr [esi + 1]
         mov cl, byte ptr [edi + 1]
@@ -321,14 +321,14 @@ void __fastcall TBBlend16_457820(void* p1, void* p2, int a0, float a1)
         mul ebx
         shr eax, 0x10
         add eax, ecx
-        mul dword ptr [D_00474c98]
+        mul dword ptr [g_tbAddScale565]
         shr eax, 0x10
         cmp eax, 0x1f
         jle short l457891
         mov eax, 0x1f
     l457891:
         mov ebp, eax
-        dec dword ptr [D_004918b4]
+        dec dword ptr [g_tbBlend565Count]
         mov ax, word ptr [esi]
         mov cx, word ptr [edi]
         shl ebp, 6
@@ -339,7 +339,7 @@ void __fastcall TBBlend16_457820(void* p1, void* p2, int a0, float a1)
         mul ebx
         shr eax, 0x10
         add eax, ecx
-        mul dword ptr [D_00474c98]
+        mul dword ptr [g_tbAddScale565]
         shr eax, 0x10
         cmp eax, 0x3f
         jle short l4578c8
@@ -354,7 +354,7 @@ void __fastcall TBBlend16_457820(void* p1, void* p2, int a0, float a1)
         mul ebx
         shr eax, 0x10
         add eax, ecx
-        mul dword ptr [D_00474c98]
+        mul dword ptr [g_tbAddScale565]
         shr eax, 0x10
         cmp eax, 0x1f
         jle short l4578f1
@@ -362,7 +362,7 @@ void __fastcall TBBlend16_457820(void* p1, void* p2, int a0, float a1)
     l4578f1:
         add eax, ebp
         mov word ptr [edi], ax
-        mov edx, dword ptr [D_004918b4]
+        mov edx, dword ptr [g_tbBlend565Count]
         add esi, 3
         add edi, 2
         xor eax, eax
@@ -375,49 +375,49 @@ void __fastcall TBBlend16_457820(void* p1, void* p2, int a0, float a1)
 
 // Additive mask: colour * mask * alpha added onto dst.
 // FUNCTION: PINBALL 0x00457920
-void __fastcall TBBlend16_457920(void* p1, void* p2, TBRGB color, int n, float alpha)
+void __fastcall TBBlendAddMaskFill565(void* src, void* dst, TBRGB color, int n, float alpha)
 {
-    void* s = p1;
-    void* d = p2;
+    void* s = src;
+    void* d = dst;
     TBRGB c = color;
     __asm {
         mov edx, n
         test edx, edx
         je l457a29
         fld alpha
-        fld dword ptr [D_00474c94]
+        fld dword ptr [g_tbAlphaScale565]
         fmulp st(1), st
         fild c.r
         fmul st, st(1)
         fild c.g
         fmul st, st(2)
         fxch st(1)
-        fistp dword ptr [D_004918a8]
+        fistp dword ptr [g_tbBlend565MaskR]
         fild c.b
         fmulp st(2), st
-        fistp dword ptr [D_004918a0]
+        fistp dword ptr [g_tbBlend565MaskG]
         mov esi, s
         mov edi, d
         xor ebx, ebx
-        fistp dword ptr [D_004918b8]
+        fistp dword ptr [g_tbBlend565MaskB]
         push ebp
     l457983:
         mov bl, byte ptr [esi]
-        mov eax, dword ptr [D_004918a8]
+        mov eax, dword ptr [g_tbBlend565MaskR]
         mov cl, byte ptr [edi + 1]
-        mov dword ptr [D_004918b4], edx
+        mov dword ptr [g_tbBlend565Count], edx
         mul ebx
         shr eax, 0x10
         and ecx, 0xf8
         add eax, ecx
-        mul dword ptr [D_00474c98]
+        mul dword ptr [g_tbAddScale565]
         shr eax, 0x13
         cmp eax, 0x1f
         jle short l4579b3
         mov eax, 0x1f
     l4579b3:
         mov ebp, eax
-        mov eax, dword ptr [D_004918a0]
+        mov eax, dword ptr [g_tbBlend565MaskG]
         mov cx, word ptr [edi]
         mul ebx
         shr ecx, 3
@@ -425,14 +425,14 @@ void __fastcall TBBlend16_457920(void* p1, void* p2, TBRGB color, int n, float a
         and ecx, 0xfc
         shl ebp, 6
         add eax, ecx
-        mul dword ptr [D_00474c98]
+        mul dword ptr [g_tbAddScale565]
         shr eax, 0x12
         cmp eax, 0x3f
         jle short l4579e3
         mov eax, 0x3f
     l4579e3:
         add ebp, eax
-        mov eax, dword ptr [D_004918b8]
+        mov eax, dword ptr [g_tbBlend565MaskB]
         mov cl, byte ptr [edi]
         mul ebx
         shl ecx, 3
@@ -440,14 +440,14 @@ void __fastcall TBBlend16_457920(void* p1, void* p2, TBRGB color, int n, float a
         shr eax, 0x10
         and ecx, 0xf8
         add eax, ecx
-        mul dword ptr [D_00474c98]
+        mul dword ptr [g_tbAddScale565]
         shr eax, 0x13
         cmp eax, 0x1f
         jle short l457a12
         mov eax, 0x1f
     l457a12:
         add eax, ebp
-        mov edx, dword ptr [D_004918b4]
+        mov edx, dword ptr [g_tbBlend565Count]
         mov word ptr [edi], ax
         inc esi
         add edi, 2
@@ -460,26 +460,26 @@ void __fastcall TBBlend16_457920(void* p1, void* p2, TBRGB color, int n, float a
 
 // Tinted: dst = (src + tint) / 2 at alpha 1, else blended toward it.
 // FUNCTION: PINBALL 0x00457a40
-void __fastcall TBBlend16_457a40(void* p1, void* p2, int a0, float a1)
+void __fastcall TBBlendTint555To565(void* src, void* dst, int n, float alpha)
 {
-    void* l1 = p1;
-    void* l2 = p2;
-    if (a1 == D_00466400) {
+    void* s = src;
+    void* d = dst;
+    if (alpha == g_tbOne) {
         __asm {
-        mov ebx, dword ptr a0
+        mov ebx, dword ptr n
         test ebx, ebx
         je short l457ac5
-        mov esi, dword ptr l1
-        mov edi, dword ptr l2
+        mov esi, dword ptr s
+        mov edi, dword ptr d
     l457a6c:
         mov dl, byte ptr [esi + 1]
-        mov ecx, dword ptr [D_00474428]
+        mov ecx, dword ptr [g_tbTintR]
         shl edx, 1
         and edx, 0xf8
         add edx, ecx
         shr edx, 4
         mov ax, word ptr [esi]
-        mov ecx, dword ptr [D_0047442c]
+        mov ecx, dword ptr [g_tbTintG]
         shl edx, 6
         shr eax, 2
         and eax, 0xf8
@@ -487,7 +487,7 @@ void __fastcall TBBlend16_457a40(void* p1, void* p2, int a0, float a1)
         shr eax, 3
         add edx, eax
         mov al, byte ptr [esi]
-        mov ecx, dword ptr [D_00474430]
+        mov ecx, dword ptr [g_tbTintB]
         shl eax, 3
         shl edx, 5
         and eax, 0xf8
@@ -505,15 +505,15 @@ void __fastcall TBBlend16_457a40(void* p1, void* p2, int a0, float a1)
         return;
     }
     __asm {
-        mov ebx, dword ptr a0
+        mov ebx, dword ptr n
         test ebx, ebx
         je l457b95
-        fld dword ptr a1
-        fld dword ptr [D_00474c90]
+        fld dword ptr alpha
+        fld dword ptr [g_tbFixed565]
         fmulp st(1), st
-        mov esi, dword ptr l1
-        mov edi, dword ptr l2
-        fistp dword ptr [D_004918bc]
+        mov esi, dword ptr s
+        mov edi, dword ptr d
+        fistp dword ptr [g_tbBlend565Factor]
         push ebp
     l457af1:
         mov al, byte ptr [esi + 1]
@@ -521,10 +521,10 @@ void __fastcall TBBlend16_457a40(void* p1, void* p2, int a0, float a1)
         shl eax, 1
         and eax, 0xf8
         and ecx, 0xf8
-        add eax, dword ptr [D_00474428]
+        add eax, dword ptr [g_tbTintR]
         shr eax, 1
         sub eax, ecx
-        mul dword ptr [D_004918bc]
+        mul dword ptr [g_tbBlend565Factor]
         sar eax, 0x10
         add eax, ecx
         shr eax, 3
@@ -536,10 +536,10 @@ void __fastcall TBBlend16_457a40(void* p1, void* p2, int a0, float a1)
         shr ecx, 3
         and eax, 0xf8
         and ecx, 0xfc
-        add eax, dword ptr [D_0047442c]
+        add eax, dword ptr [g_tbTintG]
         shr eax, 1
         sub eax, ecx
-        mul dword ptr [D_004918bc]
+        mul dword ptr [g_tbBlend565Factor]
         sar eax, 0x10
         add eax, ecx
         shr eax, 2
@@ -551,10 +551,10 @@ void __fastcall TBBlend16_457a40(void* p1, void* p2, int a0, float a1)
         shl ecx, 3
         and eax, 0xf8
         and ecx, 0xf8
-        add eax, dword ptr [D_00474430]
+        add eax, dword ptr [g_tbTintB]
         shr eax, 1
         sub eax, ecx
-        mul dword ptr [D_004918bc]
+        mul dword ptr [g_tbBlend565Factor]
         sar eax, 0x10
         add eax, ecx
         shr eax, 3
@@ -569,21 +569,21 @@ void __fastcall TBBlend16_457a40(void* p1, void* p2, int a0, float a1)
     }
 }
 
-// Tinted fill: p1 = dst, p2 = n, a0..a2 = r, g, b; fills with (colour + tint) / 2 (two pixels
+// Tinted fill: args dst, count, r, g, b; fills with (colour + tint) / 2 (two pixels
 // per dword at alpha 1).
 // FUNCTION: PINBALL 0x00457ba0
-void __fastcall TBBlend16_457ba0(void* p1, void* p2, int a0, int a1, int a2, float a3)
+void __fastcall TBBlendTintFill565(void* dst, void* count, int r, int g, int b, float alpha)
 {
-    void* l2 = p2;
-    void* l1 = p1;
-    if (a3 == D_00466400) {
+    void* c = count;
+    void* d = dst;
+    if (alpha == g_tbOne) {
         __asm {
-        mov eax, dword ptr [D_00474428]
-        mov ebx, dword ptr [D_0047442c]
-        mov ecx, dword ptr [D_00474430]
-        add eax, dword ptr a0
-        add ebx, dword ptr a1
-        add ecx, dword ptr a2
+        mov eax, dword ptr [g_tbTintR]
+        mov ebx, dword ptr [g_tbTintG]
+        mov ecx, dword ptr [g_tbTintB]
+        add eax, dword ptr r
+        add ebx, dword ptr g
+        add ecx, dword ptr b
         and eax, 0x1f0
         and ecx, 0x1f0
         shl ebx, 1
@@ -600,9 +600,9 @@ void __fastcall TBBlend16_457ba0(void* p1, void* p2, int a0, int a1, int a2, flo
         mov ebx, eax
         shl eax, 0x10
         add eax, ebx
-        mov edi, dword ptr l1
-        mov ecx, dword ptr l2
-        mov edx, dword ptr l2
+        mov edi, dword ptr d
+        mov ecx, dword ptr c
+        mov edx, dword ptr c
         shr ecx, 1
         je short l457c1d
     l457c15:
@@ -619,54 +619,54 @@ void __fastcall TBBlend16_457ba0(void* p1, void* p2, int a0, int a1, int a2, flo
         return;
     }
     __asm {
-        mov ebx, dword ptr l2
+        mov ebx, dword ptr c
         test ebx, ebx
         je l457cf5
-        fld dword ptr a3
-        fld dword ptr [D_00474c90]
+        fld dword ptr alpha
+        fld dword ptr [g_tbFixed565]
         fmulp st(1), st
-        mov eax, dword ptr [D_00474428]
-        mov edx, dword ptr [D_0047442c]
-        mov ecx, dword ptr [D_00474430]
-        add eax, dword ptr a0
-        add edx, dword ptr a1
-        add ecx, dword ptr a2
-        fistp dword ptr [D_004918bc]
+        mov eax, dword ptr [g_tbTintR]
+        mov edx, dword ptr [g_tbTintG]
+        mov ecx, dword ptr [g_tbTintB]
+        add eax, dword ptr r
+        add edx, dword ptr g
+        add ecx, dword ptr b
+        fistp dword ptr [g_tbBlend565Factor]
         shr eax, 1
         shr edx, 1
         shr ecx, 1
-        mov dword ptr [D_004918b0], eax
-        mov dword ptr [D_004918ac], edx
-        mov dword ptr [D_004918a4], ecx
-        mov edi, dword ptr l1
+        mov dword ptr [g_tbBlend565R], eax
+        mov dword ptr [g_tbBlend565G], edx
+        mov dword ptr [g_tbBlend565B], ecx
+        mov edi, dword ptr d
     l457c81:
-        mov eax, dword ptr [D_004918b0]
+        mov eax, dword ptr [g_tbBlend565R]
         mov cl, byte ptr [edi + 1]
         and ecx, 0xf8
         sub eax, ecx
-        mul dword ptr [D_004918bc]
+        mul dword ptr [g_tbBlend565Factor]
         sar eax, 0x10
         add eax, ecx
         shr eax, 3
         mov esi, eax
-        mov eax, dword ptr [D_004918ac]
+        mov eax, dword ptr [g_tbBlend565G]
         mov cx, word ptr [edi]
         shr ecx, 3
         shl esi, 6
         and ecx, 0xfc
         sub eax, ecx
-        mul dword ptr [D_004918bc]
+        mul dword ptr [g_tbBlend565Factor]
         sar eax, 0x10
         add eax, ecx
         shr eax, 2
         add esi, eax
-        mov eax, dword ptr [D_004918a4]
+        mov eax, dword ptr [g_tbBlend565B]
         mov cl, byte ptr [edi]
         shl ecx, 3
         shl esi, 5
         and ecx, 0xf8
         sub eax, ecx
-        mul dword ptr [D_004918bc]
+        mul dword ptr [g_tbBlend565Factor]
         sar eax, 0x10
         add eax, ecx
         shr eax, 3
@@ -681,33 +681,33 @@ void __fastcall TBBlend16_457ba0(void* p1, void* p2, int a0, int a1, int a2, flo
 
 // Tinted: 3-byte src pixels (555 + alpha byte).
 // FUNCTION: PINBALL 0x00457d00
-void __fastcall TBBlend16_457d00(void* p1, void* p2, int a0, float a1)
+void __fastcall TBBlendTint555ATo565(void* src, void* dst, int n, float alpha)
 {
-    void* l1 = p1;
-    void* l2 = p2;
+    void* s = src;
+    void* d = dst;
     __asm {
-        mov ebx, dword ptr a0
+        mov ebx, dword ptr n
         test ebx, ebx
         je l457de5
-        fld dword ptr a1
-        fld dword ptr [D_00474c94]
+        fld dword ptr alpha
+        fld dword ptr [g_tbAlphaScale565]
         fmulp st(1), st
-        mov esi, dword ptr l1
-        mov edi, dword ptr l2
+        mov esi, dword ptr s
+        mov edi, dword ptr d
         xor eax, eax
-        fistp dword ptr [D_004918bc]
+        fistp dword ptr [g_tbBlend565Factor]
         push ebp
     l457d34:
-        mov dword ptr [D_004918b4], ebx
+        mov dword ptr [g_tbBlend565Count], ebx
         mov al, byte ptr [esi + 2]
-        mul dword ptr [D_004918bc]
+        mul dword ptr [g_tbBlend565Factor]
         mov ebx, eax
         mov al, byte ptr [esi + 1]
         mov cl, byte ptr [edi + 1]
         shl eax, 1
         and eax, 0xf8
         and ecx, 0xf8
-        add eax, dword ptr [D_00474428]
+        add eax, dword ptr [g_tbTintR]
         shr eax, 1
         sub eax, ecx
         mul ebx
@@ -722,7 +722,7 @@ void __fastcall TBBlend16_457d00(void* p1, void* p2, int a0, float a1)
         shr ecx, 3
         and eax, 0xf8
         and ecx, 0xfc
-        add eax, dword ptr [D_0047442c]
+        add eax, dword ptr [g_tbTintG]
         shr eax, 1
         sub eax, ecx
         mul ebx
@@ -737,7 +737,7 @@ void __fastcall TBBlend16_457d00(void* p1, void* p2, int a0, float a1)
         shl ecx, 3
         and eax, 0xf8
         and ecx, 0xf8
-        add eax, dword ptr [D_00474430]
+        add eax, dword ptr [g_tbTintB]
         shr eax, 1
         sub eax, ecx
         mul ebx
@@ -747,7 +747,7 @@ void __fastcall TBBlend16_457d00(void* p1, void* p2, int a0, float a1)
         add eax, ebp
         mov word ptr [edi], ax
         add esi, 3
-        mov ebx, dword ptr [D_004918b4]
+        mov ebx, dword ptr [g_tbBlend565Count]
         xor eax, eax
         add edi, 2
         dec ebx
@@ -759,42 +759,42 @@ void __fastcall TBBlend16_457d00(void* p1, void* p2, int a0, float a1)
 
 // Tinted mask: (colour + tint) / 2 blended in by mask * alpha.
 // FUNCTION: PINBALL 0x00457df0
-void __fastcall TBBlend16_457df0(void* p1, void* p2, TBRGB color, int n, float alpha)
+void __fastcall TBBlendTintMaskFill565(void* src, void* dst, TBRGB color, int n, float alpha)
 {
-    void* s = p1;
+    void* s = src;
     TBRGB c = color;
-    void* d = p2;
+    void* d = dst;
     __asm {
         mov ebx, n
         test ebx, ebx
         je l457eed
         fld alpha
-        fld dword ptr [D_00474c94]
+        fld dword ptr [g_tbAlphaScale565]
         fmulp st(1), st
-        mov eax, dword ptr [D_00474428]
-        mov edx, dword ptr [D_0047442c]
-        mov ecx, dword ptr [D_00474430]
+        mov eax, dword ptr [g_tbTintR]
+        mov edx, dword ptr [g_tbTintG]
+        mov ecx, dword ptr [g_tbTintB]
         add eax, c.r
         add edx, c.g
         add ecx, c.b
-        fistp dword ptr [D_004918bc]
+        fistp dword ptr [g_tbBlend565Factor]
         shr eax, 1
         shr edx, 1
         shr ecx, 1
-        mov dword ptr [D_004918b0], eax
-        mov dword ptr [D_004918ac], edx
-        mov dword ptr [D_004918a4], ecx
+        mov dword ptr [g_tbBlend565R], eax
+        mov dword ptr [g_tbBlend565G], edx
+        mov dword ptr [g_tbBlend565B], ecx
         mov esi, s
         mov edi, d
         xor eax, eax
         push ebp
     l457e67:
-        mov dword ptr [D_004918b4], ebx
+        mov dword ptr [g_tbBlend565Count], ebx
         mov al, byte ptr [esi]
-        mul dword ptr [D_004918bc]
+        mul dword ptr [g_tbBlend565Factor]
         mov ebx, eax
         mov cl, byte ptr [edi + 1]
-        mov eax, dword ptr [D_004918b0]
+        mov eax, dword ptr [g_tbBlend565R]
         and ecx, 0xf8
         sub eax, ecx
         mul ebx
@@ -803,7 +803,7 @@ void __fastcall TBBlend16_457df0(void* p1, void* p2, TBRGB color, int n, float a
         shr eax, 3
         mov ebp, eax
         mov cx, word ptr [edi]
-        mov eax, dword ptr [D_004918ac]
+        mov eax, dword ptr [g_tbBlend565G]
         shl ebp, 6
         shr ecx, 3
         and ecx, 0xfc
@@ -814,7 +814,7 @@ void __fastcall TBBlend16_457df0(void* p1, void* p2, TBRGB color, int n, float a
         shr eax, 2
         add ebp, eax
         mov cl, byte ptr [edi]
-        mov eax, dword ptr [D_004918a4]
+        mov eax, dword ptr [g_tbBlend565B]
         shl ebp, 5
         shl ecx, 3
         and ecx, 0xf8
@@ -826,7 +826,7 @@ void __fastcall TBBlend16_457df0(void* p1, void* p2, TBRGB color, int n, float a
         add eax, ebp
         mov word ptr [edi], ax
         inc esi
-        mov ebx, dword ptr [D_004918b4]
+        mov ebx, dword ptr [g_tbBlend565Count]
         xor eax, eax
         add edi, 2
         dec ebx

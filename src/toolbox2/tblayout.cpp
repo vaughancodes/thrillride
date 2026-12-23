@@ -44,7 +44,7 @@ TBTextLayout::TBTextLayout(TBTextControl* ctl, bool force)
 
 // Lays out ctl's text (force = ignore the cache). Control flags used: 1 = multi-line (else stop
 // after the first line), 0x80 = allow one extra line of height past the box, 0x100 = words too
-// wide for a line are broken per character. ctl->m_1c lines are skipped (scrolled off the top).
+// wide for a line are broken per character. ctl->m_skipLines lines are skipped (scrolled off the top).
 // Result: m_width = widest line in pixels, m_height = total height, m_lines = line count.
 // FUNCTION: PINBALL 0x004564c0
 bool TBTextLayout::Compute(TBTextControl* ctl, bool force)
@@ -53,7 +53,7 @@ bool TBTextLayout::Compute(TBTextControl* ctl, bool force)
     if (ctl == 0 || ctl->m_text == 0)
         return false;
     if (!force && s_lastCtl.w == ctl->w && s_lastCtl.h == ctl->h &&
-        s_lastCtl.m_flags == ctl->m_flags && s_lastCtl.m_1c == ctl->m_1c &&
+        s_lastCtl.m_flags == ctl->m_flags && s_lastCtl.m_skipLines == ctl->m_skipLines &&
         s_lastCtl.m_text == ctl->m_text && g_tbTextLines[0] == ctl->m_text &&
         *(int*)&s_lastCtl == *(int*)ctl) {   // same vtable = same kind of control/font
         *this = s_lastLayout;
@@ -67,7 +67,7 @@ bool TBTextLayout::Compute(TBTextControl* ctl, bool force)
     s_lastLayout.m_width = 0;
     s_lastLayout.m_height = 0;
     s_lastLayout.m_lines = 0;
-    int skip = ctl->m_1c;
+    int skip = ctl->m_skipLines;
     const char* pos = ctl->m_text;
     const char* start = pos;
     int spaceW = ctl->GetTextWidth(" ", (unsigned int)-1, 1);

@@ -59,11 +59,11 @@ bool TBBitmapTable::Remove()
     if (m_file)
         delete m_file;
     FreeBits((unsigned int)-1);
-    if (m_unk2c)
-        operator delete(m_unk2c);
-    TBMemFree(m_unk30);
-    TBMemFree(m_unk34);
-    TBMemFree(m_unk38);
+    if (m_palette)
+        operator delete(m_palette);
+    TBMemFree(m_remap);
+    TBMemFree(m_offsets);
+    TBMemFree(m_rel);
     TBMemFree(m_bitmaps);
     delete this;
     return true;

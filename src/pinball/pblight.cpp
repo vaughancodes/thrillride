@@ -1,7 +1,7 @@
 // pblight.cpp (name unknown): playfield light table, 0x00417680-0x00417e90.
 // Split out of the pbdraw.cpp address range; see docs/agents/pbdraw.md.
 //
-// Up to 80 lamps, each drawn from the shared light anim (g_anim47bb7c). A lamp owns `frames`
+// Up to 80 lamps, each drawn from the shared light anim (g_lightAnim). A lamp owns `frames`
 // off/on frame pairs ("banks") laid out back to back: frame = baseFrame + bank*2 + on.
 // Lamps can be steady on/off, blink (optionally for a fixed time, then settle on endState, with
 // a callback that may change the period each toggle), or be hidden. The "attract" sweep
@@ -34,7 +34,7 @@ PBLight* __fastcall PBLight_Get(int i)
 void __fastcall PBLight_Draw(PBLight* l)
 {
     if (!g_lightsDisabled)
-        PBDraw_Frame((unsigned char)l->on + l->bank * 2 + l->baseFrame, g_anim47bb7c, 0xa4, 0, 0, 0);
+        PBDraw_Frame((unsigned char)l->on + l->bank * 2 + l->baseFrame, g_lightAnim, 0xa4, 0, 0, 0);
 }
 
 // Draws the lamp in an explicit state (0 = off frame, 1 = on frame) without changing l->on.
@@ -42,7 +42,7 @@ void __fastcall PBLight_Draw(PBLight* l)
 void __fastcall PBLight_DrawState(PBLight* l, unsigned char state)
 {
     if (!g_lightsDisabled)
-        PBDraw_Frame(l->baseFrame + l->bank * 2 + state, g_anim47bb7c, 0xa4, 0, 0, 0);
+        PBDraw_Frame(l->baseFrame + l->bank * 2 + state, g_lightAnim, 0xa4, 0, 0, 0);
 }
 
 // Pushes every running blink time forward by dt ms (used when the game resumes from a pause).
@@ -325,7 +325,7 @@ void __fastcall PBLight_CalcPositions()
     TBRect r;
     for (int i = 0; i < g_lt.count; i++) {
         PBLight* l = PBLight_Get(i);
-        g_anim47bb7c->GetFrameRect(l->baseFrame, &r);
+        g_lightAnim->GetFrameRect(l->baseFrame, &r);
         g_lt.xs[i] = r.h / 2 + r.y;
         g_lt.ys[i] = r.w / 2 + r.x;
     }

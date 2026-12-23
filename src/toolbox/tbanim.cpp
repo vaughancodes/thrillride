@@ -17,12 +17,12 @@
 // because pinball/pbdraw_tb.h declares its own TBAnim).
 class TBBuffer {
 public:
-    virtual void v00();
-    virtual void v04(void*);
-    virtual void v08(int);
-    virtual void v0c(int);
-    virtual void v10(int);
-    virtual void v14(int);
+    virtual ~TBBuffer();
+    virtual void Invalidate(void*);
+    virtual void Lock(int);
+    virtual void Unlock(int);
+    virtual void RealizePalette(int);
+    virtual void SetPalette(int);
     virtual void DrawBitmap(TBBitmap* bmp, int x, int y, int flags);   // 0x18
     virtual void FillRect(int* r);                                     // 0x1c
     void DrawScaled(TBBitmap* bmp, int x, int y, int w, int h, int flags); // 0x00419900
@@ -36,7 +36,7 @@ public:
 extern TBBuffer* g_tbCurBuffer;  // 0x0047b120
 
 // TBSound statics (0x4411d0..)
-void __fastcall TBSound_Play(int id, int a, int b, int c, int vol, int d);  // 0x004411d0
+void __fastcall TBSound_Play(int id, int prio, int flags, int pan, int vol, int freq);  // 0x004411d0
 void __fastcall TBSound_Stop(int id);                                       // 0x00441210
 void __fastcall TBSound_Load(int id);                                       // 0x00441290
 void __fastcall TBSound_Unload(int id);                                     // 0x004412b0
@@ -121,7 +121,7 @@ TBAnim* __fastcall TBLoadAnim(const char* name, TBAnim* into)
 
     anim->m_width = TBReadUShort(file);
     anim->m_height = TBReadUShort(file);
-    anim->m_unk34 = nSeqs;
+    anim->m_numSeqs = nSeqs;
     if (version >= 1002)
         file.Seek(6, SEEK_CUR);
 
@@ -548,7 +548,7 @@ void TBAnim::StopSound(int id)
 }
 
 // FUNCTION: PINBALL 0x00432010
-void TBAnim::PlaySound(int id, int a, int b, int c, int vol, int d)
+void TBAnim::PlaySound(int id, int prio, int flags, int pan, int vol, int freq)
 {
-    TBSound_Play(id, a, b, c, vol, d);
+    TBSound_Play(id, prio, flags, pan, vol, freq);
 }

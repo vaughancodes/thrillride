@@ -1,5 +1,5 @@
 // pbsupt.cpp: table-info accessors, light flag helpers, cheat-code matching, misc support.
-// Most of this works on the current player record (g_489434): score and stats are kept twice,
+// Most of this works on the current player record (g_curPlayerRec): score and stats are kept twice,
 // once negated, so a memory poke can be detected (PBSupt_ScoreValid). Also the screen
 // cross-fade (PBFadeScreen) and the pause/resume clock shift.
 #include <windows.h>
@@ -9,14 +9,14 @@
 
 #define PBSUPT_FILE "D:\\PB\\GAME\\SOURCE\\pbsupt.cpp"
 
-extern int g_47b754;                 // screen bpp?
-extern int g_47b75c;
+extern int g_bitDepth; // 0x0047b754 screen bpp?
+extern int g_detailLevel; // 0x0047b75c
 
 // True when the display/machine is good enough for the 16-bit cross-fade effects.
 // FUNCTION: PINBALL 0x0042ca30
 int __fastcall PBSupt_HighColor()
 {
-    if (g_47b754 >= 15 && g_47b75c >= 25)
+    if (g_bitDepth >= 15 && g_detailLevel >= 25)
         return 1;
     return 0;
 }
@@ -26,21 +26,29 @@ struct PBRect {
     PBRect(int ax, int ay, int aw, int ah) { x = ax; y = ay; w = aw; h = ah; }
     ~PBRect() {}
 };
-// Toolbox bitmap / surface (ctor-copy 0x00418b30, 0x60 bytes).
+// TBBuffer (pinball/tbbuffer.h; ctor-copy 0x00418b30, 0x60 bytes).
 class PBBitmap {
 public:
     PBBitmap(PBBitmap* src, int flag);
     virtual ~PBBitmap();                                   // +0x00
-    virtual void v04();
+    virtual void Invalidate(PBRect* r);                    // +0x04
     virtual void Lock(int a);                              // +0x08
     virtual void Unlock(int a);                            // +0x0c
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void v30(); virtual void v34();
-    virtual void Blit(PBRect* src, PBBitmap* dst, PBRect* dstRect);   // +0x38
-    virtual void v3c(); virtual void v40();
-    virtual void Update(int x, int y, int w, int h, int a);           // +0x44
-    virtual void Flip(int a);                                         // +0x48
+    virtual void RealizePalette(int a);                    // +0x10
+    virtual void SetPalette(int a);                        // +0x14
+    virtual void DrawBitmap(void* bmp, int x, int y, int flags);   // +0x18
+    virtual void FillRect(PBRect* r);                      // +0x1c
+    virtual int GetDC();                                   // +0x20
+    virtual void ReleaseDC(int dc);                        // +0x24
+    virtual int GetWindow();                               // +0x28
+    virtual void Paint(int wnd, int dc);                   // +0x2c
+    virtual int GetPixelFormat();                          // +0x30
+    virtual void SetPixelFormat(int v);                    // +0x34
+    virtual void Copy(PBRect* src, PBBitmap* dst, PBRect* dstRect);   // +0x38
+    virtual void RemoveDirty(PBRect* r, bool clip);        // +0x3c
+    virtual void AddDirtyRect(PBRect* r, bool clip);       // +0x40
+    virtual void AddDirty(int x, int y, int w, int h, bool clip);     // +0x44
+    virtual void Present(bool clear);                      // +0x48
     char pad04[0x0c - 4];
     char* m_bits;                    // +0x0c
     char pad10[0x2c - 0x10];
@@ -49,38 +57,38 @@ public:
     int m_h;                         // +0x34
     char pad38[0x60 - 0x38];
 };
-static PBBitmap* s_cursor1;          // 0x00489518 fade source copy
-static PBBitmap* s_cursor2;          // 0x0048951c fade target copy
+static PBBitmap* s_fadeFrom;          // 0x00489518 fade source copy
+static PBBitmap* s_fadeTo;          // 0x0048951c fade target copy
 
 // Snapshot img for the next PBFadeScreen: which 1 = the screen being faded from (only kept in
 // high colour), 2 = the screen being faded to. img 0 just frees the snapshot.
 // FUNCTION: PINBALL 0x0042ca50
-void __fastcall SetCursorImage(int which, PBBitmap* img)
+void __fastcall SetFadeImage(int which, PBBitmap* img)
 {
     switch (which) {
     case 1:
-        if (s_cursor1)
-            delete s_cursor1;
-        s_cursor1 = 0;
+        if (s_fadeFrom)
+            delete s_fadeFrom;
+        s_fadeFrom = 0;
         if (!img)
             return;
         if (!(char)PBSupt_HighColor())
             return;
-        s_cursor1 = new PBBitmap(img, 1);
+        s_fadeFrom = new PBBitmap(img, 1);
         {
             PBRect r(0, 0, img->m_w, img->m_h);
-            img->Blit(&r, s_cursor1, &r);
+            img->Copy(&r, s_fadeFrom, &r);
         }
         break;
     case 2:
-        if (s_cursor2)
-            delete s_cursor2;
-        s_cursor2 = 0;
+        if (s_fadeTo)
+            delete s_fadeTo;
+        s_fadeTo = 0;
         if (!img)
             return;
-        s_cursor2 = new PBBitmap(img, 1);
-        PBRect r2(0, 0, img->m_w, img->m_h);   // DECOMP: case scope, not a block: own frame slot
-        img->Blit(&r2, s_cursor2, &r2);
+        s_fadeTo = new PBBitmap(img, 1);
+        PBRect toRect(0, 0, img->m_w, img->m_h);   // DECOMP: case scope, not a block: own frame slot
+        img->Copy(&toRect, s_fadeTo, &toRect);
         break;
     }
 }
@@ -89,27 +97,27 @@ typedef void (__fastcall* BlendFn)(const void* a, const void* b, void* dst, int 
 BlendFn __fastcall GetBlendFunc(int alpha, int bpp, int flags);   // 0x0042c730 (pbblend)
 void __fastcall TBSetCursor(int a, int b);                        // 0x00437980
 void __fastcall PBSupt_Emms();
-extern int g_472d68;                 // blend bpp
+extern int g_fadeBpp; // 0x00472d68 blend bpp
 extern bool g_usingMMX;              // 0x00489514
 
 // Cross-fade surf from snapshot 1 to snapshot 2, then free both. speed <= 0 picks a speed from
-// g_47b75c; higher speed = bigger alpha steps (alpha runs 0..256). Without high colour (or
+// g_detailLevel; higher speed = bigger alpha steps (alpha runs 0..256). Without high colour (or
 // snapshot 1) it just blits snapshot 2.
 // FUNCTION: PINBALL 0x0042cb90
 void __fastcall PBFadeScreen(PBBitmap* surf, bool unused, float speed)
 {
     if (speed <= 0.0f) {
-        if (g_47b75c < 25)
+        if (g_detailLevel < 25)
             speed = 0.25f;
-        else if (g_47b75c < 50)
+        else if (g_detailLevel < 50)
             speed = 0.5f;
         else {
             speed = 1.0f;
-            if (g_47b75c >= 100)
+            if (g_detailLevel >= 100)
                 speed = 2.0f;
         }
     }
-    if (s_cursor1 && s_cursor2 && surf && (char)PBSupt_HighColor()) {
+    if (s_fadeFrom && s_fadeTo && surf && (char)PBSupt_HighColor()) {
         int w = surf->m_w;
         int h = surf->m_h;
         TBSetCursor(-5, -1);         // hide the cursor during the fade
@@ -130,32 +138,32 @@ void __fastcall PBFadeScreen(PBBitmap* surf, bool unused, float speed)
             if (!alpha)
                 continue;
             BlendFn fn[2];
-            fn[0] = fn[1] = GetBlendFunc(alpha, g_472d68, step >= 64 ? 2 : 0);
+            fn[0] = fn[1] = GetBlendFunc(alpha, g_fadeBpp, step >= 64 ? 2 : 0);
             if (step >= 32)              // coarse steps: odd rows lag half a step to smooth it out
-                fn[1] = GetBlendFunc(alpha - step / 2, g_472d68, 0);
+                fn[1] = GetBlendFunc(alpha - step / 2, g_fadeBpp, 0);
             surf->Lock(0);
             for (int y = 0; y < h; y++)
-                fn[y % 2](s_cursor2->m_bits + s_cursor2->m_pitch * y,
-                          s_cursor1->m_bits + s_cursor1->m_pitch * y,
+                fn[y % 2](s_fadeTo->m_bits + s_fadeTo->m_pitch * y,
+                          s_fadeFrom->m_bits + s_fadeFrom->m_pitch * y,
                           surf->m_bits + surf->m_pitch * y, w, alpha);
             if (g_usingMMX)
                 PBSupt_Emms();           // MMX blenders leave the FPU in MMX state
             surf->Unlock(0);
-            surf->Update(0, 0, w, h, 1);
-            surf->Flip(1);
+            surf->AddDirty(0, 0, w, h, 1);
+            surf->Present(1);
             TBPumpMessages(-0x22, 0);    // keep Windows responsive between frames
         }
         TBSetCursor(0, -1);
-    } else if (s_cursor2 && surf) {
+    } else if (s_fadeTo && surf) {
         int w = surf->m_w;
         int h = surf->m_h;
         PBRect r(0, 0, w, h);
-        s_cursor2->Blit(&r, surf, &r);
-        surf->Update(0, 0, w, h, 1);
-        surf->Flip(1);
+        s_fadeTo->Copy(&r, surf, &r);
+        surf->AddDirty(0, 0, w, h, 1);
+        surf->Present(1);
     }
-    SetCursorImage(1, 0);
-    SetCursorImage(2, 0);
+    SetFadeImage(1, 0);
+    SetFadeImage(2, 0);
     if (g_usingMMX)
         PBSupt_Emms();
 }
@@ -166,54 +174,26 @@ void __fastcall PBSupt_Emms()
     __asm emms
 }
 
-// Current table / game info (g_489434).
-struct PBGameInfo {
-    int x00;
-    int x04;                         // +0x04
-    int x08;                         // +0x08 (clamped to 99)
-    int x0c;                         // +0x0c
-    int x10;                         // +0x10
-    char name[0x40];                 // +0x14 table base name
-    int x54;                         // +0x54
-    bool x58;                        // +0x58
-    bool x59;                        // +0x59 double scoring
-    char pad5a[0x60 - 0x5a];
-    unsigned __int64 x60;            // +0x60
-    __int64 score;                   // +0x68
-    int v[4];                        // +0x70
-    char pad80[0x88 - 0x80];
-    __int64 negScore;                // +0x88 (= -score, tamper check)
-    int negV[4];                     // +0x90
-};
-extern PBGameInfo* g_489434;
+#include "pinball/pbplayer.h"        // PBPlayer, g_curPlayerRec
 
 // Player has an extra ball waiting (+0x04, bumped by PBAwardExtraBall).
 // FUNCTION: PINBALL 0x0042ce70
-BOOL __fastcall PBSupt_42ce70()
+BOOL __fastcall PBHasExtraBall()
 {
-    return g_489434->x04 > 0;
+    return g_curPlayerRec->extraBalls > 0;
 }
-
-struct PBScoreCheck {
-    char pad00[0x68];
-    __int64 score;                   // +0x68
-    int v[4];                        // +0x70
-    char pad80[0x88 - 0x80];
-    __int64 negScore;                // +0x88
-    int negV[4];                     // +0x90
-};
 
 // Anti-tamper: every stat must equal minus its shadow copy.
 // FUNCTION: PINBALL 0x0042ce90
-bool __fastcall PBSupt_ScoreValid(PBScoreCheck* s)
+bool __fastcall PBSupt_ScoreValid(PBPlayer* s)
 {
-    if (s->score == -s->negScore && s->v[0] == -s->negV[0] && s->v[1] == -s->negV[1]
-        && s->v[2] == -s->negV[2] && s->v[3] == -s->negV[3])
+    if (s->score == -s->negScore && s->brassRings == -s->negBrassRings && s->ridePhotos == -s->negRidePhotos
+        && s->thrillPoints == -s->negThrillPoints && s->lightsOut == -s->negLightsOut)
         return true;
     return false;
 }
 
-extern bool g_47bb95;                // scoring disabled (tilt?)
+extern bool g_tilted; // 0x0047bb95 scoring disabled (tilt?)
 static int s_scoreThresholds[4];     // 0x0047b634
 void __fastcall PBAwardExtraBall(int show, bool checkLimit);
 
@@ -222,16 +202,16 @@ void __fastcall PBAwardExtraBall(int show, bool checkLimit);
 // FUNCTION: PINBALL 0x0042cf00
 unsigned int __fastcall PBAddScore(unsigned int pts)
 {
-    if (g_47bb95)
+    if (g_tilted)
         return 0;
-    if (g_489434->x59)
+    if (g_curPlayerRec->doubleScoring)
         pts += pts;
-    __int64 old = g_489434->score;
-    g_489434->score += pts;
-    g_489434->negScore -= pts;
+    __int64 old = g_curPlayerRec->score;
+    g_curPlayerRec->score += pts;
+    g_curPlayerRec->negScore -= pts;
     for (int i = 0; i < 4; i++) {
         if (s_scoreThresholds[i]) {
-            if (g_489434->score >= s_scoreThresholds[i] && old < s_scoreThresholds[i])
+            if (g_curPlayerRec->score >= s_scoreThresholds[i] && old < s_scoreThresholds[i])
                 PBAwardExtraBall(1, true);
         }
     }
@@ -241,60 +221,60 @@ unsigned int __fastcall PBAddScore(unsigned int pts)
 // FUNCTION: PINBALL 0x0042cfc0
 void __fastcall PBAddStats(int a, int b, int c, int d)
 {
-    g_489434->v[0] += a;
-    g_489434->v[1] += b;
-    g_489434->v[2] += c;
-    g_489434->v[3] += d;
-    g_489434->negV[0] -= a;
-    g_489434->negV[1] -= b;
-    g_489434->negV[2] -= c;
-    g_489434->negV[3] -= d;
+    g_curPlayerRec->brassRings += a;
+    g_curPlayerRec->ridePhotos += b;
+    g_curPlayerRec->thrillPoints += c;
+    g_curPlayerRec->lightsOut += d;
+    g_curPlayerRec->negBrassRings -= a;
+    g_curPlayerRec->negRidePhotos -= b;
+    g_curPlayerRec->negThrillPoints -= c;
+    g_curPlayerRec->negLightsOut -= d;
 }
 
 // FUNCTION: PINBALL 0x0042d060
 void __fastcall PBAddBonus(unsigned int n)
 {
-    if (!g_47bb95)
-        g_489434->x60 += n;
+    if (!g_tilted)
+        g_curPlayerRec->bonus += n;
 }
 
-// +0x54 is a counter capped at 0x400; +0x58 holds it (PBSupt_42d0b0 resets it to 1 unless held).
+// +0x54 is a counter capped at 0x400; +0x58 holds it (PBResetBonusMultiplier resets it to 1 unless held).
 // FUNCTION: PINBALL 0x0042d090
-void __fastcall PBSupt_42d090()
+void __fastcall PBAddBonusMultiplier()
 {
-    if (g_489434->x54 < 0x400)
-        g_489434->x54++;
+    if (g_curPlayerRec->bonusMult < 0x400)
+        g_curPlayerRec->bonusMult++;
 }
 
 // FUNCTION: PINBALL 0x0042d0b0
-void __fastcall PBSupt_42d0b0()
+void __fastcall PBResetBonusMultiplier()
 {
-    if (!g_489434->x58)
-        g_489434->x54 = 1;
+    if (!g_curPlayerRec->bonusMultHeld)
+        g_curPlayerRec->bonusMult = 1;
 }
 
 // FUNCTION: PINBALL 0x0042d0d0
-int __fastcall PBSupt_42d0d0()
+int __fastcall PBGetBonusMultiplier()
 {
-    return g_489434->x54;
+    return g_curPlayerRec->bonusMult;
 }
 
 // FUNCTION: PINBALL 0x0042d0e0
-void __fastcall PBSupt_42d0e0()
+void __fastcall PBReleaseBonusMultiplier()
 {
-    g_489434->x58 = false;
+    g_curPlayerRec->bonusMultHeld = false;
 }
 
 // FUNCTION: PINBALL 0x0042d0f0
-void __fastcall PBSupt_42d0f0()
+void __fastcall PBHoldBonusMultiplier()
 {
-    g_489434->x58 = true;
+    g_curPlayerRec->bonusMultHeld = true;
 }
 
 // FUNCTION: PINBALL 0x0042d100
-bool __fastcall PBSupt_42d100()
+bool __fastcall PBBonusMultiplierHeld()
 {
-    return g_489434->x58;
+    return g_curPlayerRec->bonusMultHeld;
 }
 
 struct PBLightInfo {                 // 100 bytes
@@ -302,7 +282,7 @@ struct PBLightInfo {                 // 100 bytes
     unsigned int flags;              // +0x50
     char pad54[100 - 0x54];
 };
-extern PBLightInfo* g_489414;
+extern PBLightInfo* g_objects; // 0x00489414
 
 // Light flag 0x1000000 on lights first..last (last < 0 = just first).
 // FUNCTION: PINBALL 0x0042d110
@@ -313,7 +293,7 @@ void __fastcall PBSupt_ClearLightFlag(int first, int last)
     if (last < 0)
         last = first;
     for (int i = first; i <= last; i++)
-        g_489414[i].flags &= ~0x1000000;
+        g_objects[i].flags &= ~0x1000000;
 }
 
 // FUNCTION: PINBALL 0x0042d150
@@ -324,25 +304,25 @@ void __fastcall PBSupt_SetLightFlag(int first, int last)
     if (last < 0)
         last = first;
     for (int i = first; i <= last; i++)
-        g_489414[i].flags |= 0x1000000;
+        g_objects[i].flags |= 0x1000000;
 }
 
-extern int g_47c078;
-extern int g_47c07c;
+extern int g_gameExtraBalls; // 0x0047c078
+extern int g_gameExtraPerBall; // 0x0047c07c
 
-// Extra-ball limit check: false once the per-game (g_47c078) or second (g_47c07c, if > 0)
+// Extra-ball limit check: false once the per-game (g_gameExtraBalls) or second (g_gameExtraPerBall, if > 0)
 // limit is reached.
 // FUNCTION: PINBALL 0x0042d190
-bool __fastcall PBSupt_42d190()
+bool __fastcall PBCanAwardExtraBall()
 {
-    if (g_489434->x0c >= g_47c078)
+    if (g_curPlayerRec->extraBallsGame >= g_gameExtraBalls)
         return false;
-    if (g_489434->x10 >= g_47c07c && g_47c07c > 0)
+    if (g_curPlayerRec->extraBallsThisBall >= g_gameExtraPerBall && g_gameExtraPerBall > 0)
         return false;
     return true;
 }
 
-void __fastcall PB_417d80(int a);
+void __fastcall PBLight_StartAttract(int a);
 
 void __fastcall PBPlaySound(int id, int pan, int volPct, bool b1, bool b2, int delay);   // 0x00427cb0
 void __fastcall PBQueueMusic(int track, int mode, int slot);    // 0x00427ec0
@@ -352,70 +332,72 @@ void __fastcall PBLight_On(int from, int to);                   // 0x00417910
 // FUNCTION: PINBALL 0x0042d1c0
 void __fastcall PBAwardExtraBall(int show, bool checkLimit)
 {
-    if (checkLimit && !PBSupt_42d190())
+    if (checkLimit && !PBCanAwardExtraBall())
         return;
     if (show) {
-        PB_417d80(3);
+        PBLight_StartAttract(3);
         g_scoreBoard->Interrupt3T(5, 0x4e25, 0, 0, 0x4f66, 0, 3, 0x1000);
-        PBPlaySound(g_48940c->m_5c, 0, 100, false, false, -1);
-        PBQueueMusic(g_48940c->m_64, 2, -1);
-        if (g_48940c->m_60 >= 0)
-            PBLight_On(g_48940c->m_60, -1);
+        PBPlaySound(g_tableDLL->extraBallSound, 0, 100, false, false, -1);
+        PBQueueMusic(g_tableDLL->extraBallMusic, 2, -1);
+        if (g_tableDLL->extraBallLamp >= 0)
+            PBLight_On(g_tableDLL->extraBallLamp, -1);
     }
-    g_489434->x04++;
-    g_489434->x0c++;
-    g_489434->x10++;
+    g_curPlayerRec->extraBalls++;
+    g_curPlayerRec->extraBallsGame++;
+    g_curPlayerRec->extraBallsThisBall++;
 }
 
 // FUNCTION: PINBALL 0x0042d270
-void __fastcall PBSupt_42d270(int play)
+void __fastcall PBAwardContinue(int play)
 {
-    if (g_47bdc4 > 1)
+    if (g_numPlayers > 1)
         return;
     if (play && g_scoreBoard) {
-        PB_417d80(3);
+        PBLight_StartAttract(3);
         g_scoreBoard->Interrupt1(5, 0x4e22, 2, 0);
     }
-    g_489434->x08++;
-    if (g_489434->x08 > 99)
-        g_489434->x08 = 99;
+    g_curPlayerRec->continues++;
+    if (g_curPlayerRec->continues > 99)
+        g_curPlayerRec->continues = 99;
 }
 
-struct PBBall {                      // 0xf0 bytes (g_47bb58, 16 entries)
+struct PBBall {                      // 0xf0 bytes (g_balls, 16 entries)
     char pad00[0x70];
     int time;                        // +0x70
     char pad74[0x78 - 0x74];
     int active;                      // +0x78
     char pad7c[0xf0 - 0x7c];
 };
-extern PBBall* g_47bb58;
+extern PBBall* g_balls; // 0x0047bb58
+class PBTable;
+extern PBTable* g_table;             // 0x00489408 (pinball/pbcore.h)
 static unsigned int s_pauseStart;    // 0x00489520
 static unsigned int s_pauseEnd;      // 0x00489524
 void __fastcall PBTimer_Adjust(int delta);   // 0x00428a80
-void __fastcall PB_424ef0(int a);            // 0x00424ef0 (DECOMP: empty, ICF-folded)
+void __fastcall PBStub(int a);            // 0x00424ef0 (DECOMP: empty, ICF-folded)
 void __fastcall PBLight_Shift(int dt);       // 0x00417750
 
 // pause = true records the start time; false shifts every running clock (timers, lights, ball
 // timers) forward by the paused time so nothing expires while paused.
 // FUNCTION: PINBALL 0x0042d340
-void __fastcall PBSupt_42d340(bool pause)
+void __fastcall PBPauseClocks(bool pause)
 {
     if (pause) {
         if (!s_pauseStart)
             s_pauseStart = timeGetTime();
         return;
     }
-    if (!s_pauseStart || g_47bb91 || g_47bb92)
+    if (!s_pauseStart || g_paused || g_needRedraw)
         return;
     s_pauseEnd = timeGetTime();
-    if (g_489408) {
+    if (g_table) {
         int dt = s_pauseEnd - s_pauseStart;
         PBTimer_Adjust(dt);
-        PB_424ef0(dt);
+        PBStub(dt);
         PBLight_Shift(dt);
         for (int i = 0; i < 16; i++) {
-            if (g_47bb58[i].active && g_47bb58[i].time)
-                g_47bb58[i].time += dt;
+            if (g_balls[i].active && g_balls[i].time)
+                g_balls[i].time += dt;
         }
     }
     s_pauseEnd = 0;
@@ -430,7 +412,7 @@ void __fastcall PBGetTableFilename(char* out, const char* suffix)
         PBError("GetTableFilename - received NULL!", false);
         return;
     }
-    TBStrCpy(out, g_489434->name);
+    TBStrCpy(out, g_curPlayerRec->table);
     TBStrCat(out, suffix);
 }
 
@@ -443,9 +425,9 @@ void __fastcall PBIntToStr(int n, char* out)
 }
 
 static char s_cheatBuf[0x41] = "";    // 0x0046f6a2 ([0] is a separator; typed code at +1)
-extern char g_477f68[];              // empty message
-extern bool g_47bbc0;
-extern bool g_47bbc2;
+extern char g_emptyStr[];              // 0x00477f68 empty message
+extern bool g_cheated; // 0x0047bbc0
+extern bool g_noHighScores; // 0x0047bbc2
 bool __fastcall PBMatchCode(const char* typed, const char* code);
 const char* __fastcall PBGetString(int id);     // 0x00429c80 (pbinetscore)
 typedef int (__cdecl* PBCheatFn)(const char* code, int* sound, int* msg, char** str);
@@ -454,7 +436,7 @@ int __fastcall PBCheckCheat(const char* code, int* sound, int* msg, char** str);
 
 // Keyboard hook for cheat codes. '!' (when start is set) begins a code, further chars are
 // appended (max 63), Enter submits it: built-in codes first, then the table DLL's OnCheat.
-// Result 0 = unknown code, 1/2/3 = accepted (3 also sets g_47bbc0/g_47bbc2); the callee may
+// Result 0 = unknown code, 1/2/3 = accepted (3 also sets g_cheated/g_noHighScores); the callee may
 // override the sound and message.
 // FUNCTION: PINBALL 0x0042d400
 void __fastcall PBCheatKey(int ch, int vk, bool resetIdle, bool start)
@@ -465,8 +447,8 @@ void __fastcall PBCheatKey(int ch, int vk, bool resetIdle, bool start)
         char* str = 0;
         s_cheatBuf[0] = 0;               // drop the leading '!'; code text starts at +1
         int r = PBCheckCheat(s_cheatBuf + 1, &sound, &msg, &str);
-        if (!r && g_48940c && g_48940c->OnCheat)
-            r = g_48940c->OnCheat(s_cheatBuf + 1, &sound, &msg, &str);
+        if (!r && g_tableDLL && g_tableDLL->Cheat)
+            r = g_tableDLL->Cheat(s_cheatBuf + 1, &sound, &msg, &str);
         switch (r) {
         case 0:
             if (!sound)
@@ -491,8 +473,8 @@ void __fastcall PBCheatKey(int ch, int vk, bool resetIdle, bool start)
                 sound = 0xbea;
             if (!str && !msg)
                 str = (char*)PBGetString(0x4f34);
-            g_47bbc0 = true;
-            g_47bbc2 = true;
+            g_cheated = true;
+            g_noHighScores = true;
             break;
         }
         if (sound > 0)
@@ -517,8 +499,8 @@ append:
     if (len < 0x3f)
         strcat(s_cheatBuf, PBFormat("%c", ch));
     if (resetIdle) {
-        g_48aa24 = 0;
-        g_48aa14 = 0;
+        g_tbKeyChar = 0;
+        g_tbKeyCode = 0;
     }
 }
 
@@ -529,27 +511,27 @@ int __fastcall PBCheckCheat(const char* code, int* sound, int* msg, char** str)
 {
     if (PBMatchCode(code, "g$O1")) {
         *sound = 0xbea;
-        *str = g_477f68;
-        g_47c052 = true;
+        *str = g_emptyStr;
+        g_demoMode = true;
         return 2;
     }
     if (PBMatchCode(code, "A_S_S_E_R_T_1_")) {
         *sound = 0xbea;
-        *str = g_477f68;
+        *str = g_emptyStr;
         PBError("This is PBError() Non Fatal", false);
         PBError("This is PBError() Fatal", true);
         return 2;
     }
     if (PBMatchCode(code, "A_S_S_E_R_T_2_")) {
         *sound = 0xbea;
-        *str = g_477f68;
+        *str = g_emptyStr;
         PBError("ReleaseBuildError() Non Fatal", false);
         PBError("ReleaseBuildError() Fatal", true);
         return 2;
     }
     if (PBMatchCode(code, "A_S_S_E_R_T_3_")) {
         *sound = 0xbea;
-        *str = g_477f68;
+        *str = g_emptyStr;
 #line 709
         PBAssert(false, true, PBSUPT_FILE, __LINE__, "General Assert error!");
         return 2;

@@ -15,20 +15,20 @@
 
 #define PBINIT_FILE "D:\\PB\\GAME\\Source\\pbinit.cpp"
 
-extern TBBitmapTable* g_47bb84;     // COMMON.TBB
-extern TBAnim* g_47bb88;            // BULLSEYE.TBA
-extern TBAnim* g_47bb74;            // <table>1.TBA  table objects ("obstructions")
-extern TBAnim* g_47bb78;            // <table>4.TBA  ambient animations (optional)
-extern TBAnim* g_47bb7c;            // <table>3.TBA  lights
-extern TBAnim* g_47bb80;            // <table>2.TBA  flippers
-void __fastcall PB_416d70();
-void __fastcall PB_416c10();
+extern TBBitmapTable* g_ballImages; // 0x0047bb84 COMMON.TBB
+extern TBAnim* g_bullseyeAnim; // 0x0047bb88 BULLSEYE.TBA
+extern TBAnim* g_obstructionAnim;    // 0x0047bb74 <table>1.TBA  table objects ("obstructions")
+extern TBAnim* g_ambientAnim; // 0x0047bb78 <table>4.TBA  ambient animations (optional)
+extern TBAnim* g_lightAnim; // 0x0047bb7c <table>3.TBA  lights
+extern TBAnim* g_flipperAnim;        // 0x0047bb80 <table>2.TBA  flippers
+void __fastcall PBDraw_FreeBallMask();
+void __fastcall PBDraw_LoadBallMask();
 
-extern bool g_47b610;                // ambient sound on
-extern bool g_47b611;                // sound effects on
-extern bool g_47b612;                // music on
-extern int g_47b61c;                 // music volume
-extern int g_47c058;                 // current ambient sound
+extern bool g_musicOn; // 0x0047b610 ambient sound on
+extern bool g_soundOn; // 0x0047b611 sound effects on
+extern bool g_voiceOn; // 0x0047b612 music on
+extern int g_voiceVolume; // 0x0047b61c music volume
+extern int g_ambientSound; // 0x0047c058 current ambient sound
 static int s_channels[5];            // 0x0047b268  music queue, [0] plays next
 static int s_music;                  // 0x0047b444  music id now playing
 static int s_lastMusic;              // 0x0047b448  music to resume (PBInit_SaveMusic)
@@ -44,37 +44,49 @@ struct PBQueuedSound {               // 0x1c bytes
 static PBQueuedSound s_queued[16];   // 0x0047b280
 static int s_prevAmbient;            // 0x0047b440
 static int s_numQueued;              // 0x0047b44c  delayed sounds still pending
-extern int g_47b614;                 // ambient volume
-extern int g_47b618;                 // effects volume
-void __fastcall TB_441270();
-extern bool g_4893ec;
+extern int g_musicVolume; // 0x0047b614 ambient volume
+extern int g_soundVolume; // 0x0047b618 effects volume
+void __fastcall TBSound_Idle();              // 0x00441270
+extern bool g_tableMusicOn; // 0x004893ec
 
 // ---- PBInit (0x00426720) ----
 BOOL __fastcall TBIsAlreadyRunning(const char* className);   // 0x004339b0
 int __fastcall TBAtomAlloc(int nTables, int nShort, int nLong);   // 0x0044cf70
-class PBMap { public: PBMap(); char pad[0x10]; };              // 0x0042ebf0
-class PBRandom { public: void Warmup(unsigned int n); };      // TBRandom 0x00433410
-extern PBRandom g_rand;              // 0x00489a18
-extern PBMap* g_mapObj;              // 0x0048974c
-extern char g_playerNames[];         // 0x0047bde4 (g_players[0].name)
-extern char g_playerBase[];          // 0x0047bdd0
-extern int g_47bdc8;
+class PBMap {                        // pinball/pbmap.h
+public:
+    PBMap();                         // 0x0042ebf0
+    char pad[0xe];
+    char m_dirty;                    // +0x0e full redraw needed
+    char pad0f;
+};
+#include "pinball/pbrandom.h"        // TBRandom g_random
+extern PBMap* g_map;                 // 0x0048974c
+extern int g_curPlayer; // 0x0047bdc8
 void __fastcall PBInit_MountVolume(const char* name, int variant, int priority);
 extern int g_screenW;                // 0x004893fc
 extern int g_screenH;                // 0x00489400
 extern int g_screenBpp;              // 0x00489404
-extern void* g_ballArray;            // 0x0047bb58
+struct PBBallL {                     // PBBall (pinball/pbcore.h), 0xf0 bytes
+    char pad[0x78];
+    int active;                      // +0x78 in play
+    int savedTime;                   // +0x7c
+    int mask;                        // +0x80 lamp mask bit
+    int index;                       // +0x84
+    char pad88[0xf0 - 0x88];
+};
+extern PBBallL* g_balls;             // 0x0047bb58
 extern char** g_argv;                // 0x004900ac
 extern const char* g_language;       // 0x004734fc
 extern bool g_noInput;               // 0x0046f69a
-extern bool g_47b740;                // use input device
-extern bool g_47b741;                // hide menu bar
-extern int g_47b754;                 // video bit depth
-extern int g_47b758;                 // sound bit depth
-extern int g_4900a0;
-extern int g_474680;
-extern void* g_backBufP;             // 0x00489428
-extern void* g_frontBufP;            // 0x00489424
+extern bool g_useShiftKeys; // 0x0047b740 use input device
+extern bool g_fullScreen; // 0x0047b741 hide menu bar
+extern int g_bitDepth; // 0x0047b754 video bit depth
+extern int g_audioDepth; // 0x0047b758 sound bit depth
+extern int g_tbSoundKeep; // 0x004900a0
+extern int g_tbSoundCtrlPan; // 0x00474680
+class PBBufL;                        // TBBuffer view, below
+extern PBBufL* g_backBuf;            // 0x00489428
+extern PBBufL* g_frontBuf;           // 0x00489424
 void __fastcall LoadSettings(bool defaults);
 void* __fastcall TBLoadText(UINT base, const char* file, UINT flags);
 void CreateMainWindow();
@@ -87,18 +99,17 @@ void __fastcall TBSoundSetFormat(unsigned int channels, unsigned int rate, unsig
 void __fastcall PBDraw_Init();
 void __fastcall PBInit_LoadCommon();
 void HideMenuBar();
-void __fastcall PB_40a860(int a);
+void __fastcall PlayTimer(int a);
 void __fastcall PBTimer_Init();
 void __fastcall InitFlippers();
-void __fastcall PB_424ef0n();
+void __fastcall PBStub();
 void __fastcall PBLight_Init();
 void __fastcall PBAnim_Init();
 void __fastcall PBSparkle_Init();
 void LoadHighScores();
-void __fastcall PBInt_413770();
+void __fastcall InitShell();
 int EnableJoysticks();
-struct PBPlayer;
-extern PBPlayer* g_curPlayer;
+#include "pinball/pbplayer.h"        // PBPlayer, g_players, g_curPlayerRec
 
 #define PBINIT_FILE2 "D:\\PB\\GAME\\Source\\pbinit.cpp"
 
@@ -115,10 +126,10 @@ bool __fastcall PBInit()
     g_screenBpp = GetDeviceCaps(dc, PLANES) * GetDeviceCaps(dc, BITSPIXEL);
     ReleaseDC(0, dc);
     TBAtomAlloc(10, 0x100, 0x10);
-    g_ballArray = TBMalloc(0xf00, 1);
+    g_balls = (PBBallL*)TBMalloc(0xf00, 1);
 #line 81
-    PBAssert(g_ballArray != 0, true, PBINIT_FILE, __LINE__, "Ran out of memory or disk space.");
-    g_mapObj = new PBMap;
+    PBAssert(g_balls != 0, true, PBINIT_FILE, __LINE__, "Ran out of memory or disk space.");
+    g_map = new PBMap;
     LoadSettings(false);
     for (int i = 0; g_argv && g_argv[i]; i++) {   // accept /switch as well as -switch
         if (*g_argv[i] == '/')
@@ -128,50 +139,50 @@ bool __fastcall PBInit()
     TBLoadText(1000, "TEXT.TBT", 0);
     TBLoadText(2000, "SHELL.TBT", 0);
     PBInit_MountVolume("Common", -1, 0);
-    PBInit_MountVolume("Common", g_47b754, 0);    // variant = video bit depth
-    PBInit_MountVolume("Sfx", g_47b758, 0);       // variant = sound bit depth
-    PBInit_MountVolume("Music", g_47b758, 0);
+    PBInit_MountVolume("Common", g_bitDepth, 0);    // variant = video bit depth
+    PBInit_MountVolume("Sfx", g_audioDepth, 0);       // variant = sound bit depth
+    PBInit_MountVolume("Music", g_audioDepth, 0);
     PBInit_MountVolume("Voice", -1, 0);
-    PBInit_MountVolume("Menus", g_47b754, 0);
+    PBInit_MountVolume("Menus", g_bitDepth, 0);
     g_language = "ENGLISH";
     CreateMainWindow();
     bool input = !g_noInput && InitInput();
-    if (g_47b740)
-        g_47b740 = input;
+    if (g_useShiftKeys)
+        g_useShiftKeys = input;
     TBSetCursor(-5, -1);
     ResizeBuffers(800, 600);
-    if (!g_backBufP || !g_frontBufP)
+    if (!g_backBuf || !g_frontBuf)
         return false;
     if (!TBSoundOpenDirect(2999, 999, 0, 0))     // effects: ids 3000..
         PBError("Unable to initialize sound system.", false);
     TBSoundOpenStream(3999, 999, 0);             // ambient loops: 4000..
     TBSoundOpenStream(4999, 999, 0);             // music: 5000..
-    TBSoundSetFormat(2, 0x5622, g_47b758 == 16 ? 16 : 8);   // stereo 22050 Hz
-    g_4900a0 = 1;
-    g_474680 = 1;
+    TBSoundSetFormat(2, 0x5622, g_audioDepth == 16 ? 16 : 8);   // stereo 22050 Hz
+    g_tbSoundKeep = 1;
+    g_tbSoundCtrlPan = 1;
     PBDraw_Init();
     PBInit_LoadCommon();
-    g_47c058 = 4000;                              // default ambient loop
-    g_47c054 = 0;
+    g_ambientSound = 4000;                              // default ambient loop
+    g_demoTime = 0;
     for (int j = 0; j < 4; j++)
-        TBStrCpy(g_playerNames + j * 0xa0, "TBL6MAIN");   // every player starts on the main table
+        TBStrCpy(g_players[j].table, "TBL6MAIN");   // every player starts on the main table
     TBSetCursor(0, -1);
-    if (g_47b741)
+    if (g_fullScreen)
         HideMenuBar();
-    PB_40a860(1);
+    PlayTimer(1);
     PBTimer_Init();
     InitFlippers();
-    PB_424ef0n();
+    PBStub();
     PBLight_Init();
     PBAnim_Init();
     PBSparkle_Init();
     LoadHighScores();
-    PBInt_413770();
-    g_rand.Warmup(timeGetTime() % 1000);          // seed by time
+    InitShell();
+    g_random.Warmup(timeGetTime() % 1000);          // seed by time
     g_scoreBoard = new ScoreBoardContainer;
     g_scoreBoard->Layout();
     EnableJoysticks();
-    g_curPlayer = (PBPlayer*)(g_playerBase + g_47bdc8 * 0xa0);
+    g_curPlayerRec = &g_players[g_curPlayer];
     return true;
 }
 
@@ -180,32 +191,32 @@ void __fastcall PBInit_LoadCommon()
 {
     char name[80];
     TBStrCpy(name, "BULLSEYE.TBA");
-    g_47bb88 = TBAnim_Load(name, 0);
-    if (!g_47bb88)
+    g_bullseyeAnim = TBAnim_Load(name, 0);
+    if (!g_bullseyeAnim)
         PBError("Failed to load bullseye anim!", false);
     else
-        g_47bb88->SetId(0x1e61);    // same tag that 0x431a30 gets before every Release
+        g_bullseyeAnim->SetId(0x1e61);    // same tag that 0x431a30 gets before every Release
     TBStrCpy(name, "COMMON.TBB");
-    g_47bb84 = TBBitmapTable_Load(name, g_489b04);
-    if (!g_47bb84)
+    g_ballImages = TBBitmapTable_Load(name, g_tbBitmapOption);
+    if (!g_ballImages)
         PBError("Failed to find 'common' bitmap table!", false);
     else
-        g_47bb84->Select(-1);
-    PB_416c10();
+        g_ballImages->Select(-1);
+    PBDraw_LoadBallMask();
     for (int i = 3001; i < 3030; i++)     // shared effects kept loaded
         TBSound_Load(i);
 }
 // Frees what PBInit_LoadCommon loaded.
 // FUNCTION: PINBALL 0x00426b70
-void __fastcall PBInit_426b70()
+void __fastcall PBInit_FreeCommon()
 {
-    if (g_47bb88)
-        g_47bb88->Release();
-    g_47bb88 = 0;
-    if (g_47bb84)
-        g_47bb84->Release();
-    g_47bb84 = 0;
-    PB_416d70();
+    if (g_bullseyeAnim)
+        g_bullseyeAnim->Release();
+    g_bullseyeAnim = 0;
+    if (g_ballImages)
+        g_ballImages->Release();
+    g_ballImages = 0;
+    PBDraw_FreeBallMask();
     for (int i = 3001; i < 3030; i++)
         TBSound_Unload(i);
 }
@@ -244,94 +255,71 @@ void __fastcall PBInit_MountVolume(const char* name, int variant, int priority)
         PBError("Unable to open data file.  Please insert Pinball CD and try again.", true);
 }
 
-void __fastcall PBInit_427ea0();
+void __fastcall PBInit_FlushMusic();
 
-struct PBPlayer {                    // 0xa0 bytes, 4 at 0x0047bdd0; g_489434 -> current
-    int balls;                       // +0x00
-    int extraBalls;                  // +0x04  pending extra balls (same player shoots again)
-    int continues;                   // +0x08  continues left after the last ball
-    char pad0c[0x14 - 0x0c];
-    char name[0x20];                 // +0x14 table
-    char playerName[0x20];           // +0x34
-    int mult;                        // +0x54 bonus multiplier
-    char pad58[0x60 - 0x58];
-    __int64 bonus;                   // +0x60
-    __int64 score;                   // +0x68
-    int bonus2;                      // +0x70 (10000 each)
-    int bonus3;                      // +0x74 (15000 each)
-    int bonus1;                      // +0x78 (5000 each)
-    char pad7c[0x80 - 0x7c];
-    int x80;                         // +0x80  table start mode, passed to the DLL's OnStart
-    char pad84[0x88 - 0x84];
-    __int64 negScore;                // +0x88  -score, tamper check (pbsupt.cpp)
-    char pad90[0xa0 - 0x90];
-};
-extern PBPlayer* g_curPlayer;        // 0x00489434
-extern PBPlayer g_players[];         // 0x0047bdd0
-extern int g_47bdc8;                 // current player index
-extern int g_47b620;                 // balls per game
-extern bool g_47bb90;                // ball drained, end-of-ball pending
-extern bool g_47bb93;                // game over
-extern bool g_47bb94;
+extern int g_curPlayer; // 0x0047bdc8 current player index
+extern int g_numBalls; // 0x0047b620 balls per game
+extern bool g_endOfBall; // 0x0047bb90 ball drained, end-of-ball pending
+extern bool g_gameOver; // 0x0047bb93 game over
+extern bool g_newBall; // 0x0047bb94
 void __fastcall PBInit_CheckTurnTime();
 void __fastcall PBInit_Congratulate();
 int __fastcall PBInit_BonusCountDown();
 int __fastcall PBInit_AskContinue();
 void __fastcall PBInit_AskPlayAgain();
-void __fastcall PB_415ba0();
-void __fastcall PB_418000();
-bool __fastcall PB_40a8b0(PBPlayer* p);
-void __fastcall PB_424ef0v();
-void __fastcall PB_429570();
-void __fastcall PBInit_427b20();
+void __fastcall PBAnim_Shutdown();
+void __fastcall PBObj_StopAll();
+bool __fastcall CheckHighScore(PBPlayer* p);
+void __fastcall PBStub();
+void __fastcall PBUpdateMenu();
+void __fastcall PBInit_UpdateSound();
 void __fastcall PBQueueMusic(int track, int mode, int slot);
 void __fastcall PBApi_SetTable(const char* name, int mode, int b);   // 0x004259e0
-struct PBTableDLLx { char pad[0x2c]; void (__cdecl* OnPlayerChange)(); };
 // Called every frame: once a drained ball's bonus has been counted, gives the next player the
 // table (multiplayer), awards an extra ball, or offers a continue / ends the game.
 // FUNCTION: PINBALL 0x00426cf0
 void __fastcall PBInit_EndBall()
 {
     PBInit_CheckTurnTime();
-    if (!g_47bb90 || PBInit_BonusCountDown())
+    if (!g_endOfBall || PBInit_BonusCountDown())
         return;
-    g_47bb90 = false;
-    g_47bb94 = true;
-    if (g_47bdc4 > 1 && !g_curPlayer->extraBalls) {      // g_47bdc4 = number of players
-        PB_415ba0();
-        PB_418000();
-        if (g_48940c && ((PBTableDLLx*)g_48940c)->OnPlayerChange)
-            ((PBTableDLLx*)g_48940c)->OnPlayerChange();
-        if (!g_curPlayer->balls && !PB_40a8b0(g_curPlayer))
-            PB_424ef0v();
-        // DECOMP: volatile read = stand-in. The original's load of g_47bdc8 here did not take a step of
+    g_endOfBall = false;
+    g_newBall = true;
+    if (g_numPlayers > 1 && !g_curPlayerRec->extraBalls) {      // g_numPlayers = number of players
+        PBAnim_Shutdown();
+        PBObj_StopAll();
+        if (g_tableDLL && g_tableDLL->Save)      // keep this player's table state
+            g_tableDLL->Save();
+        if (!g_curPlayerRec->ballsLeft && !CheckHighScore(g_curPlayerRec))
+            PBStub();
+        // DECOMP: volatile read = stand-in. The original's load of g_curPlayer here did not take a step of
         // the scratch-register cursor (compiler_rules.md H1); a volatile read is split late into the
         // lowest free register like that, a plain read takes the cursor's eax and every later temp lags.
-        g_47bdc8 = (*(volatile int*)&g_47bdc8 + 1) % g_47bdc4;    // next player's turn
-        g_curPlayer = &g_players[g_47bdc8];
-        if (!g_curPlayer->balls) {               // everyone is out of balls
-            g_47bb93 = true;
-            PB_429570();
+        g_curPlayer = (*(volatile int*)&g_curPlayer + 1) % g_numPlayers;    // next player's turn
+        g_curPlayerRec = &g_players[g_curPlayer];
+        if (!g_curPlayerRec->ballsLeft) {               // everyone is out of balls
+            g_gameOver = true;
+            PBUpdateMenu();
             PBInit_Congratulate();
             PBInit_AskPlayAgain();
         } else
-            PBApi_SetTable(g_curPlayer->name, g_curPlayer->x80, 0);
-    } else if (g_curPlayer->extraBalls) {
-        if (g_47bdc4 > 1)
+            PBApi_SetTable(g_curPlayerRec->table, g_curPlayerRec->loadMode, 0);
+    } else if (g_curPlayerRec->extraBalls) {
+        if (g_numPlayers > 1)
             PBQueueMusic(0x5a, 1, -1);
         g_scoreBoard->Message3T(5, 0x4e3d, 0, 0, 0x4f6b, 0, 3, 0);
-    } else if (!g_curPlayer->balls) {
-        PB_40a8b0(g_curPlayer);
-        if (g_curPlayer->continues && PBInit_AskContinue()) {
-            g_curPlayer->continues--;
-            g_curPlayer->bonus = 0;
-            g_curPlayer->score = 0;
-            g_curPlayer->negScore = 0;
-            g_curPlayer->balls = g_47b620;
+    } else if (!g_curPlayerRec->ballsLeft) {
+        CheckHighScore(g_curPlayerRec);
+        if (g_curPlayerRec->continues && PBInit_AskContinue()) {
+            g_curPlayerRec->continues--;
+            g_curPlayerRec->bonus = 0;
+            g_curPlayerRec->score = 0;
+            g_curPlayerRec->negScore = 0;
+            g_curPlayerRec->ballsLeft = g_numBalls;
         } else {
-            g_47bb93 = true;
-            PB_429570();
-            PBInit_427b20();
+            g_gameOver = true;
+            PBUpdateMenu();
+            PBInit_UpdateSound();
             PBInit_AskPlayAgain();
         }
     }
@@ -347,10 +335,13 @@ static int s_bcDone;                 // 0x0047b254  total shown; a skip no longe
 extern int g_bcSkip;                 // 0x0046f52c (-1 = undecided, 1 = skip counting)
 extern int g_bcStep;                 // 0x0046f530 (100) points added to the display per 30 ms tick
 extern bool g_bcFirst;               // 0x0046f534 (true)
-extern int g_47bbac, g_47bbb0, g_47bba8, g_48aa00;   // buttons held
-extern bool g_47bb95;
-void __fastcall PBSupt_42d0b0();     // 0x0042d0b0
-void __fastcall PBSupt_42d0e0();     // 0x0042d0e0
+extern int g_btnLeft; // 0x0047bbac buttons held
+extern int g_btnRight; // 0x0047bbb0
+extern int g_btnPlunger; // 0x0047bba8
+extern int g_tbMouseLeft; // 0x0048aa00
+extern bool g_tilted; // 0x0047bb95
+void __fastcall PBResetBonusMultiplier();     // 0x0042d0b0
+void __fastcall PBReleaseBonusMultiplier();     // 0x0042d0e0
 unsigned int __fastcall PBAddScore(unsigned int pts);   // 0x0042cf00
 void __fastcall PBLight_Resume();    // 0x00417c10
 bool __fastcall PBInit_SoundBusyB(); // = PBInit_SoundBusy 0x00427e70 (caller tests al)
@@ -378,22 +369,22 @@ static inline void BCLoopSound(int id)
 // FUNCTION: PINBALL 0x00426e90
 int __fastcall PBInit_BonusCountDown()
 {
-    if (!g_curPlayer->bonus && !s_bcState) {
-        PBSupt_42d0b0();
+    if (!g_curPlayerRec->bonus && !s_bcState) {
+        PBResetBonusMultiplier();
         return 0;
     }
     if (TBSound_IsPlaying(0xbc4))
         return 1;
-    if (g_47bb95) {
-        g_47bb95 = false;
+    if (g_tilted) {
+        g_tilted = false;
         PBLight_Resume();
         return 0;
     }
     if (g_bcSkip == -1) {
-        if (!g_47bbac && !g_47bbb0 && !g_47bba8 && !g_48aa00)
+        if (!g_btnLeft && !g_btnRight && !g_btnPlunger && !g_tbMouseLeft)
             g_bcSkip = 0;
     } else if (g_bcSkip == 0) {
-        if (g_47bbac || g_47bbb0 || g_47bba8 || g_48aa00) {
+        if (g_btnLeft || g_btnRight || g_btnPlunger || g_tbMouseLeft) {
             g_bcSkip = 1;
             goto chk;
         }
@@ -420,7 +411,7 @@ go:
         g_scoreBoard->StopMessage(-1);
         if (g_bcFirst) {
             g_bcFirst = false;
-            s_bcTotal = (int)g_curPlayer->bonus;
+            s_bcTotal = (int)g_curPlayerRec->bonus;
             s_bcSound = 0xd07;
             PBPlaySound(0xd07, 0, 100, false, false, -1);
             g_scoreBoard->Interrupt(4, 0, 0, 0x4e23, s_bcTotal, 0, 0, 3, 0, 0, 0x48);
@@ -437,7 +428,7 @@ go:
             s_bcState = 2;
             return 1;
         }
-        n = g_curPlayer->bonus1;
+        n = g_curPlayerRec->thrillPoints;
         plural = n != 1;
         if (!n) {
             s_bcState = 2;
@@ -446,7 +437,7 @@ go:
         if (s_bcTotal + n * 5000 > s_bcShown) {
             if (!TBSound_IsPlaying(0xd46)) {
                 BCLoopSound(0xd46);
-                g_scoreBoard->Interrupt(4, plural + 0x4e33, g_curPlayer->bonus1, 0x4e23, s_bcShown, 0, 0,
+                g_scoreBoard->Interrupt(4, plural + 0x4e33, g_curPlayerRec->thrillPoints, 0x4e23, s_bcShown, 0, 0,
                                         3, 0, 0, 0x5a);
                 s_bcNext = g_curTime + 30;
                 s_bcShown += g_bcStep;
@@ -454,8 +445,8 @@ go:
         } else {
             TBSound_Stop(s_bcSound);
             s_bcSound = 0;
-            s_bcShown = s_bcTotal += g_curPlayer->bonus1 * 5000;
-            g_scoreBoard->Interrupt(4, plural + 0x4e33, g_curPlayer->bonus1, 0x4e23, s_bcTotal, 0, 0, 3,
+            s_bcShown = s_bcTotal += g_curPlayerRec->thrillPoints * 5000;
+            g_scoreBoard->Interrupt(4, plural + 0x4e33, g_curPlayerRec->thrillPoints, 0x4e23, s_bcTotal, 0, 0, 3,
                                     0, 0, 0x5a);
             s_bcState++;
             return 1;
@@ -466,7 +457,7 @@ go:
             s_bcState = 3;
             return 1;
         }
-        n = g_curPlayer->bonus2;
+        n = g_curPlayerRec->brassRings;
         plural = n != 1;
         if (!n) {
             s_bcState = 3;
@@ -475,7 +466,7 @@ go:
         if (s_bcTotal + n * 10000 > s_bcShown) {
             if (!TBSound_IsPlaying(0xd36)) {
                 BCLoopSound(0xd36);
-                g_scoreBoard->Interrupt(4, plural + 0x4e35, g_curPlayer->bonus2, 0x4e23, s_bcShown, 0, 0,
+                g_scoreBoard->Interrupt(4, plural + 0x4e35, g_curPlayerRec->brassRings, 0x4e23, s_bcShown, 0, 0,
                                         3, 0, 0, 0x5a);
                 s_bcNext = g_curTime + 30;
                 s_bcShown += g_bcStep;
@@ -483,8 +474,8 @@ go:
         } else {
             TBSound_Stop(s_bcSound);
             s_bcSound = 0;
-            s_bcShown = s_bcTotal += g_curPlayer->bonus2 * 10000;
-            g_scoreBoard->Interrupt(4, plural + 0x4e35, g_curPlayer->bonus2, 0x4e23, s_bcTotal, 0, 0, 3,
+            s_bcShown = s_bcTotal += g_curPlayerRec->brassRings * 10000;
+            g_scoreBoard->Interrupt(4, plural + 0x4e35, g_curPlayerRec->brassRings, 0x4e23, s_bcTotal, 0, 0, 3,
                                     0, 0, 0x5a);
             s_bcState++;
             return 1;
@@ -495,7 +486,7 @@ go:
             s_bcState = 4;
             return 1;
         }
-        n = g_curPlayer->bonus3;
+        n = g_curPlayerRec->ridePhotos;
         plural = n != 1;
         if (!n) {
             s_bcState = 4;
@@ -504,7 +495,7 @@ go:
         if (s_bcTotal + n * 15000 > s_bcShown) {
             if (!TBSound_IsPlaying(0xced)) {
                 BCLoopSound(0xced);
-                g_scoreBoard->Interrupt(4, plural + 0x4e37, g_curPlayer->bonus3, 0x4e23, s_bcShown, 0, 0,
+                g_scoreBoard->Interrupt(4, plural + 0x4e37, g_curPlayerRec->ridePhotos, 0x4e23, s_bcShown, 0, 0,
                                         3, 0, 0, 0x5a);
                 s_bcNext = g_curTime + 30;
                 s_bcShown += g_bcStep;
@@ -512,9 +503,9 @@ go:
         } else {
             TBSound_Stop(s_bcSound);
             s_bcSound = 0;
-            s_bcShown = s_bcTotal += g_curPlayer->bonus3 * 15000;
+            s_bcShown = s_bcTotal += g_curPlayerRec->ridePhotos * 15000;
             // DECOMP: the original shows the bonus1 string here (0x4e33, tail-merged with case 1)
-            g_scoreBoard->Interrupt(4, plural + 0x4e33, g_curPlayer->bonus3, 0x4e23, s_bcTotal, 0, 0, 3,
+            g_scoreBoard->Interrupt(4, plural + 0x4e33, g_curPlayerRec->ridePhotos, 0x4e23, s_bcTotal, 0, 0, 3,
                                     0, 0, 0x5a);
             s_bcState++;
             return 1;
@@ -525,14 +516,14 @@ go:
             s_bcState = 5;
             return 1;
         }
-        if (g_curPlayer->mult < 2) {
+        if (g_curPlayerRec->bonusMult < 2) {
             s_bcState = 5;
             return 1;
         }
-        if (g_curPlayer->mult * s_bcTotal > s_bcShown) {
+        if (g_curPlayerRec->bonusMult * s_bcTotal > s_bcShown) {
             if (!TBSound_IsPlaying(0xd04)) {
                 BCLoopSound(0xd04);
-                g_scoreBoard->Interrupt(4, 0x4e32, g_curPlayer->mult, 0x4e23, s_bcShown, 0, 0, 3, 0, 0,
+                g_scoreBoard->Interrupt(4, 0x4e32, g_curPlayerRec->bonusMult, 0x4e23, s_bcShown, 0, 0, 3, 0, 0,
                                         0x5a);
                 s_bcNext = g_curTime + 1000;
                 s_bcShown += s_bcTotal;
@@ -540,18 +531,18 @@ go:
         } else {
             TBSound_Stop(s_bcSound);
             s_bcSound = 0;
-            PBPlayer* cp = g_curPlayer;   // DECOMP: named local: s_bcTotal loaded first (imul eax,[mult])
-            s_bcShown = s_bcTotal = s_bcTotal * cp->mult;
-            g_scoreBoard->Interrupt(4, 0x4e32, cp->mult, 0x4e23, s_bcShown, 0, 0, 3, 0, 0, 0x5a);
+            PBPlayer* cp = g_curPlayerRec;   // DECOMP: named local: s_bcTotal loaded first (imul eax,[mult])
+            s_bcShown = s_bcTotal = s_bcTotal * cp->bonusMult;
+            g_scoreBoard->Interrupt(4, 0x4e32, cp->bonusMult, 0x4e23, s_bcShown, 0, 0, 3, 0, 0, 0x5a);
             s_bcState++;
             s_bcNext = g_curTime + 1000;
             return 1;
         }
         return 1;
     case 5:
-        s_bcTotal = (int)g_curPlayer->bonus +
-                    (g_curPlayer->bonus3 * 3 + g_curPlayer->bonus2 * 2 + g_curPlayer->bonus1) * 5000;
-        s_bcTotal *= g_curPlayer->mult > 0 ? g_curPlayer->mult : 1;   // DECOMP: ternary: imul eax,ecx
+        s_bcTotal = (int)g_curPlayerRec->bonus +
+                    (g_curPlayerRec->ridePhotos * 3 + g_curPlayerRec->brassRings * 2 + g_curPlayerRec->thrillPoints) * 5000;
+        s_bcTotal *= g_curPlayerRec->bonusMult > 0 ? g_curPlayerRec->bonusMult : 1;   // DECOMP: ternary: imul eax,ecx
         g_scoreBoard->Interrupt2(5, 0x4e39, s_bcTotal, 5, 0x12);
         s_bcNext = g_curTime + 3000;   // DECOMP: before s_bcState++ (g_curTime loaded first)
         s_bcState++;
@@ -562,22 +553,22 @@ go:
             NullStub("Problem with BonusCountDown( void )");   // debug printf, empty in release
         if (PBInit_SoundBusyB() && g_bcSkip != 1)   // let the music finish first
             goto ret1;
-        g_curPlayer->bonus +=
-            (g_curPlayer->bonus3 * 3 + g_curPlayer->bonus2 * 2 + g_curPlayer->bonus1) * 5000;
-        n = g_curPlayer->mult;
+        g_curPlayerRec->bonus +=
+            (g_curPlayerRec->ridePhotos * 3 + g_curPlayerRec->brassRings * 2 + g_curPlayerRec->thrillPoints) * 5000;
+        n = g_curPlayerRec->bonusMult;
         if (n <= 0)
             n = 1;
-        g_curPlayer->bonus *= n;
-        PBAddScore((unsigned int)g_curPlayer->bonus);
-        g_curPlayer->bonus = 0;
-        PBSupt_42d0b0();
-        PBSupt_42d0e0();
+        g_curPlayerRec->bonus *= n;
+        PBAddScore((unsigned int)g_curPlayerRec->bonus);
+        g_curPlayerRec->bonus = 0;
+        PBResetBonusMultiplier();
+        PBReleaseBonusMultiplier();
         s_bcState = 0;
         g_bcStep = 100;
         s_bcNext = 0;
         s_bcShown = 0;
         g_bcSkip = -1;
-        g_47bb90 = false;
+        g_endOfBall = false;
         s_bcDone = 0;
         g_bcFirst = true;
         g_scoreBoard->StopMessage(-1);
@@ -589,7 +580,7 @@ go:
 // FUNCTION: PINBALL 0x004277b0
 int __fastcall PBInit_AskContinue()
 {
-    PBInit_427ea0();
+    PBInit_FlushMusic();
     return PBMessageBox("Your game is over. Would you like to continue this game?", "YES", "NO", 0,
                  "VerdanaB18.TBF", 0x27);
 }
@@ -597,18 +588,18 @@ int __fastcall PBInit_AskContinue()
 // FUNCTION: PINBALL 0x004277e0
 void __fastcall PBInit_AskPlayAgain()
 {
-    PBInit_427ea0();
-    if (!g_47c052 && PBMessageBox("Game Over. Would you like to play again?", "YES", "NO", 0,
+    PBInit_FlushMusic();
+    if (!g_demoMode && PBMessageBox("Game Over. Would you like to play again?", "YES", "NO", 0,
                                   "VerdanaB18.TBF", 0x27) == 1) {
-        g_4893f8 = 5;               // game-loop exit code: play again
+        g_exitCode = 5;               // game-loop exit code: play again
         return;
     }
-    g_4893f8 = 7;                   // game-loop exit code: game over
+    g_exitCode = 7;                   // game-loop exit code: game over
 }
 
 static double s_turnEnd;             // 0x0047b258  PBGetSeconds() when the current turn runs out
 static double s_turnLeft;            // 0x0047b260  seconds left at the last check
-extern int g_47b624;                 // turn time limit (minutes, 0 = none)
+extern int g_timeLimit; // 0x0047b624 turn time limit (minutes, 0 = none)
 double __fastcall PBGetSeconds();    // 0x00428ed0
 void __fastcall SetFlippersVisible(bool on);   // 0x004044c0
 bool FlippersVisible();              // 0x004044d0
@@ -622,13 +613,13 @@ void __fastcall PBInit_Congratulate()
         g_scoreBoard->StopMessage(-1);
     int best = -1;
     __int64 bestScore = 0;
-    for (int i = 0; i < g_47bdc4; i++) {
+    for (int i = 0; i < g_numPlayers; i++) {
         if (g_players[i].score > bestScore || best == -1) {
             best = i;
             bestScore = g_players[i].score;
         }
     }
-    sprintf(buf, "Congratulations, %s, you won!", g_players[best].playerName);
+    sprintf(buf, "Congratulations, %s, you won!", g_players[best].name);
     PBMessageBox(buf, "OK", 0, 0, "VerdanaB18.TBF", 0x27);
 }
 
@@ -642,7 +633,7 @@ void __fastcall PBInit_TurnWarning()
 // FUNCTION: PINBALL 0x004278f0
 void __fastcall PBInit_CheckTurnTime()
 {
-    if (g_47bdc4 > 1 && !g_47bb90 && g_47b624 && s_turnEnd > 0.0) {
+    if (g_numPlayers > 1 && !g_endOfBall && g_timeLimit && s_turnEnd > 0.0) {
         double now = PBGetSeconds();
         double left = s_turnEnd - now;
         int warn = 0;
@@ -650,9 +641,9 @@ void __fastcall PBInit_CheckTurnTime()
             warn = 15;
         else if (s_turnLeft > 31.0 && left <= 31.0)
             warn = 30;
-        else if (s_turnLeft > 61.0 && left <= 61.0 && g_47b624 > 1)
+        else if (s_turnLeft > 61.0 && left <= 61.0 && g_timeLimit > 1)
             warn = 60;
-        else if (s_turnLeft > 121.0 && left <= 121.0 && g_47b624 > 2)
+        else if (s_turnLeft > 121.0 && left <= 121.0 && g_timeLimit > 2)
             warn = 120;
         s_turnLeft = left;
         if (warn)
@@ -660,7 +651,7 @@ void __fastcall PBInit_CheckTurnTime()
         if (now > s_turnEnd && FlippersVisible()) {
             SetFlippersVisible(false);
             PBPlaySound(0xbc4, 0, 100, false, false, -1);
-            g_scoreBoard->Interrupt(4, 0x4e45, 0, 0x4e46, g_47b624, 0, 0, 4, 0, 0, 0x48);
+            g_scoreBoard->Interrupt(4, 0x4e45, 0, 0x4e46, g_timeLimit, 0, 0, 4, 0, 0, 0x48);
         }
     }
 }
@@ -669,24 +660,24 @@ void __fastcall PBInit_CheckTurnTime()
 void __fastcall PBInit_YourTurn()
 {
     char buf[280];
-    PBQueueMusic(g_47bdc8 + 0x56, 2, -1);      // per-player jingle, tracks 0x56..0x59
-    sprintf(buf, "%s, it is your turn. Click OK to resume.", g_players[g_47bdc8].playerName);
+    PBQueueMusic(g_curPlayer + 0x56, 2, -1);      // per-player jingle, tracks 0x56..0x59
+    sprintf(buf, "%s, it is your turn. Click OK to resume.", g_players[g_curPlayer].name);
     PBMessageBox(buf, "OK", 0, 0, "VerdanaB18.TBF", 0x27);
-    if (g_47b624)
-        s_turnEnd = PBGetSeconds() + g_47b624 * 60 + 5.0;     // limit plus 5 s grace
+    if (g_timeLimit)
+        s_turnEnd = PBGetSeconds() + g_timeLimit * 60 + 5.0;     // limit plus 5 s grace
 }
 
 bool __fastcall PBInit_PlayMusic(int id);
 // Per-frame sound service: keeps the ambient loop going, starts delayed effects when due and
 // moves the music queue along when the current track has finished.
 // FUNCTION: PINBALL 0x00427b20
-void __fastcall PBInit_427b20()
+void __fastcall PBInit_UpdateSound()
 {
-    TB_441270();
-    if (g_47bb91)
+    TBSound_Idle();
+    if (g_paused)
         return;
-    if (g_47b610 && g_47b614 > 0 && !TBSound_IsPlaying(g_47c058))
-        TBSound_Play(g_47c058, 0, 3, 0, g_47b614, 0);
+    if (g_musicOn && g_musicVolume > 0 && !TBSound_IsPlaying(g_ambientSound))
+        TBSound_Play(g_ambientSound, 0, 3, 0, g_musicVolume, 0);
     if (s_numQueued) {
         s_numQueued = 0;
         for (int i = 0; i < 16; i++) {
@@ -721,12 +712,12 @@ void __fastcall PBInit_427b20()
 // FUNCTION: PINBALL 0x00427c30
 bool __fastcall PBInit_PlayMusic(int id)
 {
-    if (g_47b612) {
+    if (g_voiceOn) {
         if (s_music && TBSound_IsPlaying(s_music))
             return false;
         TBSound_Unload(s_music);
         s_music = id;
-        TBSound_Play(id, 1, 4, 0, g_47b61c, 0);
+        TBSound_Play(id, 1, 4, 0, g_voiceVolume, 0);
     }
     return true;
 }
@@ -734,21 +725,21 @@ bool __fastcall PBInit_PlayMusic(int id)
 // FUNCTION: PINBALL 0x00427c80
 void __fastcall PBInit_SetAmbient(int id)
 {
-    if (g_47b610) {
+    if (g_musicOn) {
         if (id && TBSound_IsPlaying(id))
             return;
-        TBSound_Stop(g_47c058);
+        TBSound_Stop(g_ambientSound);
     }
-    g_47c058 = id;
+    g_ambientSound = id;
 }
 // volPct = percent of the effects volume (results below 20 are dropped); b1/b2 become play
 // flags 2/4; delay > 0 queues the sound for `delay` ms later (16 slots).
 // FUNCTION: PINBALL 0x00427cb0
 void __fastcall PBPlaySound(int id, int pan, int volPct, bool b1, bool b2, int delay)
 {
-    if (!g_47b611)
+    if (!g_soundOn)
         return;
-    int vol = g_47b618 * volPct / 100;
+    int vol = g_soundVolume * volPct / 100;
     if (vol < 20)
         return;
     int flags = 0;
@@ -777,29 +768,29 @@ void __fastcall PBPlaySound(int id, int pan, int volPct, bool b1, bool b2, int d
 }
 
 // FUNCTION: PINBALL 0x00427d70
-void __fastcall PBInit_427d70()
+void __fastcall PBInit_ClearQueuedSounds()
 {
     memset(s_queued, 0, sizeof(s_queued));
 }
 // false: switch the ambient loop to the default (4000), remembering the old one; true: restore it.
 // FUNCTION: PINBALL 0x00427d90
-void __fastcall PBInit_427d90(bool restore)
+void __fastcall PBInit_DefaultAmbient(bool restore)
 {
-    if (!g_47b610 || g_47b614 <= 0)
+    if (!g_musicOn || g_musicVolume <= 0)
         return;
     if (!restore) {
-        if (g_47c058 == 4000 && TBSound_IsPlaying(4000))
+        if (g_ambientSound == 4000 && TBSound_IsPlaying(4000))
             return;
-        TBSound_Stop(g_47c058);
-        s_prevAmbient = g_47c058;
-        g_47c058 = 4000;
-        TBSound_Play(4000, 0, 3, 0, g_47b614, 0);
+        TBSound_Stop(g_ambientSound);
+        s_prevAmbient = g_ambientSound;
+        g_ambientSound = 4000;
+        TBSound_Play(4000, 0, 3, 0, g_musicVolume, 0);
         return;
     }
     if (s_prevAmbient) {
-        TBSound_Stop(g_47c058);
-        g_47c058 = s_prevAmbient;
-        TBSound_Play(s_prevAmbient, 0, 3, 0, g_47b614, 0);
+        TBSound_Stop(g_ambientSound);
+        g_ambientSound = s_prevAmbient;
+        TBSound_Play(s_prevAmbient, 0, 3, 0, g_musicVolume, 0);
     }
 }
 
@@ -828,7 +819,7 @@ int __fastcall PBInit_SoundBusy()
 }
 // Stops the music and empties the queue.
 // FUNCTION: PINBALL 0x00427ea0
-void __fastcall PBInit_427ea0()
+void __fastcall PBInit_FlushMusic()
 {
     PBInit_StopMusic();
     for (int i = 0; i < 5; i++)
@@ -843,7 +834,7 @@ extern const unsigned char g_musicVariants[0x5e];   // 0x004675c0: bit n = varia
 // FUNCTION: PINBALL 0x00427ec0
 void __fastcall PBQueueMusic(int track, int mode, int slot)
 {
-    if (!g_47b612)
+    if (!g_voiceOn)
         return;
     if (track <= 0)
         return;
@@ -853,7 +844,7 @@ void __fastcall PBQueueMusic(int track, int mode, int slot)
             return;
         int v = slot;
         if (v < 0) {
-            v = g_random.Next(3);
+            v = g_random.Rand(3);
             while (!(mask & (1 << v))) {
                 if (++v >= 3)
                     v = 0;
@@ -865,7 +856,7 @@ void __fastcall PBQueueMusic(int track, int mode, int slot)
     int idx;
     switch (mode) {
     case 2:
-        PBInit_427ea0();
+        PBInit_FlushMusic();
         idx = 0;
         break;
     case 1:
@@ -889,23 +880,23 @@ void __fastcall PBQueueMusic(int track, int mode, int slot)
     }
     s_channels[idx] = track;
 }
-// Tells the table DLL to start (true) / stop its music; g_4893ec tracks the current state.
+// Tells the table DLL to start (true) / stop its music; g_tableMusicOn tracks the current state.
 // FUNCTION: PINBALL 0x00427fd0
 void __fastcall PBInit_SetTableMusic(bool on)
 {
     if (!on) {
-        if (g_4893ec) {
-X:          g_4893ec = false;
-            if (g_48940c->OnMusic)
-                g_48940c->OnMusic(0);
+        if (g_tableMusicOn) {
+X:          g_tableMusicOn = false;
+            if (g_tableDLL->Sounds)
+                g_tableDLL->Sounds(0);
         }
-    } else if (!g_4893ec && g_47b611) {
-        if (g_48940c->OnMusic)
-            g_48940c->OnMusic(1);
-        g_4893ec = true;
-        // DECOMP: dead re-test (g_4893ec was just set) + goto into the OFF arm: no code, but it lays the
+    } else if (!g_tableMusicOn && g_soundOn) {
+        if (g_tableDLL->Sounds)
+            g_tableDLL->Sounds(1);
+        g_tableMusicOn = true;
+        // DECOMP: dead re-test (g_tableMusicOn was just set) + goto into the OFF arm: no code, but it lays the
         // exit out after the OFF arm (pop ecx; ret) with ON's failing tests jumping back to it, as in the orig.
-        if (!g_4893ec)
+        if (!g_tableMusicOn)
             goto X;
     }
 }
@@ -916,7 +907,7 @@ public:
     PBTable() { memset(this, 0, sizeof(*this)); revision = 1; }
     ~PBTable();                                          // 0x00401540
     bool Load(const char* name, bool noHooks);           // 0x00401000
-    int numObjects;                  // +0x00
+    int numWires;                    // +0x00 table objects (pbcore.h PBWire)
     char pad04[0x28 - 4];
     int revision;                    // +0x28  must equal the DLL's logic revision
     int width;                       // +0x2c
@@ -940,63 +931,49 @@ struct PBRectL {
 class PBBitmapL;
 class PBBufL {                       // TBBuffer
 public:
-    virtual void v00();
-    virtual void Update(PBRectL* r);                     // +0x04
-    virtual void v08(); virtual void v0c();
-    virtual void v10(int a);                             // +0x10
+    virtual void Destroy();                              // +0x00 (virtual dtor)
+    virtual void Invalidate(PBRectL* r);                 // +0x04
+    virtual void Lock(int a);                            // +0x08
+    virtual void Unlock(int a);                          // +0x0c
+    virtual void RealizePalette(int a);                  // +0x10
     virtual void SetPalette(PBPalL* pal);                // +0x14
-    virtual void Blit(PBBitmapL* src, int a, int b, int c);   // +0x18
+    virtual void DrawBitmap(PBBitmapL* src, int x, int y, int flags);   // +0x18
     void SetClipRect(int x, int y, int w, int h);        // 0x0041abf0
     unsigned int SetFlags(unsigned int f);               // 0x0041ae50
     unsigned int ClearFlags(unsigned int f);             // 0x0041aed0
     void SetMode(unsigned int c);                        // 0x0041afc0
     PBBitmapL* GetBitmap();                              // 0x00419180
-    void UpdateAll() { PBRectL r(0, 0, w, h); Update(&r); }  // TBBuffer::UpdateAll 0x00408f80, inlined here
+    void UpdateAll() { PBRectL r(0, 0, w, h); Invalidate(&r); }  // TBBuffer::UpdateAll 0x00408f80, inlined here
     char pad04[0x30 - 4];
     int w;                           // +0x30
     int h;                           // +0x34
 };
-extern PBBufL* g_backBufL;           // 0x00489428
-extern PBBufL* g_frontBufL;          // 0x00489424
-extern PBBufL* g_screenL;            // 0x0047b120
-struct PBZBuf { char pad[0x10]; void* data; };
-extern PBZBuf* g_zbuf;               // 0x00489410
+extern PBBufL* g_tbCurBuffer;        // 0x0047b120
+struct PBZBuffer { char pad[0x10]; void* data; };   // pb3d LoadZBuffer
+extern PBZBuffer* g_zbuf;               // 0x00489410
 extern void* g_zBuffer;              // 0x0047b128
-extern HMODULE g_tableDll;           // 0x004893f0
-struct PBTableDLLz {
-    char pad00[8];
-    int numLights;                   // +0x08
-    char pad0c[0x24 - 0x0c];
-    void (__cdecl* OnStart)(int a, int b);   // +0x24
-    char pad28[0x54 - 0x28];
-    int ambient;                     // +0x54  ambient loop sound id
-    char pad58[0x68 - 0x58];
-    int revision;                    // +0x68
-};
-extern PBTableDLLz* g_dll;           // 0x0048940c
-typedef void (__cdecl* PBInitTableFn)(void* api, PBTableDLLz** out);
+extern HMODULE g_tableModule;           // 0x004893f0
+typedef void (__cdecl* PBInitTableFn)(void* api, TableDesc** out);
 extern char g_tableApi[];            // 0x004673d0
-struct PBOpts { char pad[0xe]; bool x0e; };
-extern PBOpts* g_opts;               // 0x0048974c
-struct PBBallL { char pad[0x78]; int active; int x7c; int mask; int index; char pad88[0xf0 - 0x88]; };
-extern PBBallL* g_balls;             // 0x0047bb58
 struct PBZoneObj { PBRectL rect; char pad10[0x110 - 0x10]; int frame; };
-extern PBZoneObj** g_zones;          // 0x004769f8
-extern int g_numZones;               // 0x0047bb68
-class PBAnimL { public: bool GetFrameRect(unsigned int frame, int* rect); };   // 0x00431830
-extern PBAnimL* g_flipAnim;          // 0x0047bb80
-struct PBPlayerL { char pad[0x14]; char name[0x6c]; int x80; };
-extern PBPlayerL* g_curPlayerL;      // 0x00489434
-extern bool g_47bb91, g_47bb94, g_47bb95;
-extern int g_47bb9c, g_47bba0, g_47bba4, g_47bb6c, g_47bb70;
+extern PBZoneObj** g_flippers;          // 0x004769f8
+extern int g_numFlippers;               // 0x0047bb68
+extern bool g_paused; // 0x0047bb91
+extern bool g_newBall; // 0x0047bb94
+extern bool g_tilted; // 0x0047bb95
+extern int g_tiltWarnings; // 0x0047bb9c
+extern int g_tiltTime; // 0x0047bba0
+extern int g_lastTurnPlayer; // 0x0047bba4
+extern int g_tableLoadMode; // 0x0047bb6c
+extern int g_tableStartParam; // 0x0047bb70
 void __fastcall PBGetTableFilename(char* out, const char* suffix);
-PBZBuf* __fastcall LoadZBuffer(const char* name);       // 0x004015c0
+PBZBuffer* __fastcall LoadZBuffer(const char* name);       // 0x004015c0
 void __cdecl NullStub(const char* fmt, ...);            // 0x00402040
 void __fastcall PBDraw_SetPalette(PBPalL* pal);         // 0x004169a0
 void AttachWindowBuffer();                              // 0x004144f0
 PBBufL* __fastcall TBSetCurrentBufferL(PBBufL* b);       // 0x00418db0
 unsigned int __fastcall PBMapColor(PBBufL* s, unsigned int c);   // 0x0042e1d0
-void __fastcall SetCursorImage(int which, PBBufL* img);
+void __fastcall SetFadeImage(int which, PBBufL* img);
 void __fastcall PBFadeScreen(PBBufL* surf, bool unused, float speed);
 void __fastcall PBInit_LoadAnim2();
 void __fastcall PBInit_LoadTableAnims();
@@ -1007,29 +984,29 @@ int __fastcall TBStrICmp(const char* a, const char* b); // 0x00433210
 void __fastcall PBDraw_Message(int id);                 // 0x00416610
 void __fastcall PBTimer_ClearAll();                     // 0x00428c70
 void __fastcall PBDraw_Reset();                         // 0x00415d90
-void __fastcall PBInetScore_42b300(bool a);             // 0x0042b300
+void __fastcall PBPlunger_Update(bool a);             // 0x0042b300
 void __fastcall PBSupt_SetLightFlag(int first, int last);
 void __fastcall PBLight_Reset(int n);
 void __fastcall PBLight_CalcPositions();
 void __fastcall PBInit_YourTurn();
 int __fastcall TBFile_RemoveVolumes(int priority);
-void __fastcall PB_424ef0n();
-// Loads the current player's table (g_curPlayerL->name) and starts it; load failures are fatal.
+void __fastcall PBStub();
+// Loads the current player's table (g_curPlayerRec->table) and starts it; load failures are fatal.
 // FUNCTION: PINBALL 0x00428020
 void __fastcall PBInit_LoadTable()
 {
     char path[260];
-    g_47bb91 = false;
+    g_paused = false;
     TBSetCursor(-5, -1);
-    TBSetCurrentBufferL(g_backBufL);
-    g_screenL->SetClipRect(0, 0, g_screenL->w, g_screenL->h);
-    g_47bb94 = false;
-    g_opts->x0e = true;
+    TBSetCurrentBufferL(g_backBuf);
+    g_tbCurBuffer->SetClipRect(0, 0, g_tbCurBuffer->w, g_tbCurBuffer->h);
+    g_newBall = false;
+    g_map->m_dirty = true;
     PBInit_FreeTable();
-    g_47bb9c = 0;
-    g_47bb95 = false;
-    g_47bba0 = 0;
-    g_numZones = 0;
+    g_tiltWarnings = 0;
+    g_tilted = false;
+    g_tiltTime = 0;
+    g_numFlippers = 0;
     for (int i = 0; i < 16; i++) {
         g_balls[i].active = 0;
         g_balls[i].mask = 1 << i;
@@ -1037,18 +1014,18 @@ void __fastcall PBInit_LoadTable()
     }
     PBGetTableFilename(path, ".DLL");
     PBInitTableFn init;
-    g_tableDll = LoadLibraryA(path);
-    if (g_tableDll && (init = (PBInitTableFn)GetProcAddress(g_tableDll, "InitTable")) != 0)
-        init(g_tableApi, &g_dll);
+    g_tableModule = LoadLibraryA(path);
+    if (g_tableModule && (init = (PBInitTableFn)GetProcAddress(g_tableModule, "InitTable")) != 0)
+        init(g_tableApi, &g_tableDLL);
     else
         PBError("Invalid game DLL. Please re-install Pinball.", true);
     TBFile_RemoveVolumes(0x7b);                                // drop the previous table's volume
-    PBInit_MountVolume(g_curPlayerL->name, g_47b754, 0x7b);
+    PBInit_MountVolume(g_curPlayerRec->table, g_bitDepth, 0x7b);
     PBGetTableFilename(path, ".PIN");
     g_table = new PBTable;
     if (!g_table || !g_table->Load(path, false))
         PBError("Invalid game resource file. Please re-install Pinball.", true);
-    if (g_table->revision != g_dll->revision)
+    if (g_table->revision != g_tableDLL->revision)
         NullStub("Logic revision number doesn't match 3DTable, recompile dll!");
     ResizeBuffers(g_table->width, g_table->height);
     PBGetTableFilename(path, ".ZBX");
@@ -1063,80 +1040,80 @@ void __fastcall PBInit_LoadTable()
     g_tablePal = new PBPalL(path, false);
     PBDraw_SetPalette(g_tablePal);
     AttachWindowBuffer();
-    TBSetCurrentBufferL(g_backBufL);
-    g_backBufL->SetMode(PBMapColor(g_backBufL, 0x1000000));
-    SetCursorImage(1, g_backBufL);
+    TBSetCurrentBufferL(g_backBuf);
+    g_backBuf->SetMode(PBMapColor(g_backBuf, 0x1000000));
+    SetFadeImage(1, g_backBuf);
     {
-        g_backBufL->UpdateAll();
+        g_backBuf->UpdateAll();
     }
-    g_screenL->SetPalette(g_tablePal);
-    g_screenL->v10(0);
+    g_tbCurBuffer->SetPalette(g_tablePal);
+    g_tbCurBuffer->RealizePalette(0);
     PBInit_LoadAnim2();
-    TBSetCurrentBufferL(g_frontBufL);
+    TBSetCurrentBufferL(g_frontBuf);
     PBGetTableFilename(path, ".TBB");
     PBDraw_LoadBackground(path);
     ResetFlippers(true, false);
-    TBSetCurrentBufferL(g_backBufL);
-    g_backBufL->SetFlags(4);
-    g_backBufL->SetClipRect(0, 0, g_screenL->w, g_screenL->h);
-    g_backBufL->Blit(g_frontBufL->GetBitmap(), 0, 0, 0);     // background into the back buffer
-    g_backBufL->ClearFlags(4);
-    g_screenL->SetClipRect(0, 0, g_screenL->w, g_screenL->h);
+    TBSetCurrentBufferL(g_backBuf);
+    g_backBuf->SetFlags(4);
+    g_backBuf->SetClipRect(0, 0, g_tbCurBuffer->w, g_tbCurBuffer->h);
+    g_backBuf->DrawBitmap(g_frontBuf->GetBitmap(), 0, 0, 0);     // background into the back buffer
+    g_backBuf->ClearFlags(4);
+    g_tbCurBuffer->SetClipRect(0, 0, g_tbCurBuffer->w, g_tbCurBuffer->h);
     {
-        PBRectL full(0, 0, g_screenL->w, g_screenL->h);
+        PBRectL full(0, 0, g_tbCurBuffer->w, g_tbCurBuffer->h);
         PBDraw_Restore(&full, 8);
-        SetCursorImage(2, g_screenL);
-        PBFadeScreen(g_screenL, false, 0.0f);
-        if (!TBStrICmp(g_curPlayerL->name, "TBL6MAIN"))
+        SetFadeImage(2, g_tbCurBuffer);
+        PBFadeScreen(g_tbCurBuffer, false, 0.0f);
+        if (!TBStrICmp(g_curPlayerRec->table, "TBL6MAIN"))
             PBDraw_Message(0x4e47);
-        else if (!TBStrICmp(g_curPlayerL->name, "TBL6A"))
+        else if (!TBStrICmp(g_curPlayerRec->table, "TBL6A"))
             PBDraw_Message(0x4e48);
-        else if (!TBStrICmp(g_curPlayerL->name, "TBL6B"))
+        else if (!TBStrICmp(g_curPlayerRec->table, "TBL6B"))
             PBDraw_Message(0x4e49);
         else
             PBDraw_Message(0x4e40);     // per-table loading caption; 0x4e40 for any other table
-        SetCursorImage(1, g_screenL);
+        SetFadeImage(1, g_tbCurBuffer);
         g_scoreBoard->Interrupt1(5, 0x4e2c, 2, 0);
         PBInit_LoadTableAnims();
         PBTimer_ClearAll();
         g_scoreBoard->Interrupt1(5, 0x4e30, 2, 0);
         PBInit_SetTableMusic(true);
         PBGetTableFilename(path, ".TBB");
-        TBSetCurrentBufferL(g_frontBufL);
+        TBSetCurrentBufferL(g_frontBuf);
         PBDraw_LoadBackground(path);
-        TBSetCurrentBufferL(g_backBufL);
-        g_screenL->SetClipRect(0, 0, g_screenL->w, g_screenL->h);
+        TBSetCurrentBufferL(g_backBuf);
+        g_tbCurBuffer->SetClipRect(0, 0, g_tbCurBuffer->w, g_tbCurBuffer->h);
         PBDraw_Restore(&full, 4);
         ResetFlippers(true, false);
-        for (int z = 0; z < g_numZones; z++) {    // cache each flipper's sprite rect
-            PBZoneObj* o = g_zones[z];
+        for (int z = 0; z < g_numFlippers; z++) {    // cache each flipper's sprite rect
+            PBZoneObj* o = g_flippers[z];
             PBRectL fr;
-            g_flipAnim->GetFrameRect(o->frame, (int*)&fr);
+            g_flipperAnim->GetFrameRect(o->frame, (int*)&fr);
             o->rect = fr;
         }
-        SetCursorImage(2, g_backBufL);
-        PBFadeScreen(g_backBufL, false, 0.0f);
+        SetFadeImage(2, g_backBuf);
+        PBFadeScreen(g_backBuf, false, 0.0f);
     }
-    PBInit_SetAmbient(g_dll->ambient);
+    PBInit_SetAmbient(g_tableDLL->music);
     PBDraw_Reset();
-    PB_424ef0n();
-    PBInetScore_42b300(true);
-    PBSupt_SetLightFlag(0, g_table->numObjects - 1);
-    if (g_47bdc4 > 1 && g_47bba4 != g_47bdc8) {
+    PBStub();
+    PBPlunger_Update(true);
+    PBSupt_SetLightFlag(0, g_table->numWires - 1);
+    if (g_numPlayers > 1 && g_lastTurnPlayer != g_curPlayer) {
         PBInit_YourTurn();
-        g_47bba4 = g_47bdc8;
+        g_lastTurnPlayer = g_curPlayer;
     }
-    PBLight_Reset(g_dll->numLights);
+    PBLight_Reset(g_tableDLL->numLights);
     PBLight_CalcPositions();
-    if (g_dll->OnStart)
-        g_dll->OnStart(g_curPlayerL->x80, g_47bb70);
+    if (g_tableDLL->Start)
+        g_tableDLL->Start(g_curPlayerRec->loadMode, g_tableStartParam);
     PBLight_CalcPositions();
-    if (g_47bb6c == 2)              // table load mode 2 = new game
-        g_curPlayerL->x80 = 1;
-    g_47bb6c = 0;
-    g_47bb70 = 0;
-    g_47bb94 = true;
-    g_scoreBoard->ResetTimer104();
+    if (g_tableLoadMode == 2)              // table load mode 2 = new game
+        g_curPlayerRec->loadMode = 1;
+    g_tableLoadMode = 0;
+    g_tableStartParam = 0;
+    g_newBall = true;
+    g_scoreBoard->ClearTimer();
     TBSetCursor(0, -1);
 }
 
@@ -1145,15 +1122,11 @@ public:
     virtual bool Release();
     void Unload(unsigned int frame);     // 0x00431a30
 };
-struct PB3DBlock10;
-void __fastcall FreeBlock10(PB3DBlock10* b);   // 0x00401740
+void __fastcall FreeZBuffer(PBZBuffer* b);   // 0x00401740
 void FreeFlippers();                     // 0x00404c20
 void __fastcall PBLight_Reset(int n);    // 0x00417c60
-void __fastcall PB_424ef0n();            // 0x00424ef0 (empty)
+void __fastcall PBStub();            // 0x00424ef0 (empty)
 int __fastcall TBFile_RemoveVolumes(int priority);   // 0x004326b0
-extern PB3DBlock10* g_489410;
-extern HMODULE g_tableDll;               // 0x004893f0
-struct PBTableDLLy { char pad[0x38]; void (__cdecl* OnUnload)(); };
 
 static inline void FreeAnim(TBAnim*& a, const char* msg)
 {
@@ -1167,39 +1140,39 @@ static inline void FreeAnim(TBAnim*& a, const char* msg)
 // FUNCTION: PINBALL 0x00428680
 void __fastcall PBInit_FreeTable()
 {
-    PBInit_427ea0();
-    PBInit_427d70();
+    PBInit_FlushMusic();
+    PBInit_ClearQueuedSounds();
     TBSound_Stop(-1);
-    PB_424ef0n();
-    PB_415ba0();
-    PB_418000();
+    PBStub();
+    PBAnim_Shutdown();
+    PBObj_StopAll();
     PBLight_Reset(0x50);
     PBInit_SetTableMusic(false);
-    FreeAnim(g_47bb74, "Failed to free obstructions");
-    FreeAnim(g_47bb7c, "Failed to free lights");
-    FreeAnim(g_47bb80, "Failed to free flippers");
-    FreeAnim(g_47bb78, "Failed to free ambients");
-    g_47bb74 = 0;
-    g_47bb7c = 0;
-    g_47bb80 = 0;
-    g_47bb78 = 0;
+    FreeAnim(g_obstructionAnim, "Failed to free obstructions");
+    FreeAnim(g_lightAnim, "Failed to free lights");
+    FreeAnim(g_flipperAnim, "Failed to free flippers");
+    FreeAnim(g_ambientAnim, "Failed to free ambients");
+    g_obstructionAnim = 0;
+    g_lightAnim = 0;
+    g_flipperAnim = 0;
+    g_ambientAnim = 0;
     delete g_table;
-    if (g_489410)                       // z-buffer (LoadZBuffer)
-        FreeBlock10(g_489410);
+    if (g_zbuf)                       // z-buffer (LoadZBuffer)
+        FreeZBuffer(g_zbuf);
     g_table = 0;
-    g_489410 = 0;
-    if (g_48940c && ((PBTableDLLy*)g_48940c)->OnUnload)
-        ((PBTableDLLy*)g_48940c)->OnUnload();
-    g_48940c = 0;
-    if (g_tableDll)
-        FreeLibrary(g_tableDll);
-    g_tableDll = 0;
+    g_zbuf = 0;
+    if (g_tableDLL && g_tableDLL->End)
+        g_tableDLL->End();
+    g_tableDLL = 0;
+    if (g_tableModule)
+        FreeLibrary(g_tableModule);
+    g_tableModule = 0;
     FreeFlippers();
     if (g_tablePal)
         delete g_tablePal;
     g_tablePal = 0;
     TBFile_RemoveVolumes(0x7b);
-    g_47c058 = 4000;
+    g_ambientSound = 4000;
 }
 
 void __fastcall PBInit_LoadAnim4(bool play);
@@ -1209,17 +1182,17 @@ void __fastcall PBInit_LoadTableAnims()
 {
     char name[80];
     PBGetTableFilename(name, "1.TBA");
-    g_47bb74 = TBAnim_Load(name, 0);
-    if (!g_47bb74)
+    g_obstructionAnim = TBAnim_Load(name, 0);
+    if (!g_obstructionAnim)
         PBError("Invalid game resource file. Please re-install Pinball.", true);
     else
-        g_47bb74->SetId(0x1e61);
+        g_obstructionAnim->SetId(0x1e61);
     PBGetTableFilename(name, "3.TBA");
-    g_47bb7c = TBAnim_Load(name, 0);
-    if (!g_47bb7c)
+    g_lightAnim = TBAnim_Load(name, 0);
+    if (!g_lightAnim)
         PBError("Invalid game resource file. Please re-install Pinball.", true);
     else
-        g_47bb7c->SetId(0x1e61);
+        g_lightAnim->SetId(0x1e61);
     PBInit_LoadAnim4(true);
 }
 
@@ -1228,11 +1201,11 @@ void __fastcall PBInit_LoadAnim4(bool play)
 {
     char name[80];
     PBGetTableFilename(name, "4.TBA");
-    g_47bb78 = TBAnim_Load(name, 0);
-    if (g_47bb78) {
+    g_ambientAnim = TBAnim_Load(name, 0);
+    if (g_ambientAnim) {
         if (play)
             g_scoreBoard->Interrupt1(5, 0x4e2f, 2, 0);
-        g_47bb78->SetId(0x1e61);
+        g_ambientAnim->SetId(0x1e61);
     }
 }
 
@@ -1241,10 +1214,10 @@ void __fastcall PBInit_LoadAnim2()
 {
     char name[80];
     PBGetTableFilename(name, "2.TBA");
-    g_47bb80 = TBAnim_Load(name, 0);
-    if (!g_47bb80) {
+    g_flipperAnim = TBAnim_Load(name, 0);
+    if (!g_flipperAnim) {
         PBError("Invalid game resource file. Please re-install Pinball.", true);
         return;
     }
-    g_47bb80->SetId(0x1e61);
+    g_flipperAnim->SetId(0x1e61);
 }

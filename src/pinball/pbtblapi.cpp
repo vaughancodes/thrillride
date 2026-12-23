@@ -25,13 +25,13 @@ void __fastcall PBRaft_Event(int event, RaftObj* obj)   // 1 = free, 2 = load, e
         if (g_raftBuf)
             delete g_raftBuf;
         g_raftBuf = 0;
-        g_47b148 = 0;
+        g_raftCurBuf = 0;
         return;
     }
     if (event == 2) {
-        g_raftBuf = new RaftBuffer(0x80, 0x80, g_47b754, 1);
+        g_raftBuf = new RaftBuffer(0x80, 0x80, g_bitDepth, 1);
         PBAssert(g_raftBuf != 0, true, __FILE__, __LINE__, 0);
-        g_47b148 = g_raftBuf;
+        g_raftCurBuf = g_raftBuf;
         if (!g_raftImg)
             g_raftImg = TBLoadImages2("RAFT.TBB", 0x52);
         if (g_detail >= 99 && !g_raftImgA)            // extra overlay layer, top detail only
@@ -41,8 +41,8 @@ void __fastcall PBRaft_Event(int event, RaftObj* obj)   // 1 = free, 2 = load, e
     if (!g_raftImg || !g_raftImg->images)
         return;
     PBVec3 p = obj->pos;
-    PBTableDesc2* td = g_tableDesc2;   // DECOMP: named local: the load waits for the p copy (eax)
-    if (!td->camera->Project(&p))
+    PBTable* td = g_table;   // DECOMP: named local: the load waits for the p copy (eax)
+    if (!td->camera->WorldToScreen(&p))
         return;
     p.z -= 10.0f;                        // sort just in front of its position
     // 800x600 screen split into 4x3 cells of 200 px; each cell has its own 60-frame
@@ -98,31 +98,31 @@ PBBallObj* __fastcall PBApi_SetCurBall(PBBallObj* b)
 }
 
 // FUNCTION: PINBALL 0x00425380
-int* __fastcall PBApi_GetZoneCount()
+int* __fastcall PBApi_GetGame()
 {
-    return &g_47bb68;
+    return &g_numFlippers;
 }
 
 // FUNCTION: PINBALL 0x00425390
-char* __fastcall PBApi_GetLight(int i)
+char* __fastcall PBApi_GetObject(int i)
 {
-    return g_489414 + i * 100;
+    return g_objects + i * 100;
 }
 
 // Refreshes two display fields (bpp at 0x47b754 and 0x47b758) in the shared block before
 // handing it out.
 // FUNCTION: PINBALL 0x004253a0
-char* __fastcall PBApi_GetState()
+char* __fastcall PBApi_GetSettings()
 {
-    g_47c1a0 = g_47b754;
-    g_47c1a4 = g_47b758;
-    return g_47c05c;
+    g_gameBitDepth = g_bitDepth;
+    g_gameAudioDepth = g_audioDepth;
+    return (char*)&g_gameSettings;
 }
 
 // FUNCTION: PINBALL 0x004253c0
-char* __fastcall PBApi_GetLightRect(int i)
+char* __fastcall PBApi_GetObjectRect(int i)
 {
-    char* l = PBApi_GetLight(i);
+    char* l = PBApi_GetObject(i);
     if (l)
         return l + 0x2c;                 // screen rect inside the light record
     return 0;
@@ -138,10 +138,10 @@ void __fastcall PBApi_Zero(void* p, size_t n)
 // FUNCTION: PINBALL 0x004253f0
 unsigned int __fastcall PBApi_Random(int range)
 {
-    return g_rand.Next(range);
+    return g_random.Rand(range);
 }
 
-// Random int in [lo, hi]. With g_47c090 set in a multi-player game, chan (0-15) selects a
+// Random int in [lo, hi]. With g_gameTournament set in a multi-player game, chan (0-15) selects a
 // per-player generator, so each player gets their own sequence; otherwise the global one.
 // FUNCTION: PINBALL 0x00425400
 int __fastcall PBApi_RandomRange(int lo, int hi, int chan)
@@ -149,15 +149,15 @@ int __fastcall PBApi_RandomRange(int lo, int hi, int chan)
     int n = hi - lo + 1;
     if (n <= 0)
         return 0;
-    if (chan >= 0 && g_47c090 && g_numPlayers >= 2 && g_curPlayer >= 0 && g_curPlayer < 4 && chan < 16)
-        return ((PBRng*)&g_playerRng[g_curPlayer][chan])->Next(n) + lo;
-    return g_rand.Next(n) + lo;
+    if (chan >= 0 && g_gameTournament && g_numPlayers >= 2 && g_curPlayer >= 0 && g_curPlayer < 4 && chan < 16)
+        return ((PBRng*)&g_playerRng[g_curPlayer][chan])->Rand(n) + lo;
+    return g_random.Rand(n) + lo;
 }
 
 // FUNCTION: PINBALL 0x00425470
-PBZone* __fastcall PBApi_GetZone(int i)
+PBZone* __fastcall PBApi_GetFlipper(int i)
 {
-    return g_zones[i];
+    return g_flippers[i];
 }
 
 class PBFlipper : public PBZone {   // pbcore.h
@@ -167,29 +167,29 @@ public:
 
 // Table API +0x84: zone i as a flipper, its collision outline re-rotated to the current angle (+0xe4).
 // FUNCTION: PINBALL 0x00425480
-PBFlipper* __fastcall PBApi_GetFlipper(int i)
+PBFlipper* __fastcall PBApi_GetFlipperShape(int i)
 {
-    PBFlipper* f = (PBFlipper*)PBApi_GetZone(i);
-    f->SetAngle(f->f0e4);
+    PBFlipper* f = (PBFlipper*)PBApi_GetFlipper(i);
+    f->SetAngle(f->angle);
     return f;
 }
 
 // FUNCTION: PINBALL 0x004254a0
-void __fastcall PBApi_DirtyZone(int i)
+void __fastcall PBApi_DirtyFlipper(int i)
 {
-    g_zones[i]->dirty = 1;
+    g_flippers[i]->dirty = 1;
 }
 
 // FUNCTION: PINBALL 0x004254b0
-void __fastcall PBApi_SetGameFlag(bool v)
+void __fastcall PBApi_SetDoubleScoring(bool v)
 {
-    g_gameInfo->f59 = v;
+    g_curPlayerRec->doubleScoring = v;
 }
 
 // FUNCTION: PINBALL 0x004254c0
-PBGameInfo* __fastcall PBApi_GetGameInfo()
+PBPlayer* __fastcall PBApi_GetCurPlayer()
 {
-    return g_gameInfo;
+    return g_curPlayerRec;
 }
 
 // FUNCTION: PINBALL 0x004254d0
@@ -217,7 +217,7 @@ PBVec3 PBLightIndex::Center()
     c.x = 0;
     c.y = 0;
     c.z = 0;
-    PBLightObj* l = (PBLightObj*)PBApi_GetLight(i);
+    PBLightObj* l = (PBLightObj*)PBApi_GetObject(i);
     int count = 0;
     if (l->numPolys > 0) {
         PBPoly* p = l->polys;
@@ -225,7 +225,7 @@ PBVec3 PBLightIndex::Center()
         do {
             for (int k = 0; p->idx[k] != 0xffff; k++) {
                 count++;
-                c = c + g_tableDesc->verts[p->idx[k]];
+                c = c + g_table->verts[p->idx[k]];
             }
             p++;
         } while (--n);
@@ -236,7 +236,7 @@ PBVec3 PBLightIndex::Center()
 }
 
 // One frame of the game for code that loops on its own (table animations, waits): pump
-// messages (quit if the window closed), then either the paused path (g_47bb91) or the full
+// messages (quit if the window closed), then either the paused path (g_paused) or the full
 // update: physics, timers, lights, anims, drawing. Table reload requests are handled here.
 // FUNCTION: PINBALL 0x00425630
 void __fastcall PBApi_Idle(int a)
@@ -244,32 +244,32 @@ void __fastcall PBApi_Idle(int a)
     if (!TBPumpMessages(a, 0))
         PBQuit();
     TBSoundIdle();
-    TB_4383c0(0);
-    TB_438730(0, 0);
-    if (g_47bb91) {
-        PB_429520();
-        PB_415dc0();
+    TBHotspotDispatch(0);
+    TBHotspotRedraw(0, 0);
+    if (g_paused) {
+        PBUpdateCursor();
+        PBDraw_Flush();
         return;
     }
-    PBInetScore_42b300(false);
-    PBFlip_406ff0(1);
-    PB_429a10();
-    PB_415100();
+    PBPlunger_Update(false);
+    PhysicsSteps(1);
+    PBAutoPlay();
+    PlayAmbient();
     PBLight_Update();
-    PB_428ab0();
+    PBTimer_Update();
     PBObjAnim_Update();
-    PB_402e40();
-    PB_4045f0();
-    PB_429520();
+    DrawBalls();
+    DrawFlippers();
+    PBUpdateCursor();
     PBAnim_UpdateAll();
     PBSparkle_UpdateAll();
-    PB_426cf0();
+    PBInit_EndBall();
     if (!PBApi_ReloadTable()) {
-        PB_42ac90();
-        PB_42f4c0(g_48974c);
-        PB_415dc0();
-        PBInit_427b20();
-        PB_402410();
+        PBNudgeUpdate();
+        g_map->Update();
+        PBDraw_Flush();
+        PBInit_UpdateSound();
+        RestoreSavedBall();
     }
 }
 
@@ -325,16 +325,16 @@ bool __fastcall PBApi_DrawFrame(int which, int seq, int frame, unsigned int flag
     case 0:
         return false;
     case 1:
-        a = g_anim47bb74;
+        a = g_obstructionAnim;
         break;
     case 2:
-        a = g_anim47bb80;
+        a = g_flipperAnim;
         break;
     case 3:
-        a = g_anim47bb7c;
+        a = g_lightAnim;
         break;
     case 4:
-        a = g_anim47bb78;
+        a = g_ambientAnim;
         break;
     }
     if (!a)
@@ -400,7 +400,7 @@ void __fastcall PBApi_ShowPaused(int on)
     }
     if (!g_msgFont && !(g_msgFont = TBLoadFont("VerdanaB18.tbf")))
         return;
-    TBDrawBuf* buf = g_backBuf2;
+    TBDrawBuf* buf = g_backBuf;
     TBDrawBuf::SetCurrent(buf);
     buf->SetColor(TBMapColor2(buf, on ? 0x16f7bed : 0x17fffff));
     TBFontTextControl t(0, 7, 0);
@@ -420,20 +420,20 @@ void __fastcall PBApi_ShowPaused(int on)
 // FUNCTION: PINBALL 0x004259e0
 void __fastcall PBApi_SetTable(const char* name, int mode, int b)
 {
-    PB_427ea0();
-    PB_427d70();
+    PBInit_FlushMusic();
+    PBInit_ClearQueuedSounds();
     g_tableLoadMode = mode;
-    g_47bb70 = b;
+    g_tableStartParam = b;
     TBStrCpy(g_curPlayerRec->table, name);
-    g_curPlayerRec->f80 = mode;
+    g_curPlayerRec->loadMode = mode;
 }
 
 // FUNCTION: PINBALL 0x00425a20
 bool __fastcall PBApi_ReloadTable()
 {
     if (g_tableLoadMode) {
-        PB_415ba0();
-        PB_418000();
+        PBAnim_Shutdown();
+        PBObj_StopAll();
         PBInit_LoadTable();
         return true;
     }
@@ -446,83 +446,84 @@ bool __fastcall PBApi_ReloadTable()
 // DECOMP: the original reaches these globals as members of ONE object (the game-state block
 // 0x0047bb58..0x0047c39c): MSVC's alias analysis then treats the settings copy, the player-record
 // stores and the numPlayers/numBalls loads as may-alias, which is what fixes the load order of
-// g_numPlayers (after the copy) and g_47c06c (after the first four record stores). The separate
-// externs in pbtblapi.h name the same addresses; this view starts at g_47bb8c.
-// DECOMP (wave 37): the numBalls load sits after the first four record stores but before the f88
-// store, and f88 goes between the two sprintf pushes. Reproduced by (1) reading numBalls through the
-// separate g_gameSettings symbol (p-> stores, which point into g_gameBlock, do not block it), (2) a
-// volatile f64 store as a barrier that pins the load after the first four stores, (3) f88 written by
-// name (g_gameBlock.players[i]) so it may-aliases the later p-> stores and is scheduled ahead of push
-// ecx and the f00 store. The original's form of the barrier is unknown.
+// g_numPlayers (after the copy) and g_gameNumBalls (after the first four record stores). The separate
+// externs in pbtblapi.h name the same addresses; this view starts at g_gameStartMode.
+// DECOMP (wave 37): the numBalls load sits after the first four record stores but before the
+// negScore low-half store, and that store goes between the two sprintf pushes. Reproduced by (1)
+// reading numBalls through the separate g_gameSettings symbol (p-> stores, which point into
+// g_gameBlock, do not block it), (2) a volatile store to bonus's high half as a barrier that pins the
+// load after the first four stores, (3) negScore's low half written by name (g_gameBlock.players[i])
+// so it may-aliases the later p-> stores and is scheduled ahead of push ecx and the ballsLeft store.
+// The original's form of the barrier is unknown.
 struct PBGameBlock {                 // 0x0047bb8c
-    int f8c;                         // g_47bb8c
-    bool b90; char p91[2]; bool b93; // g_47bb90, g_47bb93
-    bool b94; char p95[3];           // g_47bb94
-    int f98;                         // g_47bb98
-    char p9c[8];
-    int fa4;                         // g_47bba4
-    char pa8[0x18];
-    bool c0; char c1; bool c2; bool c3;   // g_47bbc0..c3
+    int gameStartMode;               // g_gameStartMode 0x0047bb8c
+    bool endOfBall; char pad91[2]; bool gameOver;   // g_endOfBall, g_gameOver
+    bool newBall; char pad95[3];     // g_newBall
+    int tiltWarnTimer;               // g_tiltWarnTimer
+    char pad9c[8];
+    int lastTurnPlayer;              // g_lastTurnPlayer
+    char padA8[0x18];
+    bool cheated; char padC1; bool noHighScores; bool newHighScore;   // g_cheated 0x0047bbc0..
     PBRngStore rng[4][16];           // g_playerRng 0x0047bbc4
     int numPlayers;                  // g_numPlayers 0x0047bdc4
     int curPlayer;                   // g_curPlayer 0x0047bdc8
     char pdcc[4];
-    PBPlayerRec players[4];          // g_players 0x0047bdd0
-    bool c050; char p051[7];         // g_47c050
-    int c058;                        // g_47c058
-    PBSettings settings;             // g_gameSettings 0x0047c05c (+0x10 = g_47c06c)
+    PBPlayer players[4];             // g_players 0x0047bdd0
+    bool forceLaunch; char pad051[7];   // g_forceLaunch
+    int ambientSound;                // g_ambientSound
+    PBSettings settings;             // g_gameSettings 0x0047c05c (+0x10 = g_gameNumBalls)
 };
 extern PBGameBlock g_gameBlock;
 
 // FUNCTION: PINBALL 0x00425a40
 void __fastcall PBApi_NewGame()
 {
-    PB_402800();
+    ClearBalls();
     g_gameBlock.settings = g_settings;
     g_gameBlock.curPlayer = 0;
     g_curPlayerRec = g_gameBlock.players;
     for (int i = 0; i < g_gameBlock.numPlayers; i++) {
-        PBPlayerRec* p = &g_gameBlock.players[i];
-        p->f68 = 0;
-        p->f60 = 0;
-        p->f6c = 0;
-        *(volatile int*)&p->f64 = 0;            // DECOMP: stand-in scheduling barrier (see above)
-        g_gameBlock.players[i].f88 = 0;
-        p->f00 = *(int*)&g_gameSettings.pad[0x10];
-        p->f70 = 0;
-        p->f74 = 0;
-        p->f78 = 0;
-        p->f04 = 0;
-        p->f08 = 0;
-        p->f7c = 0;
-        p->f54 = 1;
-        p->f58 = 0;
-        p->f59 = 0;
-        p->f80 = 2;
-        p->f0c = 0;
-        p->f10 = 0;
-        p->f8c = 0;
-        p->f90 = 0;
-        p->f94 = 0;
-        p->f98 = 0;
-        p->f9c = 0;
+        PBPlayer* p = &g_gameBlock.players[i];
+        ((int*)&p->score)[0] = 0;               // DECOMP: 64-bit fields cleared a half at a time
+        ((int*)&p->bonus)[0] = 0;
+        ((int*)&p->score)[1] = 0;
+        *(volatile int*)&((int*)&p->bonus)[1] = 0;   // DECOMP: stand-in scheduling barrier (see above)
+        ((int*)&g_gameBlock.players[i].negScore)[0] = 0;
+        p->ballsLeft = *(int*)&g_gameSettings.pad[0x10];
+        p->brassRings = 0;
+        p->ridePhotos = 0;
+        p->thrillPoints = 0;
+        p->extraBalls = 0;
+        p->continues = 0;
+        p->lightsOut = 0;
+        p->bonusMult = 1;
+        p->bonusMultHeld = 0;
+        p->doubleScoring = 0;
+        p->loadMode = 2;
+        p->extraBallsGame = 0;
+        p->extraBallsThisBall = 0;
+        ((int*)&p->negScore)[1] = 0;
+        p->negBrassRings = 0;
+        p->negRidePhotos = 0;
+        p->negThrillPoints = 0;
+        p->negLightsOut = 0;
         sprintf(p->name, g_settings.names[i]);   // DECOMP: 0x0045a06e = sprintf
     }
-    g_randSeed.Seed(timeGetTime() % 1000);
+    g_random.Warmup(timeGetTime() % 1000);
     unsigned int t = timeGetTime() & 0x1fffffff;
     for (int n = 0; n < g_gameBlock.numPlayers; n++) {   // reseed every player's 16 generators
         for (int j = 0; j < 16; j++)
-            ((PBRng*)&g_gameBlock.rng[n][j])->Seed(t);
+            ((PBRng*)&g_gameBlock.rng[n][j])->Warmup(t);
     }
-    g_gameBlock.f98 = 0;
-    g_gameBlock.b90 = 0;
-    g_gameBlock.b93 = 0;
-    g_gameBlock.c050 = 0;
-    g_gameBlock.c2 = 0;
-    g_gameBlock.c0 = 0;
-    g_gameBlock.c3 = 0;
-    g_gameBlock.b94 = 1;
-    g_gameBlock.f8c = 2;
-    g_gameBlock.c058 = 4000;                     // current ambient sound (pbsys notes)
-    g_gameBlock.fa4 = -1;
+    g_gameBlock.tiltWarnTimer = 0;
+    g_gameBlock.endOfBall = 0;
+    g_gameBlock.gameOver = 0;
+    g_gameBlock.forceLaunch = 0;
+    g_gameBlock.noHighScores = 0;
+    g_gameBlock.cheated = 0;
+    g_gameBlock.newHighScore = 0;
+    g_gameBlock.newBall = 1;
+    g_gameBlock.gameStartMode = 2;
+    g_gameBlock.ambientSound = 4000;                     // current ambient sound (pbsys notes)
+    g_gameBlock.lastTurnPlayer = -1;
 }

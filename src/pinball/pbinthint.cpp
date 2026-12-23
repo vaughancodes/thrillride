@@ -33,7 +33,7 @@ void __fastcall HintScreen(const char* table)
     TBPalette* pal = new TBPalette(TBSprintf("%sHint.pal", table), false);
     BYTE* bmp = (BYTE*)ResLoad(TBSprintf("%sHint.bmp", table), true);
     PBPauseTimers();
-    g_winBuffer->SetWindow(0);
+    g_backBuf->SetWindow(0);
     ifc->Show();
     ifc->SetPos((800 - ifc->m_width) / 2, (600 - ifc->m_height) / 4);
     TBWinBuffer* buf = new TBWinBuffer(800, 600, g_bitDepth, 1);
@@ -47,27 +47,27 @@ void __fastcall HintScreen(const char* table)
     DrawWallpaper(ifc);
     SetFocus(g_hwnd);
     SetFocus(g_hwnd);
-    int oldProc = Set4783d8((int)HintProc);
+    int oldProc = SetScreenHook((int)HintProc);
     TBFlushInput();
     TBHotspotDispatch(0);
-    TB_438730(0, 0);
-    g_47c054 = 0;
+    TBHotspotRedraw(0, 0);
+    g_demoTime = 0;
     int result = 0;
     bool shown = false;
     PBWaitForSounds();
     while (true) {
-        if (!TBEndDialog(-0x22, 1) || g_mouseButtons || g_lastKey)
+        if (!TBEndDialog(-0x22, 1) || g_tbMouseLeft || g_tbKeyCode)
             break;
-        if (g_4893f8 == 1) {
+        if (g_exitCode == 1) {
             result = -1;
             break;
         }
         TBFlushInput();
         HandleDialogKeys();
         TBHotspotDispatch(0);
-        TB_438730(0, 0);
-        PBTimer_4296c0(false);
-        PBInit_427b20();
+        TBHotspotRedraw(0, 0);
+        PBReadControls(false);
+        PBInit_UpdateSound();
         int mx;
         UINT r, g, b;
         int my;
@@ -99,22 +99,22 @@ void __fastcall HintScreen(const char* table)
                 buf->Blit(&img->frames[hit], p.x, p.y, 0);
                 TBPlaySound(0xbca, 0, 100, false, false, -1);
             }
-            char* t1 = TBGetText(hit * 3 + 0x2336);
-            char* t2 = TBGetText(hit * 3 + 0x2337);
-            char* t3 = TBGetText(hit * 3 + 0x2338);
-            if (t1 && t3 && *t3) {
+            char* params = TBGetText(hit * 3 + 0x2336);
+            char* title = TBGetText(hit * 3 + 0x2337);
+            char* caption = TBGetText(hit * 3 + 0x2338);
+            if (params && caption && *caption) {
                 int v[10];
-                HintParseLine(t1, v);
+                HintParseLine(params, v);
                 if (v[6] > 0) {     // feature has its own music cue
-                    PB_427ea0();
+                    PBInit_FlushMusic();
                     PBQueueMusic(v[6], 0, -1);
                 }
                 static PBText s_text;
-                if (t2 && strlen(t2)) {     // title along the bottom of the screen
+                if (title && strlen(title)) {     // title along the bottom of the screen
                     s_text.font = font28;
                     s_text.w = 0x28a;
                     s_text.h = 0x30;
-                    s_text.text = t2;
+                    s_text.text = title;
                     s_text.format = 0x26;
                     s_text.x = 0x98;
                     s_text.y = 0x229;
@@ -125,13 +125,13 @@ void __fastcall HintScreen(const char* table)
                     buf->SetColor(TBMapColor(buf, 0x17fe0bd));
                     s_text.Draw();
                 }
-                PBFixDecimalPoint(t3);
+                PBFixDecimalPoint(caption);
                 s_text.font = font18;
                 s_text.x = v[0];
                 s_text.y = v[1];
                 s_text.w = v[2];
                 s_text.h = v[3];
-                s_text.text = t3;
+                s_text.text = caption;
                 s_text.format = 0x27;
                 // grow the caption box from min (v[2],v[3]) towards max (v[4],v[5]) in 1/20
                 // steps until the text fits, then centre it on (v[0],v[1]) and keep it on screen
@@ -171,19 +171,19 @@ void __fastcall HintScreen(const char* table)
         }
         if (!shown) {
             shown = true;
-            SetCursorImage(2, (TBResource*)buf);
+            SetFadeImage(2, (TBResource*)buf);
             PBFadeScreen(buf, false, 0.0f);
             TBPlaySound(0xbc6, 0, 100, false, false, -1);
         }
         buf->V48(1);
-        if (g_47b741)
+        if (g_fullScreen)
             UpdateMenuBar();
         TBSetCursor(-1, -1);
         TBSetCursor(0, 0);
     }
     TBPlaySound(0xbc6, 0, 100, false, false, -1);
-    SetCursorImage(1, (TBResource*)buf);
-    g_winBuffer->SetWindow(g_hwnd);
+    SetFadeImage(1, (TBResource*)buf);
+    g_backBuf->SetWindow(g_hwnd);
     g_overlayBuf = 0;
     delete ifc;
     if (buf)
@@ -197,8 +197,8 @@ void __fastcall HintScreen(const char* table)
     ResFree(bmp);
     TBFreeText(9000);
     TBRemoveVolumes(0x98c53e);
-    Set4783d8(oldProc);
-    g_47c054 = 0;
+    SetScreenHook(oldProc);
+    g_demoTime = 0;
     TBSetCursor(0, -1);
     SetFocus(g_tbHwnd);
     PBPauseTimers();

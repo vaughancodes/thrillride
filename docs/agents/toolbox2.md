@@ -167,7 +167,7 @@ pinball/tbbuffer.h.
 ## Wave 3
 
 ### Unattempted list (14): 7 match, 1 equiv, 6 wip
-- match: 0x44a541 TBBlit_44a541 (hand-written MASM, new file src/toolbox2/tbblit3.cpp, made with the
+- match: 0x44a541 TBEllipseClipSpans (hand-written MASM, new file src/toolbox2/tbblit3.cpp, made with the
   toolbox2asm generator), 0x452740 SetTextControl, 0x455770 TBListBoxKey, 0x454c10 TBIListBox::Save,
   0x4555f0 SetFocus, 0x4556f0 GetFocus, 0x44f240 TBIWinEditButton ctor.
 - equiv: 0x451fe0 TBIStringListBox ctor (0.990).
@@ -302,7 +302,7 @@ pinball/tbbuffer.h.
   source idiom.
 
 ## Comment pass (toolbox2) findings
-- 0x44a541 TBBlit_44a541 is an ellipse rasterizer (two-region midpoint) over 0x40-byte row records
+- 0x44a541 TBEllipseClipSpans is an ellipse rasterizer (two-region midpoint) over 0x40-byte row records
   (span start +0xc, length +0x38; writes ends to +4/+8, ORs +0: 4 empty, 8 cut left, 0x10 cut right).
 - TBRandomMultiplitive::Next: 0x5e30*0x661f = 630360016, the Lehmer multiplier mod 2^31-1.
 - Text control flag 0x01 (TBTC_NOWRAP in tbtextctl.h) actually ALLOWS multiple lines: name looks inverted.

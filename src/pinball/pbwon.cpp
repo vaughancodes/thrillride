@@ -53,7 +53,7 @@ static WONCloseFn s_WONAuthCloseHandle;                      // 0x00489778
 static WONFn s_WONInitialize;                                // 0x0048977c
 static WONFn s_WONTerminate;                                 // 0x00489780
 static WONProfileFn s_WONProfileCreate;                      // 0x00489784
-extern int g_489788, g_48978c, g_489790;   // dir-query flags for auth / contest / profile
+extern int g_authDirFlags, g_contestDirFlags, g_profileDirFlags;   // 0x00489788, 0x0048978c, 0x00489790 dir-query flags
 // all WON calls use a 10000 ms timeout
 
 // Note: the pw slot is filled from name, not pw, as in the original.
@@ -361,14 +361,14 @@ int PBWon::Init(const PBWonProduct* product, const char* community, const char* 
     }
     m_numAuth = 20;
     int err = s_WONDirQueryServerListA(m_dirServers, m_numDir, 0, g_wonAuthPath, g_wonAuthName,
-                                       g_489788, 10000, m_authServers, &m_numAuth);
+                                       g_authDirFlags, 10000, m_authServers, &m_numAuth);
     if (err) {
         Shutdown();
         return MapError(err);
     }
     m_numContest = 20;
     err = s_WONDirQueryServerListA(m_dirServers, m_numDir, 0, g_wonContestPath, g_wonContestName,
-                                   g_48978c, 10000, m_contestServers, &m_numContest);
+                                   g_contestDirFlags, 10000, m_contestServers, &m_numContest);
     if (err) {
         Shutdown();
         return MapError(err);
@@ -438,7 +438,7 @@ int PBWon::CreateAccount(const char* user, const char* pw, const char* profile)
     if (profile) {
         m_numProfile = 20;
         err = s_WONDirQueryServerListA(m_dirServers, m_numDir, 0, g_wonProfilePath, g_wonProfileName,
-                                       g_489790, 10000, m_profileServers, &m_numProfile);
+                                       g_profileDirFlags, 10000, m_profileServers, &m_numProfile);
         err = s_WONProfileCreate(h, m_profileServers, m_numProfile, profile, 10000);
     }
     if (h)

@@ -5,12 +5,12 @@
 //
 // Each message is one screenful of the scoreboard, built from TextBoards (pbfx.cpp),
 // an optional AnimationBoard and a TimerBoard; ScoreBoardContainer (pbscoreb.cpp) owns them
-// and shows one at a time. f18 is the message type id the container looks them up by:
+// and shows one at a time. type is the message type id the container looks them up by:
 // 1 default (player scores), 2 mode, 3 bump mode, 4 normal (two lines), 5 big (one line),
 // 6 pinwheel, 7 snack. Fonts are VerdanaB18/20/24.tbf. Colours used throughout:
 // 0x17fc8d8 yellow (titles / names), 0x17fffff white (scores), 0x1000000 black (shadows).
 //
-// v30(rects, n) is the dirty-rect query: with rects == 0 it returns how many rects the
+// GetDirtyRects(rects, n) is the dirty-rect query: with rects == 0 it returns how many rects the
 // message covers, otherwise it fills rects[0..n-1] (n must equal that count) and returns n.
 #include "pinball/pbdrawB.h"
 #include "pinball/pbdraw.h"
@@ -23,7 +23,7 @@ public:
     unsigned int numFrames;     // +0x28
 };
 
-extern TBRect g_47b180;                  // 0x0047b180  third-line / extra text rect
+extern TBRect g_sbRect0;                  // 0x0047b180  third-line / extra text rect
 
 // Base version: this message has no first line, so just throw e away.
 // FUNCTION: PINBALL 0x0041f000
@@ -38,13 +38,13 @@ void ScoreBoardMessage::SetString1Effect(TextEffect* e)
 // FUNCTION: PINBALL 0x0041f020
 NormalMessage::NormalMessage()
 {
-    f18 = 4;
+    type = 4;
     m_line1 = 0;
     m_line2 = 0;
     m_anim = 0;
     m_line3 = 0;
     m_timer = 0;
-    m_30 = false;
+    m_resetFlag = false;
     TBRect r;
     ((ScoreBoard*)g_scoreBoard)->GetRect(&r);
     SetRect(r.w / 3, r.y, r.w / 3, r.h);
@@ -132,7 +132,7 @@ void NormalMessage::Draw()
 void NormalMessage::Layout()
 {
     SetMode(1);
-    m_30 = false;
+    m_resetFlag = false;
     if (m_timer)
         m_timer->SetVisible(false);
 }
@@ -172,7 +172,7 @@ void NormalMessage::SetText(const char* s, TextEffect* e)
         m_line3 = new TextBoard(0, 0, 0);
         m_line3->SetText(s);
         m_line3->SetFont("VerdanaB20.tbf");
-        m_line3->SetRect(&g_47b180);
+        m_line3->SetRect(&g_sbRect0);
         m_line3->color = TBMapColor(g_backBuf, 0x17fc8d8);
         if (!e)
             e = new ShadowEffect(0);
@@ -181,7 +181,7 @@ void NormalMessage::SetText(const char* s, TextEffect* e)
 }
 
 // FUNCTION: PINBALL 0x0041f5b0
-int NormalMessage::v30(int a, int b)
+int NormalMessage::GetDirtyRects(int a, int b)
 {
     int n = (m_line2 != 0) + (m_line1 != 0) + (m_line3 != 0) + (m_anim != 0);
     if (!a)
@@ -239,7 +239,7 @@ void NormalMessage::SetTimerVisible(bool v)
 // FUNCTION: PINBALL 0x0041f700
 BigMessage::BigMessage()
 {
-    f18 = 5;
+    type = 5;
     m_line1 = 0;
     m_anim = 0;
     m_line3 = 0;
@@ -336,7 +336,7 @@ void BigMessage::SetText(const char* s, TextEffect* e)
         m_line3 = new TextBoard(0, 0, 0);
         m_line3->SetText(s);
         m_line3->SetFont("VerdanaB20.tbf");
-        m_line3->SetRect(&g_47b180);
+        m_line3->SetRect(&g_sbRect0);
         m_line3->color = TBMapColor(g_backBuf, 0x17fc8d8);
         if (!e)
             e = new ShadowEffect(0);
@@ -345,7 +345,7 @@ void BigMessage::SetText(const char* s, TextEffect* e)
 }
 
 // FUNCTION: PINBALL 0x0041fb40
-int BigMessage::v30(int a, int b)
+int BigMessage::GetDirtyRects(int a, int b)
 {
     int n = (m_line1 != 0) + (m_line3 != 0) + (m_anim != 0);
     if (!a)
@@ -421,23 +421,12 @@ int BigMessage::GetTimer()
     return -1;
 }
 
-extern TBRect g_47b190;                  // 0x0047b190  default-message area (names/scores)
+extern TBRect g_sbRect1;                  // 0x0047b190  default-message area (names/scores)
 extern int g_numPlayers;                 // 0x0047bdc4
 extern int g_curPlayer;                  // 0x0047bdc8
-extern int g_47c06c;                     // balls per game
-extern bool g_47bb93;
-struct PBPlayerRecM                      // 0xa0 bytes (pbtblapi.h PBPlayerRec)
-{
-    int f00[5];
-    char table[0x20];                    // +0x14
-    char name[0x20];                     // +0x34
-    char pad54[0x68 - 0x54];
-    int score;                           // +0x68 (low dword)
-    char pad6c[0xa0 - 0x6c];
-};
-extern PBPlayerRecM g_players[4];        // 0x0047bdd0
-struct PBGameInfoM { int ballsPlayed; int x04; };
-extern PBGameInfoM* g_489434;
+extern int g_gameNumBalls; // 0x0047c06c balls per game
+extern bool g_gameOver; // 0x0047bb93
+#include "pinball/pbplayer.h"        // PBPlayer, g_players, g_curPlayerRec
 void __fastcall PBIntToStr(int n, char* out);                 // 0x0042d310
 int __fastcall PBAddCommas(const char* digits, char* out);    // 0x0042e4e0
 char* __fastcall TBStrCpy(char* dst, const char* src);        // 0x00433110
@@ -450,10 +439,10 @@ DefaultMessage::DefaultMessage()
     m_names = 0;
     m_scores = 0;
     m_status = 0;
-    f18 = 1;
+    type = 1;
     m_count = -1;
     m_cur = 0;
-    SetRect(&g_47b190);
+    SetRect(&g_sbRect1);
 }
 
 // FUNCTION: PINBALL 0x0041fd10
@@ -519,24 +508,24 @@ void DefaultMessage::Draw()
     char digits[256];
     char score[256];
     for (int i = 0; i < m_count; i++) {
-        PBIntToStr(g_players[i].score, digits);
+        PBIntToStr((int)g_players[i].score, digits);
         PBAddCommas(digits, score);
         m_scores[i].SetText(score);
         m_names[i].Draw();
         m_scores[i].Draw();
     }
     if (!CountBalls()) {
-        if (g_47bb93 || (!g_489434->ballsPlayed && !g_489434->x04)) {
+        if (g_gameOver || (!g_curPlayerRec->ballsLeft && !g_curPlayerRec->extraBalls)) {
             TBStrCpy(text, PBGetString(0x4e29));
         } else {
             TBStrCpy(fmt, PBGetString(0x4e26));
-            sprintf(text, fmt, g_47c06c - g_489434->ballsPlayed);
+            sprintf(text, fmt, g_gameNumBalls - g_curPlayerRec->ballsLeft);
         }
-    } else if (!g_489434->ballsPlayed) {
+    } else if (!g_curPlayerRec->ballsLeft) {
         TBStrCpy(text, PBGetString(0x4e2b));
     } else {
         TBStrCpy(fmt, PBGetString(0x4e26));
-        sprintf(text, fmt, g_47c06c - g_489434->ballsPlayed);
+        sprintf(text, fmt, g_gameNumBalls - g_curPlayerRec->ballsLeft);
     }
     m_status->SetText(text);
     m_status->Draw();
@@ -569,23 +558,23 @@ void DefaultMessage::Layout()
     m_scores = new TextBoard[4];
     m_status = new TextBoard(0, 0, 0);
 
-    int x = g_47b190.x;
-    int y = g_47b190.y;
-    int w = g_47b190.w / 4;
-    int h = g_47b190.h / 2;
+    int x = g_sbRect1.x;
+    int y = g_sbRect1.y;
+    int w = g_sbRect1.w / 4;
+    int h = g_sbRect1.h / 2;
     m_status->SetFont("VerdanaB20.tbf");
     m_status->SetColor(TBMapColor(g_backBuf, 0x17fffff));
-    m_status->SetRect(g_47b180.x, g_47b180.y + 8, g_47b180.w, 25);
+    m_status->SetRect(g_sbRect0.x, g_sbRect0.y + 8, g_sbRect0.w, 25);
     m_status->SetEffect(new ShadowEffect(0));
 
     if (m_count == 1) {
         m_names->SetFont("VerdanaB20.tbf");
         m_names->SetColor(TBMapColor(g_backBuf, 0x17fc8d8));
-        m_names->SetRect(0, g_47b190.y, 800, g_47b190.h / 2);
+        m_names->SetRect(0, g_sbRect1.y, 800, g_sbRect1.h / 2);
         m_names->SetText(g_players[0].name);
         m_names->SetEffect(new ShadowEffect(0));
         m_scores->SetFont("VerdanaB20.tbf");
-        m_scores->SetRect(0, g_47b190.h / 2 + g_47b190.y, 800, g_47b190.h / 2);
+        m_scores->SetRect(0, g_sbRect1.h / 2 + g_sbRect1.y, 800, g_sbRect1.h / 2);
         m_scores->SetColor(TBMapColor(g_backBuf, 0x17fffff));
         m_scores->SetEffect(new ShadowEffect(0));
         return;
@@ -634,7 +623,7 @@ void DefaultMessage::Layout()
 // SYMBOL: ??_FTextBoard@@QAEXXZ
 
 // FUNCTION: PINBALL 0x00420880
-int DefaultMessage::v30(int a, int b)
+int DefaultMessage::GetDirtyRects(int a, int b)
 {
     int n = m_count * 2 + 1;
     if (!a)
@@ -663,13 +652,13 @@ void DefaultMessage::SetCurrent(int i)
 SnackMessage::SnackMessage()
 {
     SetRect(((ScoreBoard*)g_scoreBoard)->GetRect());
-    f18 = 7;
+    type = 7;
     m_anim = new SnackAnimation;
     m_anim->Layout();
     m_anim->SetPos(rect.x, 500, 0);
     m_anim->SetHold(1500, m_anim->NumFrames() - 1);
     m_anim->SetFlags(0x14, true);
-    m_20 = 0;
+    m_snackId = 0;
 
     m_line1 = new TextBoard(0, 0, 0);
     m_line1->SetFont("VerdanaB20.tbf");
@@ -734,7 +723,7 @@ void SnackMessage::Start(const char* a, const char* b, int c)
 }
 
 // FUNCTION: PINBALL 0x00420cb0
-int SnackMessage::v30(int a, int b)
+int SnackMessage::GetDirtyRects(int a, int b)
 {
     if (a) {
         if (b != 3)
@@ -759,12 +748,12 @@ int SnackMessage::v30(int a, int b)
 void SnackMessage::SetSnack(int id)
 {
     if (m_anim)
-        m_anim->v18(id, -1);
+        m_anim->Select(id, -1);
 }
 
-extern TBRect g_47b170;                  // 0x0047b170  mode-message text area
+extern TBRect g_sbRect3;                  // 0x0047b170  mode-message text area
 
-// Layout inside g_47b170: title (top left), current score (top right), glowing
+// Layout inside g_sbRect3: title (top left), current score (top right), glowing
 // sub-line across the bottom half.
 // DECOMP: the x of the score and the y of the sub-line are written as r.x + r.w / 2 and
 // r.y + r.h / 2 (CSE'd with w/h); `w + r.x` / `h + r.y` give other registers.
@@ -772,14 +761,14 @@ extern TBRect g_47b170;                  // 0x0047b170  mode-message text area
 ModeMessage::ModeMessage()
 {
     SetRect(((ScoreBoard*)g_scoreBoard)->GetRect());
-    f18 = 2;
+    type = 2;
     m_anim = 0;
     m_text = 0;
     m_title = 0;
     m_score = 0;
     m_sub = 0;
     m_timer = 0;
-    TBRect r(g_47b170.x, g_47b170.y, g_47b170.w, g_47b170.h);
+    TBRect r(g_sbRect3.x, g_sbRect3.y, g_sbRect3.w, g_sbRect3.h);
 
     m_title = new TextBoard(0, 0, 0);
     m_title->SetFont("VerdanaB20.tbf");
@@ -858,7 +847,7 @@ void ModeMessage::Draw()
 {
     char digits[256];
     char score[256];
-    PBIntToStr(g_players[g_curPlayer].score, digits);
+    PBIntToStr((int)g_players[g_curPlayer].score, digits);
     PBAddCommas(digits, score);
     if (m_anim)
         m_anim->Draw();
@@ -916,7 +905,7 @@ void ModeMessage::Start(const char* a, const char* b, int c)
 }
 
 // FUNCTION: PINBALL 0x00421330
-int ModeMessage::v30(int a, int b)
+int ModeMessage::GetDirtyRects(int a, int b)
 {
     int n = (m_text != 0) + (m_title != 0) + (m_score != 0) + (m_timer != 0) + (m_sub != 0) +
             (m_anim != 0);
@@ -966,7 +955,7 @@ void ModeMessage::SetText(const char* s, TextEffect* e)
         m_text = new TextBoard(0, 0, 0);
         m_text->SetText(s);
         m_text->SetFont("VerdanaB24.tbf");
-        m_text->SetRect(&g_47b180);
+        m_text->SetRect(&g_sbRect0);
         m_text->color = TBMapColor(g_backBuf, 0x17fc8d8);
         if (!e)
             e = new ShadowEffect(0);
@@ -1038,14 +1027,14 @@ void __fastcall FXAnim_Release(TBAnim* a, int count);      // 0x004158b0
 // FUNCTION: PINBALL 0x004216f0
 BumpModeMessage::BumpModeMessage()
 {
-    f18 = 3;
+    type = 3;
     m_anim = 0;
     m_text = 0;
     m_title = 0;
     m_score = 0;
     m_timer = 0;
     m_bumpAnim = 0;
-    TBRect r = g_47b190;
+    TBRect r = g_sbRect1;
     SetRect(&r);
 
     m_title = new TextBoard(0, 0, 0);
@@ -1110,7 +1099,7 @@ void BumpModeMessage::Draw()
 {
     char digits[256];
     char score[256];
-    PBIntToStr(g_players[g_curPlayer].score, digits);
+    PBIntToStr((int)g_players[g_curPlayer].score, digits);
     PBAddCommas(digits, score);
     if (m_anim)
         m_anim->Draw();
@@ -1151,7 +1140,7 @@ void BumpModeMessage::Start(const char* a, const char* b, int c)
 }
 
 // FUNCTION: PINBALL 0x00421ac0
-int BumpModeMessage::v30(int a, int b)
+int BumpModeMessage::GetDirtyRects(int a, int b)
 {
     int n = (m_anim != 0) + 1;
     if (!a)
@@ -1189,7 +1178,7 @@ void BumpModeMessage::SetText(const char* s, TextEffect* e)
         m_text = new TextBoard(0, 0, 0);
         m_text->SetText(s);
         m_text->SetFont("VerdanaB24.tbf");
-        m_text->SetRect(&g_47b180);
+        m_text->SetRect(&g_sbRect0);
         m_text->color = TBMapColor(g_backBuf, 0x17fc8d8);
         if (!e)
             e = new ShadowEffect(0);
@@ -1299,7 +1288,7 @@ extern "C" __declspec(dllimport) unsigned long __stdcall timeGetTime(void);
 // FUNCTION: PINBALL 0x00421e30
 PinWheelMessage::PinWheelMessage()
 {
-    f18 = 6;
+    type = 6;
     m_title = 0;
     m_wheel = 0;
     m_text = 0;
@@ -1420,7 +1409,7 @@ void PinWheelMessage::SetText(const char* s, TextEffect* e)
         m_text = new TextBoard(0, 0, 0);
         m_text->SetText(s);
         m_text->SetFont("VerdanaB20.tbf");
-        m_text->SetRect(&g_47b180);
+        m_text->SetRect(&g_sbRect0);
         m_text->color = TBMapColor(g_backBuf, 0x17fc8d8);
         if (!e)
             e = new ShadowEffect(0);
@@ -1429,7 +1418,7 @@ void PinWheelMessage::SetText(const char* s, TextEffect* e)
 }
 
 // FUNCTION: PINBALL 0x004222e0
-int PinWheelMessage::v30(int a, int b)
+int PinWheelMessage::GetDirtyRects(int a, int b)
 {
     int n = (m_title != 0) + (m_wheel != 0) + (m_text != 0);
     if (!a)

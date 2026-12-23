@@ -44,17 +44,17 @@ bool CheatMatch(const char* s, const char* code)
 // FUNCTION: TBL6B 0x10001070
 int GetTableId()
 {
-    return g_api->GetOptions()->table;
+    return g_api->GetSettings()->table;
 }
 
-// Append animation id v to the replay list (max 4000). x/y are not used.
+// Append track-piece animation id `piece` to the replay list (max 4000). x/y are not used.
 // FUNCTION: TBL6B 0x10001080
-void Record(int v, int x, int y)
+void Record(int piece, int x, int y)
 {
-    g_api->fc0();
-    if (g_st.count < 4000) {
-        g_st.buf[g_st.count] = v;
-        g_st.count++;
+    g_api->KillAllSparkles();
+    if (g_st.pieceCount < 4000) {
+        g_st.pieces[g_st.pieceCount] = piece;
+        g_st.pieceCount++;
     }
 }
 
@@ -85,7 +85,7 @@ void SetLights(char on, int sel, char force)
 void RefreshLights()
 {
     if (!g_st.mode)
-        SetLights(1, g_st.sel, 0);
+        SetLights(1, g_st.lastLight, 0);
 }
 
 // endTimer callback (30.9 s after the first launch): switch to mode 1, show object 8
@@ -93,9 +93,9 @@ void RefreshLights()
 // FUNCTION: TBL6B 0x10001170
 void StartReplay()
 {
-    g_disp->v7c(0);
-    g_disp->v78(-1);
-    if (g_st.count < 2) {
+    g_disp->SetTimerVisible(0);
+    g_disp->SetTimerId(-1);
+    if (g_st.pieceCount < 2) {
         g_api->SetTimer(2.0f, StartReplay);
         return;
     }
@@ -103,18 +103,18 @@ void StartReplay()
     g_st.mode = 1;
     SetLights(0, 0, 1);
     g_api->PlaySound(0xc84, 0, 100, 0, 0, -1);
-    g_api->f13c(0x33, 0, -1);
-    g_api->fc0();
-    g_api->fb8(399, 199, 30000, 50);
-    g_disp->v58(5, 0x4f1f, 4, 0);
-    g_api->Animate(1, 3, 0xf, 0, 0x40000, 0, -1, 0, 0, 0, 0, 0, 1);
+    g_api->QueueMusic(0x33, 0, -1);
+    g_api->KillAllSparkles();
+    g_api->StartSparkle(399, 199, 30000, 50);
+    g_disp->Message4(5, 0x4f1f, 4, 0);
+    g_api->StartAnimEx(1, 3, 0xf, 0, 0x40000, 0, -1, 0, 0, 0, 0, 0, 1);
 }
 
 // FUNCTION: TBL6B 0x10001270
 void GameTimeout()
 {
     g_st.timer = 0;
-    g_api->f168(0);
+    g_api->LampStop(0);
 }
 
 // Gauge callback for f164: time left on the game timer scaled to 50..250.
@@ -124,12 +124,12 @@ int TimeGauge()
     int left = 2000;
     if (g_st.timer)
         left = g_api->TimerLeft(g_st.timer);
-    int v = left * 50;
-    if (v < 50)
+    int gauge = left * 50;
+    if (gauge < 50)
         return 50;
-    if (v > 250)
+    if (gauge > 250)
         return 250;
-    return v;
+    return gauge;
 }
 
 // Back to TBL6MAIN: won = 2 if enough shots were made or the station was reached.
@@ -137,8 +137,8 @@ int TimeGauge()
 void EndGame()
 {
     for (int i = 0; i < 10; i++)
-        g_api->f134(0xc85);
-    if (g_api->f140()) {
+        g_api->StopSound(0xc85);
+    if (g_api->MusicBusy()) {
         g_api->SetTimer(2.0f, EndGame);
         return;
     }
@@ -147,19 +147,19 @@ void EndGame()
         won = 0;
     else
         won = 2;
-    g_disp->v7c(0);
-    g_disp->v78(-1);
-    g_disp->v60();
-    g_disp->v5c(-1);
-    g_disp->v44(5, 0x4f21, 0, 0);
-    g_api->fc8();
-    g_api->f9c("TBL6MAIN", 1, won);
+    g_disp->SetTimerVisible(0);
+    g_disp->SetTimerId(-1);
+    g_disp->StopMode();
+    g_disp->StopMessage(-1);
+    g_disp->Interrupt1(5, 0x4f21, 0, 0);
+    g_api->EnableServe();
+    g_api->SetTable("TBL6MAIN", 1, won);
 }
 
 // Common handler for the eight shots. obj = colliding object, x/y = screen position
-// (unused), n = track-piece animation id, msg = message string id, idx = light 1..8.
+// (unused), piece = track-piece animation id, msg = message string id, light = 1..8.
 // FUNCTION: TBL6B 0x100013b0
-void ButtonHit(int obj, int x, int y, int n, int msg, int idx)
+void ButtonHit(int obj, int x, int y, int piece, int msg, int light)
 {
     if (g_st.tilt)
         return;
@@ -174,15 +174,15 @@ void ButtonHit(int obj, int x, int y, int n, int msg, int idx)
         g_api->PlaySound(g_st.streak + 0xc8c, 0, 100, 0, 0, -1);
         g_st.streak++;
     } else {
-        int r = g_st.missCount % 3;
+        int r = g_st.newShotCount % 3;
         g_st.mult = 1;
         g_st.streak = 0;
         g_api->PlaySound(r + 0xc88, 0, 100, 0, 0, -1);
-        g_st.missCount++;
+        g_st.newShotCount++;
     }
     g_st.lastHit = obj;
-    g_st.sel = idx;
-    SetLights(0, idx, 0);
+    g_st.lastLight = light;
+    SetLights(0, light, 0);
     if (g_st.refreshTimer)
         g_api->KillTimer(g_st.refreshTimer);
     g_st.refreshTimer = g_api->SetTimer(1.5f, RefreshLights);
@@ -190,10 +190,10 @@ void ButtonHit(int obj, int x, int y, int n, int msg, int idx)
     g_api->AddScore(pts);
     int reps = (msg == 0x4f28) + 1;     // double dip records its piece twice
     for (int i = reps; i > 0; i--)
-        Record(n, x, y);
+        Record(piece, x, y);
     g_st.hits++;
-    g_disp->v5c(-1);
-    g_disp->v48(4, msg, 0, 0x4e3e, pts, idx + 0x4f7d, 0, 2, 0, 0, 0x48);
+    g_disp->StopMessage(-1);
+    g_disp->Message(4, msg, 0, 0x4e3e, pts, light + 0x4f7d, 0, 2, 0, 0, 0x48);
 }
 
 // FUNCTION: TBL6B 0x10001570
@@ -207,69 +207,69 @@ void TableTilt()
 // FUNCTION: TBL6B 0x10001580
 void PlayVoice(int vol)
 {
-    g_api->PlaySound(g_api->Random(5) + 0xd47, 0, vol, 0, 0, -1);
+    g_api->PlaySound(g_api->RandUnsigned(5) + 0xd47, 0, vol, 0, 0, -1);
 }
 
 // Animation callback (ev 1 = frame advanced): clears g_st.anim on the last frame and
 // plays sound cues at fixed frames of each track-piece animation; voices only in replay.
 // FUNCTION: TBL6B 0x100015b0
-char AnimEvent(int ev, TblAnim* a)
+char AnimEvent(int ev, TblAnim* anim)
 {
     if (ev == 1) {
-        if (a->frame == a->nframes - 1)
+        if (anim->frame == anim->nframes - 1)
             g_st.anim = 0;
-        switch (a->id) {
+        switch (anim->id) {
         case 4:
-            if (g_api->f138(0xc85) == 0) {
-                g_api->f134(0xc85);
+            if (g_api->IsSoundPlaying(0xc85) == 0) {
+                g_api->StopSound(0xc85);
                 g_api->PlaySound(0xc85, 0, 100, 1, 0, -1);
                 return 1;
             }
             break;
         case 5:
         case 6:
-            if (a->frame == 1)
+            if (anim->frame == 1)
                 g_api->PlaySound(0xd1b, 0, 100, 0, 0, -1);
-            if (g_st.mode == 3 && a->frame == 0x2e) {
+            if (g_st.mode == 3 && anim->frame == 0x2e) {
                 PlayVoice(90);
                 return 1;
             }
             break;
         case 7:
         case 8:
-            if (g_st.mode == 3 && a->frame == 0x12) {
+            if (g_st.mode == 3 && anim->frame == 0x12) {
                 PlayVoice(70);
                 return 1;
             }
             break;
         case 9:
         case 10:
-            if (a->frame == 1)
+            if (anim->frame == 1)
                 g_api->PlaySound(0xd1b, 0, 100, 0, 0, -1);
-            if (g_st.mode == 3 && a->frame == 0x20) {
+            if (g_st.mode == 3 && anim->frame == 0x20) {
                 PlayVoice(100);
                 return 1;
             }
             break;
         case 11:
-            if (g_st.mode == 3 && a->frame == 10) {
+            if (g_st.mode == 3 && anim->frame == 10) {
                 PlayVoice(80);
                 return 1;
             }
             break;
         case 13:
-            if (a->frame == 1) {
+            if (anim->frame == 1) {
                 g_api->PlaySound(0xcea, 0, 100, 0, 0, -1);
-                g_api->f134(0xc85);
+                g_api->StopSound(0xc85);
                 g_api->PlaySound(0xc85, 0, 100, 1, 0, -1);
                 return 1;
             }
             break;
         case 14:
-            if (a->frame == 0x28)
+            if (anim->frame == 0x28)
                 g_api->PlaySound(0xcea, 0, 100, 0, 0, -1);
-            if (a->frame == 0x46)
-                g_api->f134(0xc85);
+            if (anim->frame == 0x46)
+                g_api->StopSound(0xc85);
             break;
         }
     }
@@ -288,54 +288,54 @@ void LaunchBall();
 // FUNCTION: TBL6B 0x100017c0
 void TableStart()
 {
-    g_api->f70(&g_st, sizeof(g_st));
-    g_st.opts = g_api->GetOptions();
-    g_api->f13c(0x31, 0, -1);
-    g_api->f13c(0x32, 0, -1);
-    g_api->f164(0, 100, 0, 1, TimeGauge);
-    g_api->fc4();
-    g_api->fcc(1);
-    g_api->f28(0, 0);
+    g_api->Zero(&g_st, sizeof(g_st));
+    g_st.opts = g_api->GetSettings();
+    g_api->QueueMusic(0x31, 0, -1);
+    g_api->QueueMusic(0x32, 0, -1);
+    g_api->Blink(0, 100, 0, 1, TimeGauge);
+    g_api->DisableServe();
+    g_api->SetFlippersVisible(1);
+    g_api->AwardExtraBall(0, 0);
     g_api->SetTimer(8.0f, LaunchBall);
     g_api->PlaySound(0xc80, 0, 100, 0, 0, -1);
-    g_api->f120(1, 2, 0, 4, -1, 0, 0);
-    g_st.state = 1;
-    g_disp->v8c();
-    g_disp->v80(0);
-    g_disp->v60();
-    g_disp->v5c(-1);
-    g_disp->v4c(2, 0x4eab, 0x4eac, 0, 0x4f62, 0, 0, 0);
-    g_st.speed = GetTableId() == 16 ? 30 : 15;
+    g_api->DrawFrame(1, 2, 0, 4, -1, 0, 0);
+    g_st.launchState = 1;
+    g_disp->ResetTimer();
+    g_disp->SetTimerFrame(0);
+    g_disp->StopMode();
+    g_disp->StopMessage(-1);
+    g_disp->Message3T(2, 0x4eab, 0x4eac, 0, 0x4f62, 0, 0, 0);
+    g_st.animSpeed = GetTableId() == 16 ? 30 : 15;
     SetLights(1, 0, 1);
     Record(12, -1, -1);     // list always begins with piece 12
 }
 
-char LaunchDone(int ev, TblAnim* a);
+char LaunchDone(int ev, TblAnim* anim);
 
 // Plays the launch animation; LaunchDone puts the ball in play at frame 13.
 // FUNCTION: TBL6B 0x10001930
 void LaunchBall()
 {
-    if (g_st.state == 0)
-        g_st.state = 2;
+    if (g_st.launchState == 0)
+        g_st.launchState = 2;
     g_api->PlaySound(0xcea, 0, 100, 0, 0, -1);
-    g_api->Animate(1, 1, 0xc, 0, 0x800000, 0x80, 0, LaunchDone, 0, 0, 0, 0, 1);
+    g_api->StartAnimEx(1, 1, 0xc, 0, 0x800000, 0x80, 0, LaunchDone, 0, 0, 0, 0, 1);
 }
 
 // On frame 13 of the launch: place and fire the ball, and start the 30.9 s end timer
 // and the game timer (timeScale seconds) the first time.
 // FUNCTION: TBL6B 0x10001990
-char LaunchDone(int ev, TblAnim* a)
+char LaunchDone(int ev, TblAnim* anim)
 {
-    if (ev == 1 && a->frame == 0xd) {
-        g_st.state = 3;
-        PBBall* b = g_api->GetPlungerBall();
-        g_api->SetBallPos(b, 7300.0f, 7105.0f, 1240.0f);
-        g_api->SetBallVel(b, -83.0f, -55.699997f, 0.0f);
+    if (ev == 1 && anim->frame == 0xd) {
+        g_st.launchState = 3;
+        PBBall* ball = g_api->GetPlungerBall();
+        g_api->SetPosition(ball, 7300.0f, 7105.0f, 1240.0f);
+        g_api->SetVelocity(ball, -83.0f, -55.699997f, 0.0f);
         if (!g_st.endTimer) {
             g_st.endTimer = g_api->SetTimer(30.9f, StartReplay);
-            g_disp->v78(g_st.endTimer);
-            g_disp->v7c(1);
+            g_disp->SetTimerId(g_st.endTimer);
+            g_disp->SetTimerVisible(1);
         }
         if (!g_st.started) {
             g_st.timer = g_api->SetTimer((float)g_st.opts->timeScale, GameTimeout);
@@ -348,7 +348,7 @@ char LaunchDone(int ev, TblAnim* a)
 // FUNCTION: TBL6B 0x10001a70
 void TableSounds(int arg)
 {
-    g_api->f154(kSounds, arg);
+    g_api->LoadSounds(kSounds, arg);
 }
 
 // FUNCTION: TBL6B 0x10001a90
@@ -365,86 +365,86 @@ int TableQuery()
 // FUNCTION: TBL6B 0x10001aa0
 void TableUpdate()
 {
-    static int s_prevA = -1;
-    static int s_prevB = -1;
+    static int s_prevButton0 = -1;
+    static int s_prevButton1 = -1;
     g_st.frame++;
     for (int i = 0; i < 8; i++) {
         int id = i + 15;
-        int st = g_st.light[i];
-        int v = kLightVal[i];
+        int lightState = g_st.light[i];
+        int lightVal = kLightVal[i];
         int bright = GetTableId() == 16 ? 0x400 : 0;
-        g_api->f120(1, id, 0, 0x10, -1, 0, 0);
-        int k;
-        switch (st) {
+        g_api->DrawFrame(1, id, 0, 0x10, -1, 0, 0);
+        int animFrame;
+        switch (lightState) {
         case 0:     // on: cycling frames 5..19
             if (g_st.opts->level < 75)
                 bright = 0;
-            k = g_st.frame / 3 % 15;
-            g_api->f120(1, id, 2, 0x80, -1, 0, 0);
-            g_api->f120(1, id, k + 5, bright, v, 0, 0);
+            animFrame = g_st.frame / 3 % 15;
+            g_api->DrawFrame(1, id, 2, 0x80, -1, 0, 0);
+            g_api->DrawFrame(1, id, animFrame + 5, bright, lightVal, 0, 0);
             break;
         case 1:
-            g_api->f120(1, id, 4, 0x80, -1, 0, 0);
-            g_api->f120(1, id, 0x15, bright, v, 0, 0);
+            g_api->DrawFrame(1, id, 4, 0x80, -1, 0, 0);
+            g_api->DrawFrame(1, id, 0x15, bright, lightVal, 0, 0);
             break;
         case 3:     // last shot: blink
-            k = g_st.frame / 6 % 2 ? 20 : 5;
-            if (k == 20)
+            animFrame = g_st.frame / 6 % 2 ? 20 : 5;
+            if (animFrame == 20)
                 bright = 0;
-            g_api->f120(1, id, 3, 0x80, -1, 0, 0);
-            g_api->f120(1, id, k, bright, v, 0, 0);
+            g_api->DrawFrame(1, id, 3, 0x80, -1, 0, 0);
+            g_api->DrawFrame(1, id, animFrame, bright, lightVal, 0, 0);
             break;
         case 2:
-            g_api->f120(1, id, 1, 0x80, -1, 0, 0);
+            g_api->DrawFrame(1, id, 1, 0x80, -1, 0, 0);
             break;
         }
     }
     if (g_st.mode == 3) {
-        g_api->f1bc(g_blink++ & 0x10 ? 1 : 0);
-        int a = g_api->GetInput(0)->button;
-        int b = g_api->GetInput(1)->button;
-        if (s_prevA == 0 && s_prevB == 0 && (a > 0 || b > 0) && g_st.playIdx > 2) {
-            g_st.playIdx = g_st.count;
+        g_api->ShowPaused(g_blink++ & 0x10 ? 1 : 0);
+        int button0 = g_api->GetFlipper(0)->button;
+        int button1 = g_api->GetFlipper(1)->button;
+        if (s_prevButton0 == 0 && s_prevButton1 == 0 && (button0 > 0 || button1 > 0) && g_st.playIdx > 2) {
+            g_st.playIdx = g_st.pieceCount;
             if (g_st.anim) {
                 g_api->StopAnim(g_st.anim);
                 g_st.anim = 0;
             }
         }
-        s_prevA = a;
-        s_prevB = b;
+        s_prevButton0 = button0;
+        s_prevButton1 = button1;
     }
     if (g_st.anim)
         return;
-    if (g_st.playIdx >= g_st.count) {
+    if (g_st.playIdx >= g_st.pieceCount) {
         switch (g_st.mode) {
         case 0:
-            g_st.anim = g_api->Animate(1, g_st.lastHit ? 4 : 12, 0x1e, 0, 0x800000, 0, -1, AnimEvent, 0, 0, 0, 0, 1);
+            g_st.anim = g_api->StartAnimEx(1, g_st.lastHit ? 4 : 12, 0x1e, 0, 0x800000, 0, -1, AnimEvent, 0, 0, 0, 0, 1);
             return;
         case 1:
-            g_st.anim = g_api->Animate(1, 4, 0x1e, 0, 0x800000, 0, -1, AnimEvent, 0, 0, 0, 0, 1);
+            g_st.anim = g_api->StartAnimEx(1, 4, 0x1e, 0, 0x800000, 0, -1, AnimEvent, 0, 0, 0, 0, 1);
             return;
         case 2:
             g_st.playIdx = 0;
             g_st.mode = 3;
-            g_api->f13c(0x2f, 0, -1);
-            g_api->f13c(0x2b, 0, -1);
+            g_api->QueueMusic(0x2f, 0, -1);
+            g_api->QueueMusic(0x2b, 0, -1);
             return;
         case 3:
             g_api->SetTimer(1.0f, EndGame);
-            g_api->f13c(0x34, 0, -1);
-            if (g_st.count)
+            g_api->QueueMusic(0x34, 0, -1);
+            if (g_st.pieceCount)
                 g_api->PlaySound(0xc86, 0, 100, 0, 0, -1);
-            g_api->f120(1, 0xc, 0, 4, -1, 0, 0);
+            g_api->DrawFrame(1, 0xc, 0, 4, -1, 0, 0);
             g_st.mode = 4;
             return;
         case 4:
             return;
         }
     } else {
-        int n = g_st.buf[g_st.playIdx++];   // negative entries are skipped
-        if (n >= 0) {
-            g_st.anim = g_api->Animate(1, n, g_st.speed, 0, 0x800000, 0, -1, AnimEvent, 0, 0, 0, 0, 1);
-            g_st.playing = n;
+        int piece = g_st.pieces[g_st.playIdx++];   // negative entries are skipped
+        if (piece >= 0) {
+            g_st.anim = g_api->StartAnimEx(1, piece, g_st.animSpeed, 0, 0x800000, 0, -1, AnimEvent, 0, 0, 0, 0, 1);
+            g_st.playingPiece = piece;
         }
     }
 }
@@ -452,8 +452,8 @@ void TableUpdate()
 // FUNCTION: TBL6B 0x10001ed0
 extern "C" void Collide_Balltrap(PBBall* ball)
 {
-    g_api->SetBallPos(ball, 5275.0f, 5850.0f, 380.0f);
-    g_api->SetBallVel(ball, 0.0f, 0.0f, 0.0f);
+    g_api->SetPosition(ball, 5275.0f, 5850.0f, 380.0f);
+    g_api->SetVelocity(ball, 0.0f, 0.0f, 0.0f);
 }
 
 // Ball drained: relaunched while the game timer runs (lockLimit times at most);
@@ -468,11 +468,11 @@ extern "C" void Collide_Ballout(PBBall* ball)
         if (g_st.timer) {
             ball->active = 0;
             LaunchBall();
-            g_api->f13c(0x5b, 1, -1);
+            g_api->QueueMusic(0x5b, 1, -1);
             return;
         }
     } else {
-        TblPair* p = g_api->f7c();
+        TblPair* p = g_api->GetCurPlayer();
         if (p->b == 0 && p->a == 0) {
             ball->active = 0;
             g_api->GetGame()->flag28 = 1;
@@ -480,9 +480,9 @@ extern "C" void Collide_Ballout(PBBall* ball)
         }
     }
     g_api->SetTimer(1.0f, EndGame);
-    g_api->fc4();
-    g_api->f5c(ball, 100.0f);
-    g_api->f60(ball, 100.0f);
+    g_api->DisableServe();
+    g_api->SetBallTimer(ball, 100.0f);
+    g_api->SetBallTimer2(ball, 100.0f);
 }
 
 // The station: ends the build. Scores 100000 + 10000 per recorded piece and moves to
@@ -491,17 +491,17 @@ extern "C" void Collide_Ballout(PBBall* ball)
 extern "C" void Collide_Station(PBBall* ball)
 {
     ball->active = 0;
-    g_api->f5c(ball, 1.5f);
-    g_api->fc0();
-    g_api->fc4();
+    g_api->SetBallTimer(ball, 1.5f);
+    g_api->KillAllSparkles();
+    g_api->DisableServe();
     g_api->PlaySound(0xc86, 0, 100, 0, 0, -1);
-    int pts = g_st.count * 10000 + 100000;
+    int pts = g_st.pieceCount * 10000 + 100000;
     g_api->AddScore(pts);
-    g_disp->v60();
-    g_disp->v5c(-1);
-    g_disp->v48(4, 0x4f20, 0, 0x4e3e, pts, 0, 0, 3, 0, 0, 0x48);
-    g_disp->v58(5, 0x4ead, 2, 0);
-    g_disp->v4c(2, 0x4eab, 0x4ead, 0, 0x4f62, 0, 0, 0);
+    g_disp->StopMode();
+    g_disp->StopMessage(-1);
+    g_disp->Message(4, 0x4f20, 0, 0x4e3e, pts, 0, 0, 3, 0, 0, 0x48);
+    g_disp->Message4(5, 0x4ead, 2, 0);
+    g_disp->Message3T(2, 0x4eab, 0x4ead, 0, 0x4f62, 0, 0, 0);
     Record(14, -1, -1);
     g_st.mode = 2;
     g_st.stationHit = 1;
@@ -560,17 +560,17 @@ extern "C" void Collide_Right_Helix(PBBall* ball)
 void TableEnd()
 {
     if (g_api)
-        g_api->f1bc(-1);
+        g_api->ShowPaused(-1);
 }
 
 // TblDesc::Cheat: the one code gives a 180 s game timer.
 // FUNCTION: TBL6B 0x100022b0
-int TableCheat(const char* s, int a2, int a3, char** msg)
+int TableCheat(const char* code, int sound, int msgId, char** str)
 {
     char on = g_api->GetGame()->cheatsOn;
-    if (CheatMatch(s, "I1MaA5BCO0z^o#")) {
+    if (CheatMatch(code, "I1MaA5BCO0z^o#")) {
         if (on)
-            *msg = g_cheatMsg;
+            *str = g_cheatMsg;
         if (g_st.timer)
             g_api->KillTimer(g_st.timer);
         g_st.timer = g_api->SetTimer(180.0f, GameTimeout);
@@ -583,33 +583,33 @@ int TableCheat(const char* s, int a2, int a3, char** msg)
 extern "C" void InitTable(TblApi* api, TblDesc** out)
 {
     g_api = api;
-    g_disp = api->GetDisplay();
-    g_desc.f00 = 3;
-    g_desc.f04 = 2;
-    g_desc.f08 = 1;
-    g_desc.f0c = 0;
-    g_desc.f10 = 0;
-    g_desc.f18 = 0xc1c;
-    g_desc.f14 = 0xc1c;
-    g_desc.f1c = 100.0f;
-    g_desc.f20 = 100.0f;
+    g_disp = api->GetScoreBoard();
+    g_desc.tableNum = 3;
+    g_desc.animCycle = 2;
+    g_desc.numLights = 1;
+    g_desc.numAmbients = 0;
+    g_desc.reserved10 = 0;
+    g_desc.plungerSound = 0xc1c;
+    g_desc.launchSound = 0xc1c;
+    g_desc.launchMin = 100.0f;
+    g_desc.launchMax = 100.0f;
     g_desc.Start = TableStart;
-    g_desc.f28 = ResetOuts;
-    g_desc.f44 = 0;
-    g_desc.f2c = 0;
+    g_desc.NewBall = ResetOuts;
+    g_desc.FlipperKey = 0;
+    g_desc.Save = 0;
     g_desc.End = TableEnd;
     g_desc.Tilt = TableTilt;
     g_desc.Update = TableUpdate;
     g_desc.Sounds = TableSounds;
     g_desc.Query = TableQuery;
-    g_desc.f4c = 0;
-    g_desc.f50 = 0;
+    g_desc.BallStuck = 0;
+    g_desc.reserved50 = 0;
     g_desc.Cheat = TableCheat;
-    g_desc.f54 = 0xfa8;
-    g_desc.f58 = 1;
-    g_desc.f5c = 0;
-    g_desc.f60 = -1;
-    g_desc.f64 = 0;
-    g_desc.f68 = 6;
+    g_desc.music = 0xfa8;
+    g_desc.maxSavedBalls = 1;
+    g_desc.extraBallSound = 0;
+    g_desc.extraBallLamp = -1;
+    g_desc.extraBallMusic = 0;
+    g_desc.revision = 6;
     *out = &g_desc;
 }

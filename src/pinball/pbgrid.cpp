@@ -6,7 +6,7 @@
 //
 // Object types (PBWire::m_20): 3/4 = triggers (no bounce, fire Collide_<name> on entry), 7 =
 // ignored here, anything else = solid. Objects without flag 0x1000000 are skipped; the low
-// bits of m_flags record which balls (PBBall::m_80) are currently inside a trigger.
+// bits of m_flags record which balls (PBBall::m_mask) are currently inside a trigger.
 #include <math.h>
 #include <string.h>
 #include "pinball/pbcore.h"
@@ -113,7 +113,7 @@ bool __fastcall RayPlane(const Vec3& n, const Vec3& dir, float d, const Vec3& p,
     return true;
 }
 
-// m_hitPoint = where g_curBall's contact point (m_24) meets the current polygon's plane along
+// m_hitPoint = where g_curBall's contact point (m_contact) meets the current polygon's plane along
 // its velocity.
 // FUNCTION: PINBALL 0x00406b10
 bool BallPlaneHit()
@@ -128,7 +128,7 @@ bool BallPlaneHit()
     Vec3 hit;
     Vec3& v = g_curBall->m_hitVert;
     float d = -(n.x * v.x + n.y * v.y + n.z * v.z);
-    if (!RayPlane(n, dir, d, g_curBall->m_24, hit))
+    if (!RayPlane(n, dir, d, g_curBall->m_contact, hit))
         return false;
     g_curBall->m_hitPoint = hit;
     return true;
@@ -184,9 +184,9 @@ void GridAllBalls();
 PBCollision* __fastcall NextCollision();
 bool ResolveCollision();
 void __fastcall MoveBalls();                   // 0x00402a70 (pb3d.cpp)
-extern unsigned g_47bb5c;           // 0x0047bb5c current ball mask
+extern unsigned g_curBallMask;           // 0x0047bb5c current ball mask
 extern const Vec3 kZeroVec2;        // 0x004664d8
-extern PBWire* g_tableObjects;      // 0x00489414 (== g_table->m_wires)
+extern PBWire* g_objects;      // 0x00489414 (== g_table->m_wires)
 
 // Runs n physics steps: timers, ball-ball, flippers, ball-table collisions (nearest first),
 // then the moves.
@@ -211,23 +211,23 @@ void __fastcall PhysicsSteps(unsigned n)
     }
 }
 
-// Expires the m_70 hold (lifting the ball out of anything it now overlaps) and the m_74 park
+// Expires the m_holdUntil hold (lifting the ball out of anything it now overlaps) and the m_parkUntil park
 // timer; clears every ball's per-step hit flag.
 // FUNCTION: PINBALL 0x004070b0
 void UpdateBallTimers()
 {
-    int now = g_frameTime;
+    int now = g_curTime;
     for (int i = 0; i < PB_MAX_BALLS; i++) {
         PBBall* b = &g_balls[i];
         if (b->m_active) {
             b->m_hit = 0;
-            if (b->m_70 && b->m_70 < now) {
+            if (b->m_holdUntil && b->m_holdUntil < now) {
                 while (b->CheckMove(kZeroVec2))
                     b->m_pos.z += 380.0f;
-                b->m_70 = 0;
+                b->m_holdUntil = 0;
             }
-            if (b->m_74 && b->m_74 < now)
-                b->m_74 = 0;
+            if (b->m_parkUntil && b->m_parkUntil < now)
+                b->m_parkUntil = 0;
         }
     }
 }
@@ -241,7 +241,7 @@ void GridAllBalls()
     for (int i = 0; i < PB_MAX_BALLS; i++) {
         g_curBall = &g_balls[i];
         if (g_curBall->m_active) {
-            g_47bb5c = g_curBall->m_80;
+            g_curBallMask = g_curBall->m_mask;
             GridCheckBall();
         }
     }
@@ -274,36 +274,36 @@ void __fastcall GridCheckBall()
         FollowWire(g_curBall);
         return;
     }
-    if (g_curBall->m_70 || g_curBall->m_speedSq == 0.0f || g_curBall->m_gridCell == -1)
+    if (g_curBall->m_holdUntil || g_curBall->m_speedSq == 0.0f || g_curBall->m_gridCell == -1)
         return;
     PBGridCell* cell = &g_table->m_grid->m_cells[g_curBall->m_gridCell];
     for (int i = 0; i < cell->m_count; i++) {
-        PBWire* obj = &g_tableObjects[((PBGridEntry*)cell->m_data)[i].obj];
+        PBWire* obj = &g_objects[((PBGridEntry*)cell->m_data)[i].obj];
         if (!(obj->m_flags & 0x1000000))   // object disabled
             continue;
-        switch (obj->m_20) {
+        switch (obj->m_type) {
         case 3:
         case 4:
             if (!obj->Contains()) {   // trigger: fires once on entry, re-arms when the ball leaves
-                obj->m_flags &= ~g_47bb5c;
+                obj->m_flags &= ~g_curBallMask;
             reset:
                 // DECOMP: dead edges (no code), found by tools/edgegrid.py: a back edge from the end of the
                 // DECOMP: BallPlaneHit block into this arm and one from here to the switch end give the &=
                 // DECOMP: arm its own g_curBall reload and the original block layout (0.920 -> match).
                 if (0) goto next;
-            } else if (!(g_47bb5c & obj->m_flags)) {
-                obj->m_flags |= g_47bb5c;
-                g_curBall->m_6c = ((PBGridEntry*)cell->m_data)[i].obj;
+            } else if (!(g_curBallMask & obj->m_flags)) {
+                obj->m_flags |= g_curBallMask;
+                g_curBall->m_lastObject = ((PBGridEntry*)cell->m_data)[i].obj;
                 if (obj->m_onEnd)
                     obj->m_onEnd(g_curBall);
-                if (!g_curBall->m_active || g_curBall->m_70)
+                if (!g_curBall->m_active || g_curBall->m_holdUntil)
                     return;
             }
             break;
         case 7:
             break;
         default: {
-            unsigned short* poly = (unsigned short*)((char*)obj->m_28 + ((PBGridEntry*)cell->m_data)[i].poly * 12);
+            unsigned short* poly = (unsigned short*)((char*)obj->m_polys + ((PBGridEntry*)cell->m_data)[i].poly * 12);
             Vec3* verts = g_table->m_verts;
             if (poly[5] == 0xffff)   // no normal
                 break;
@@ -407,9 +407,9 @@ bool ResolveCollision()
         return false;
     }
     if (g_curCollision->m_obj > 0) {
-        g_curBall->m_6c = g_curCollision->m_obj;
-        if (g_tableObjects[g_curCollision->m_obj].m_onEnd)
-            g_tableObjects[g_curCollision->m_obj].m_onEnd(g_curBall);
+        g_curBall->m_lastObject = g_curCollision->m_obj;
+        if (g_objects[g_curCollision->m_obj].m_onEnd)
+            g_objects[g_curCollision->m_obj].m_onEnd(g_curBall);
         *(volatile int*)&g_curBall->m_active;
     }
     return true;
@@ -438,12 +438,12 @@ bool PBBall::GridCheck(Vec3 d)
     g_curCollision = &g_collisions[g_numCollisions];
     PBGridCell* cell = &g_table->m_grid->m_cells[g_curBall->m_gridCell];
     for (int i = 0; i < cell->m_count; i++) {
-        PBWire* obj = &g_tableObjects[((PBGridEntry*)cell->m_data)[i].obj];
+        PBWire* obj = &g_objects[((PBGridEntry*)cell->m_data)[i].obj];
         if (!(obj->m_flags & 0x1000000))
             continue;
-        if (obj->m_20 >= 3 && obj->m_20 <= 4)
+        if (obj->m_type >= 3 && obj->m_type <= 4)
             continue;
-        unsigned short* poly = (unsigned short*)((char*)obj->m_28 + ((PBGridEntry*)cell->m_data)[i].poly * 12);
+        unsigned short* poly = (unsigned short*)((char*)obj->m_polys + ((PBGridEntry*)cell->m_data)[i].poly * 12);
         Vec3* verts = g_table->m_verts;
         if (poly[5] == 0xffff)
             continue;
@@ -497,7 +497,7 @@ bool PBBall::GridCheck(Vec3 d)
 }
 
 // Highest floor point straight below the ball (ray 6000 units down through upward-facing
-// polygons). Also stores the ball's height above it in m_8c.
+// polygons). Also stores the ball's height above it in m_floorZ.
 // DECOMP: Matched by writing the downward ray as `m_vel.z = -best` (the source reference to best,
 // DECOMP: not the dot's spelling, sets the z term's operand order).
 // FUNCTION: PINBALL 0x00407b10
@@ -520,12 +520,12 @@ Vec3 PBBall::FloorPoint()
     PBGridCell* cell = &g_table->m_grid->m_cells[c];
     for (int i = 0; i < cell->m_count; i++) {
         PBGridEntry* e = &((PBGridEntry*)cell->m_data)[i];
-        PBWire* obj = &g_tableObjects[e->obj];
+        PBWire* obj = &g_objects[e->obj];
         if (!(obj->m_flags & 0x1000000))
             continue;
-        if (obj->m_20 >= 3 && obj->m_20 <= 4)
+        if (obj->m_type >= 3 && obj->m_type <= 4)
             continue;
-        unsigned short* poly = (unsigned short*)((char*)obj->m_28 + e->poly * 12);
+        unsigned short* poly = (unsigned short*)((char*)obj->m_polys + e->poly * 12);
         Vec3* verts = g_table->m_verts;
         if (poly[5] == 0xffff)
             continue;
@@ -544,6 +544,6 @@ Vec3 PBBall::FloorPoint()
         }
     }
     m_vel = vel;
-    m_8c = m_pos.z - r.z;
+    m_floorZ = m_pos.z - r.z;
     return r;
 }

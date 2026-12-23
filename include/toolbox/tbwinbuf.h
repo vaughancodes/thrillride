@@ -13,14 +13,14 @@ public:
     TBBuffer(int w, int h, int depth, int alloc);          // 0x418a30
     virtual ~TBBuffer();                                   // 0  (dtor 0x418c40)
     virtual void Invalidate(RECT* r);                      // 1  0x419010 (r = {x, y, w, h})
-    virtual void Lock(int a);                              // 2
-    virtual void Unlock(int a);                            // 3
-    virtual void SetPalette(int how);                       // 4  (TBWinBuffer: realize; 1 arg)
-    virtual void SetColors(TBPalette* p);                  // 5  0x419df0
+    virtual void Lock(int wantDC);                         // 2
+    virtual void Unlock(int wantDC);                       // 3
+    virtual void RealizePalette(int how);                      // 4  (TBWinBuffer: realize; 1 arg)
+    virtual void SetPalette(TBPalette* p);                 // 5  0x419df0
     virtual void DrawBitmap(void* bmp, int x, int y, int flags); // 6
     virtual void FillRect(RECT* r);                        // 7
     virtual HDC GetDC();                                   // 8  0x419e10
-    virtual void v24(int a);                               // 9
+    virtual void ReleaseDC(int dc);                            // 9
     virtual HWND GetWindow();                              // 10 0x419e10
     virtual void Paint(HWND wnd, HDC dc);                  // 11 0x41ca80
 
@@ -46,7 +46,9 @@ public:
     int m_originY;        // +0x40
     unsigned int m_color; // +0x44
     unsigned int m_flags; // +0x48 0x40: stretch to window
-    int m_4c, m_50, m_54, m_58, m_5c;
+    int m_rgbR, m_rgbG, m_rgbB; // +0x4c
+    int m_pixelFormat;    // +0x58 0x22b = 555, 0x235 = 565
+    int m_font;           // +0x5c TBFont* for DrawText
 };
 
 // vtable 0x467844, size 0x7c
@@ -56,10 +58,10 @@ public:
     TBWinBuffer(HWND wnd, int bits, int alloc);            // 0x4392c0
     virtual ~TBWinBuffer();                                // 0  0x4393b0 (sdd 0x4392a0)
     virtual void Invalidate(RECT* r);                      // 1  0x439630
-    virtual void Lock(int a);                              // 2  0x439790
-    virtual void Unlock(int a);                            // 3  0x4397d0
-    virtual void SetPalette(int how);                       // 4  0x4398e0
-    virtual void SetColors(TBPalette* p);                  // 5  0x439b10
+    virtual void Lock(int wantDC);                         // 2  0x439790 (nonzero: get the window DC)
+    virtual void Unlock(int wantDC);                       // 3  0x4397d0
+    virtual void RealizePalette(int how);                      // 4  0x4398e0
+    virtual void SetPalette(TBPalette* p);                 // 5  0x439b10
     virtual HDC GetDC();                                   // 8  0x439b90
     virtual HWND GetWindow();                              // 10 (folded 0x43de80)
     virtual void Paint(HWND wnd, HDC dc);                  // 11 0x439850

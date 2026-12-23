@@ -127,7 +127,7 @@ bool TBBitmapTable::ReadBits(const char* path, int index)
 }
 
 // One compressed bitmap: u32 unpacked size, then a ReadPacked stream. The unpacked data keeps
-// its own int header (width at [3], height at [4], [6] -> unk10); [0] is replaced by the size.
+// its own int header (width at [3], height at [4], [6] -> flags); [0] is replaced by the size.
 // Returns 1, or 0 (bitmap cleared) if out of memory.
 // FUNCTION: PINBALL 0x0044e770
 int __fastcall TBReadPackedBitmap(TBFile* f, TBBitmap* b)
@@ -148,7 +148,7 @@ int __fastcall TBReadPackedBitmap(TBFile* f, TBBitmap* b)
     h[0] = size;
     b->width = (short)h[3];
     b->height = (short)h[4];
-    b->unk10 = (short)h[6];
+    b->flags = (short)h[6];
     return 1;
 }
 
@@ -320,7 +320,7 @@ int __fastcall TBReadRawBitmap(TBFile* f, TBBitmap* b, int version)
     b->height = v;
     b->bits = (unsigned char*)TBMemAlloc(size, 0);
     b->pitch = (short)pitch;
-    b->unk10 = 0;
+    b->flags = 0;
     if (!b->bits) {
         memset(b, 0, sizeof(TBBitmap));
         return 0;
@@ -415,13 +415,13 @@ void TBBitmapTable::ReadFormat0(const char* path)
             RGBQUAD pal[256];
             memset(pal, 0, sizeof(pal));
             for (int k = 0; k < 256; k++) {   // file has B,G,R(,x): stored with R and B swapped
-                unsigned char c0, c1, c2;
-                f->Read(&c1, 1);
-                pal[k].rgbRed = c1;
-                f->Read(&c2, 1);
-                pal[k].rgbGreen = c2;
-                f->Read(&c0, 1);
-                pal[k].rgbBlue = c0;
+                unsigned char blue, red, green;
+                f->Read(&red, 1);
+                pal[k].rgbRed = red;
+                f->Read(&green, 1);
+                pal[k].rgbGreen = green;
+                f->Read(&blue, 1);
+                pal[k].rgbBlue = blue;
                 if (!core)
                     f->Seek(1, 1);
             }
@@ -441,13 +441,13 @@ void TBBitmapTable::ReadFormat0(const char* path)
             int pad = ((b->width * 3 + 3) & ~3) - b->width * 3;
             for (int y = b->height; y; y--) {
                 for (int x = b->pitch / 2; x; x--) {
-                    unsigned char c0, c1, c2;
-                    f->Read(&c0, 1);
-                    *dst = c0 >> 3;
-                    f->Read(&c2, 1);
-                    *dst |= (c2 & ~7) << 2;
-                    f->Read(&c1, 1);
-                    *dst++ |= (c1 & ~7) << 7;
+                    unsigned char blue, red, green;
+                    f->Read(&blue, 1);
+                    *dst = blue >> 3;
+                    f->Read(&green, 1);
+                    *dst |= (green & ~7) << 2;
+                    f->Read(&red, 1);
+                    *dst++ |= (red & ~7) << 7;
                 }
                 f->Seek(pad, 1);
             }

@@ -119,7 +119,7 @@ bool TBAvi::Play(HWND parent, const char* file, int x, int y, int w, int h, unsi
         mciSendStringA(cmd, res, 300, 0);
         if (TBStrCmp(res, "playing") && TBStrCmp(res, "seeking"))
             break;
-        if (g_tbKeyEscape || g_tbKeySpace || g_tbKeyEnter || g_tbMouseL || g_tbMouseR)
+        if (g_tbMouseLeft || g_tbMouseRight || g_tbKeyChar || g_tbKeyCode || g_tbKeyMods)
             break;
     }
     TBAvi::Stop();
@@ -183,12 +183,12 @@ void __fastcall TBAvi::RealizeVideoPalette(HWND hwnd)
         SelectPalette(hdc, s_aviPalette, FALSE);
         RealizePalette(hdc);
         ReleaseDC(g_tbHwnd, hdc);
-        TBDisplay* d = g_tbDisplay;
+        TBDisplay* d = g_tbCurBuffer;
         while (d) {   // displays form a circular list
             if (d->GetHwnd())
                 InvalidateRect(d->GetHwnd(), 0, FALSE);
             d = d->m_next;
-            if (d == g_tbDisplay)
+            if (d == g_tbCurBuffer)
                 break;
         }
     }

@@ -25,8 +25,8 @@ TBFont* g_vaultFontBtn;     // 0x004783a4
 TBFont* g_vaultFont;        // 0x004783a8
 int g_vaultResult;          // 0x004783ac 0x5209 OK, -2 table help, -1 quit
 int g_vaultMovie = -1;      // 0x0046dd30 last park video played (0/1), -1 = none yet
-extern int g_47c054;        // 0x0047c054
-extern HWND g_489b28;       // 0x00489b28
+extern int g_demoTime;        // 0x0047c054
+extern HWND g_tbHwnd;       // 0x00489b28
 extern const char g_vaultHomeUrl[];     // 0x004701e8
 extern const char g_vaultReadMe[];      // 0x00470220
 extern const char g_vaultFile3[];       // 0x0047022c
@@ -62,7 +62,7 @@ int __stdcall VaultProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         return 1;
     case 0x520f:
         if (g_vaultMovie < 0)
-            g_vaultMovie = g_random.Random(2);
+            g_vaultMovie = g_random.Rand(2);
         if (++g_vaultMovie >= 2)
             g_vaultMovie = 0;
         PBPlayMovie(TBSprintf("Hershey%d", g_vaultMovie + 1));
@@ -83,7 +83,7 @@ int __fastcall VaultScreen()
     g_vaultIfc = new TBInterface;
     if (!g_vaultIfc->Load("Vault.TBI", 0))
         TBError(false, true, "D:\\PB\\GAME\\SOURCE\\pbintvault.cpp", 147, 0);
-    g_winBuffer->SetWindow(0);
+    g_backBuf->SetWindow(0);
     g_vaultIfc->Show();
     g_vaultIfc->SetPos((800 - g_vaultIfc->m_width) / 2, (600 - g_vaultIfc->m_height) / 4);
     g_vaultBuf = new TBWinBuffer(800, 600, g_bitDepth, 1);
@@ -117,15 +117,15 @@ int __fastcall VaultScreen()
     CreateButton(0x520f, g_vaultLblParkVideo, g_vaultFont, 0, 0);
     CreateButton(0x5209, "OK", g_vaultFontBtn, 21000, 0);
     SetFocus(g_hwnd);
-    int oldProc = Set4783d8((int)VaultProc);
+    int oldProc = SetScreenHook((int)VaultProc);
     TBFlushInput();
     TBHotspotDispatch(0);
-    TB_438730(0, 0);
-    g_47c054 = 0;
+    TBHotspotRedraw(0, 0);
+    g_demoTime = 0;
     g_vaultResult = 0;
     bool shown = false;
     while (g_vaultResult == 0 && TBEndDialog(-0x22, 1)) {
-        if (g_4893f8 == 1) {
+        if (g_exitCode == 1) {
             g_vaultResult = -1;
             break;
         }
@@ -144,22 +144,22 @@ int __fastcall VaultScreen()
         TBFlushInput();
         HandleDialogKeys();
         TBHotspotDispatch(0);
-        TB_438730(0, 0);
+        TBHotspotRedraw(0, 0);
         if (!shown) {
             shown = true;
-            SetCursorImage(2, (TBResource*)g_vaultBuf);
+            SetFadeImage(2, (TBResource*)g_vaultBuf);
             PBFadeScreen(g_vaultBuf, false, 0.0f);
         }
         g_vaultBuf->V48(1);
-        PBTimer_4296c0(false);
-        PBInit_427b20();
-        if (g_47b741)
+        PBReadControls(false);
+        PBInit_UpdateSound();
+        if (g_fullScreen)
             UpdateMenuBar();
         TBSetCursor(-1, -1);
         TBSetCursor(0, 0);
     }
-    SetCursorImage(1, (TBResource*)g_vaultBuf);
-    g_winBuffer->SetWindow(g_hwnd);
+    SetFadeImage(1, (TBResource*)g_vaultBuf);
+    g_backBuf->SetWindow(g_hwnd);
     g_overlayBuf = 0;
     g_vaultFontHdr->Release();
     g_vaultFontBtn->Release();
@@ -172,12 +172,12 @@ int __fastcall VaultScreen()
         delete g_vaultBuf;
     if (banner)
         banner->Release();
-    Set4783d8(oldProc);
+    SetScreenHook(oldProc);
     g_vaultBuf = 0;
     g_vaultIfc = 0;
-    g_47c054 = 0;
+    g_demoTime = 0;
     TBSetCursor(0, -1);
-    SetFocus(g_489b28);
+    SetFocus(g_tbHwnd);
     PBPauseTimers();
     if (g_vaultResult == -1)
         PBQuit();
@@ -198,7 +198,7 @@ void __fastcall DetectBitDepth()
         double speed = 0.0;
         void* p = TBAlloc(0x400000, 0);
         if (p) {
-            double t0 = (double)timeGetTime();
+            double startTime = (double)timeGetTime();
             double total = 0.0;
             do {
                 total += 4194304.0;
@@ -206,7 +206,7 @@ void __fastcall DetectBitDepth()
             } while (total < 402653184.0);
             TBFree(p);
             double mb = total / 1048576.0;
-            speed = mb / (((double)timeGetTime() - t0) / 1000.0);
+            speed = mb / (((double)timeGetTime() - startTime) / 1000.0);
         }
         if ((p ? speed : *(volatile double*)&speed) > 125.0)
             g_bitDepth = 16;
@@ -221,8 +221,8 @@ void __fastcall LoadSettings(bool defaults)
         g_registry = new TBRegistry("PBDEFAULTTST");
     else
         g_registry = new TBRegistry("HKEY_LOCAL_MACHINE\\Software\\Sierra On-Line\\3D Ultra Pinball ThrillRide\\Settings");
-    TBStrCpy(g_4892e8, g_emptyStr2);
-    TBStrCpy(g_47b950, g_emptyStr2);
+    TBStrCpy(g_gameDir, g_tbProgramDir);
+    TBStrCpy(g_cdPath, g_tbProgramDir);
     TBStrCpy(g_defaultTable, g_registry->GetString(0, "DefaultTable", g_emptyStr));
     TBStrCpy(g_loginName, g_registry->GetString(0, "LoginName", g_emptyStr));
     TBStrCpy(g_password, g_registry->GetString(0, "Password", g_emptyStr));
@@ -244,7 +244,7 @@ void __fastcall LoadSettings(bool defaults)
         g_bitDepth = 8;
         g_audioDepth = 8;
     }
-    g_gamma = g_registry->GetInt(0, "DetailLevel", g_bitDepth < 16 ? 95 : 100);
+    g_detailLevel = g_registry->GetInt(0, "DetailLevel", g_bitDepth < 16 ? 95 : 100);
     g_prefs.numBalls = g_registry->GetInt(0, "Number of Balls", g_presets[0].numBalls);
     if (g_prefs.numBalls > 16)
         g_prefs.numBalls = g_presets[0].numBalls;
@@ -323,7 +323,7 @@ void __fastcall SaveSettings(bool close)
         g_registry->SetInt(0, "Music Volume", g_prefs.musicVol);
         g_registry->SetInt(0, "Sound Volume", g_prefs.soundVol);
         g_registry->SetInt(0, "Voice Volume", g_prefs.voiceVol);
-        g_registry->SetInt(0, "DetailLevel", g_gamma);
+        g_registry->SetInt(0, "DetailLevel", g_detailLevel);
         g_registry->SetInt(0, "Full Screen", g_isFullScreen);
         g_registry->SetInt(0, "Bit Depth", g_curBitDepth);
         g_registry->SetInt(0, "Audio Depth", g_curAudioDepth);
@@ -478,19 +478,19 @@ int GetTableIndex()
 extern TBResource* g_wallpaper;     // 0x00489444
 extern TBPalette* g_shellPal;       // 0x00489448
 extern PBText* g_text;              // 0x00489440
-extern UINT g_imageFlags;           // 0x00489b04
+extern UINT g_tbBitmapOption;           // 0x00489b04
 TBFont* g_font18;                   // 0x004783b4
-TBFont* g_font20;
-TBFont* g_font22;
-TBFont* g_font24;
-TBFont* g_font28;
+TBFont* g_font20; // 0x004783b8
+TBFont* g_font22; // 0x004783bc
+TBFont* g_font24; // 0x004783c0
+TBFont* g_font28; // 0x004783c4
 
 // Loads the resources shared by all shell screens (wallpaper, palette, button text, fonts).
 // FUNCTION: PINBALL 0x00413770
 void InitShell()
 {
     if (!g_wallpaper)
-        g_wallpaper = TBLoadImage("wallpaper.tbb", g_imageFlags);
+        g_wallpaper = TBLoadImage("wallpaper.tbb", g_tbBitmapOption);
     if (!g_shellPal)
         g_shellPal = new TBPalette("shell.pal", false);
     if (!g_text)
@@ -527,8 +527,8 @@ void FreeShell()
         g_font28->Release();
     g_font28 = 0;
     FreeDescript();
-    SetCursorImage(1, 0);
-    SetCursorImage(2, 0);
+    SetFadeImage(1, 0);
+    SetFadeImage(2, 0);
 }
 
 // Per-frame keyboard handling for the shell screens: maps the key to an item (keyboard
@@ -539,17 +539,17 @@ void __fastcall HandleDialogKeys()
 {
     if (g_focusItem && (g_focusItem->flags & 0x80))
         TBHiliteItem(g_focusItem->id, false);
-    int key = g_lastKey;
+    int key = g_tbKeyCode;
     if (key == 13)
         key = 13;       // no-op kept by the original (empty `jne` after the compare)
-    UINT id = TBKeyToItem(key, g_keyMods | 0x400);
+    UINT id = TBKeyToItem(key, g_tbKeyMods | 0x400);
     TBItem* def = TBFindDefaultItem(g_itemList);
     if (key != 13 || !def || !(def->flags & 0x80))
         TBHiliteItem(id, true);
     if (id && (key == 13 || key == 27)) {
         TBEndDialog(0, 0);
         TBFlushInput();
-        g_mouseButtons = 2;     // pretend click
+        g_tbMouseLeft = 2;     // pretend click
     }
 }
 
@@ -659,15 +659,15 @@ void __fastcall DrawRectText(TBRect* r, const char* text, TBFont* font, TBBuffer
         x = r->w - ts.w + r->x;
         break;
     }
-    UINT old = g_curBuffer->m_color;
-    TBSetColorRGB(g_curBuffer, 0x1000000);
+    UINT old = g_tbCurBuffer->m_color;
+    TBSetColorRGB(g_tbCurBuffer, 0x1000000);
     font->DrawText(buf, text, x, y + 3, -1);
     if (!shadow)
-        TBSetColorRGB(g_curBuffer, 0x17fe0bd);
+        TBSetColorRGB(g_tbCurBuffer, 0x17fe0bd);
     else
-        g_curBuffer->SetColor(old);
+        g_tbCurBuffer->SetColor(old);
     font->DrawText(buf, text, x + 3, y, -1);
-    g_curBuffer->Present(r, 1);
+    g_tbCurBuffer->Present(r, 1);
     buf->SetClipRect(&clip);
 }
 
@@ -678,10 +678,10 @@ void __fastcall SetButtonColor(int i)
 {
     switch (g_buttonBg) {
     case 2:
-        TBSetColorRGB(g_curBuffer, g_buttonColors2[i]);
+        TBSetColorRGB(g_tbCurBuffer, g_buttonColors2[i]);
         break;
     default:
-        TBSetColorRGB(g_curBuffer, g_buttonColors[i]);
+        TBSetColorRGB(g_tbCurBuffer, g_buttonColors[i]);
         break;
     }
 }
@@ -736,14 +736,14 @@ void __fastcall DrawButtonProc(TBItem* item)
 // FUNCTION: PINBALL 0x00414120
 UINT __fastcall ButtonClick(TBItem* item, UINT flags)
 {
-    if ((flags & 1) && (g_mouseButtons & 6))
+    if ((flags & 1) && (g_tbMouseLeft & 6))
         flags |= 0x300;
     TBItem* b = TBGetButton(item->id);
     int old = b->state;
     b->state = 0;
     if (flags & 1) {
         b->state = 1;
-        if (g_mouseButtons & 6) {
+        if (g_tbMouseLeft & 6) {
             TBPlaySound(0xbcb, 0, 100, false, false, -1);
             b->state = 2;
         }
@@ -844,14 +844,14 @@ void __fastcall DrawButtonFace(const char* text, TBRect* r, UINT style, int stat
     g_text->x = x;
     g_text->y = y;
     g_text->Draw();
-    g_curBuffer->Present(r, 1);
+    g_tbCurBuffer->Present(r, 1);
 }
 
 extern HGDIOBJ g_bgBrush;       // 0x00489b08
 extern HWND g_hwnd;             // 0x0048941c
 extern HWND g_bufferHwnd;       // 0x00489420
-extern TBBuffer* g_frontBuffer; // 0x00489424
-extern TBWinBuffer* g_winBuffer; // 0x00489428
+extern TBBuffer* g_frontBuf; // 0x00489424
+extern TBWinBuffer* g_backBuf; // 0x00489428
 HWND __fastcall TBCreateWindow(const char* title, WNDPROC proc, DWORD style, int x, int y, int w, int h); // 0x00433a50
 LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
 
@@ -870,49 +870,49 @@ void AttachWindowBuffer()
 {
     if (!g_bufferHwnd) {
         g_bufferHwnd = g_hwnd;
-        g_frontBuffer->SetLinked(g_winBuffer);
-        g_winBuffer->SetWindow(g_bufferHwnd);
-        TBSetCurrentBuffer(g_winBuffer);
+        g_frontBuf->SetLinked(g_backBuf);
+        g_backBuf->SetWindow(g_bufferHwnd);
+        TBSetCurrentBuffer(g_backBuf);
     }
 }
 
 bool g_menuShown = true;        // 0x0046e1ac
 DWORD g_menuTimer;              // 0x004783dc
-extern HWND g_mainHwnd;         // 0x00489b28
+extern HWND g_tbHwnd;         // 0x00489b28
 extern TBBuffer* g_overlayBuf;  // 0x00489430
 void __fastcall TBGetMousePos(int* x, int* y);  // 0x004378e0
 void __fastcall HideMenuBar();             // 0x004146a0
-extern int g_47b168;             // 0x0047b168
+extern int g_ddReleaseAll;             // 0x0047b168
 
 // Recreates the window and back buffers at w x h (no-op if the size is unchanged) and redraws
 // the wallpaper.
 // FUNCTION: PINBALL 0x00414540
 void __fastcall ResizeBuffers(int w, int h)
 {
-    if (g_winBuffer) {
-        if (g_winBuffer->m_width == w && g_winBuffer->m_height == h)
+    if (g_backBuf) {
+        if (g_backBuf->m_width == w && g_backBuf->m_height == h)
             return;
-        delete g_winBuffer;
+        delete g_backBuf;
     }
-    delete g_frontBuffer;
-    g_winBuffer = new TBWinBuffer(w, h, g_bitDepth, 1);
-    g_frontBuffer = new TBBuffer(w, h, g_bitDepth, 1);
-    UINT frontFlags = g_frontBuffer->m_flags;
-    UINT winFlags = g_winBuffer->m_flags;
-    g_winBuffer->SetFlags(0x10);
-    g_frontBuffer->SetFlags(0x10);
+    delete g_frontBuf;
+    g_backBuf = new TBWinBuffer(w, h, g_bitDepth, 1);
+    g_frontBuf = new TBBuffer(w, h, g_bitDepth, 1);
+    UINT frontFlags = g_frontBuf->m_flags;
+    UINT winFlags = g_backBuf->m_flags;
+    g_backBuf->SetFlags(0x10);
+    g_frontBuf->SetFlags(0x10);
     if (!(winFlags & 0x10))
-        g_winBuffer->ClearFlags(0x10);
+        g_backBuf->ClearFlags(0x10);
     if (!(frontFlags & 0x10))
-        g_frontBuffer->ClearFlags(0x10);
+        g_frontBuf->ClearFlags(0x10);
     TBResource* wp = g_wallpaper;
-    TBWinBuffer* win = g_winBuffer;
+    TBWinBuffer* win = g_backBuf;
     if (wp)
         win->DrawImage(wp->GetFrame(0));
     if (g_bufferHwnd)
-        g_winBuffer->SetWindow(g_bufferHwnd);
+        g_backBuf->SetWindow(g_bufferHwnd);
     else
-        g_winBuffer->SetWindow(g_hwnd);
+        g_backBuf->SetWindow(g_hwnd);
 }
 
 // Same as TBBuffer::UpdateAll (0x00408f80), inlined here.
@@ -952,14 +952,14 @@ void __fastcall HideMenuBar()
     int h = GetSystemMetrics(SM_CYSCREEN);
     w -= 2;
     h = GetSystemMetrics(SM_CYFRAME) + h + top - 2;
-    g_winBuffer->SetOrigin(0, 0);
-    MoveWindow(g_mainHwnd, x, y, w, h, FALSE);
-    UpdateWhole(g_winBuffer);
+    g_backBuf->SetOrigin(0, 0);
+    MoveWindow(g_tbHwnd, x, y, w, h, FALSE);
+    UpdateWhole(g_backBuf);
     if (g_overlayBuf) {
         g_overlayBuf->SetOrigin(0, 0);
         UpdateWhole(g_overlayBuf);
     }
-    PBTimer_429570();
+    PBUpdateMenu();
 }
 
 // Back to windowed mode: drops the DirectDraw buffer and centres an 800x600 client area (the
@@ -970,10 +970,10 @@ void __fastcall ShowWindowed()
     g_isFullScreen = 0;
     g_prefs.fullScreen = false;
     g_menuShown = true;
-    g_47b168 = 1;
+    g_ddReleaseAll = 1;
     delete g_ddBuffer;
     g_ddBuffer = 0;
-    g_47b168 = 0;
+    g_ddReleaseAll = 0;
     int x = (GetSystemMetrics(SM_CXSCREEN) - 800) / 2;
     int y = (GetSystemMetrics(SM_CYSCREEN) - 600) / 2;
     x -= GetSystemMetrics(SM_CXFRAME);
@@ -985,29 +985,29 @@ void __fastcall ShowWindowed()
     h += GetSystemMetrics(SM_CYCAPTION);
     w -= 2;
     h += GetSystemMetrics(SM_CYMENU) - 2;
-    if (g_winBuffer)
-        g_winBuffer->SetOrigin(0, 0);
+    if (g_backBuf)
+        g_backBuf->SetOrigin(0, 0);
     if (GetSystemMetrics(SM_CXSCREEN) <= 800) {
         x = 0;
         y = 0;
         w = GetSystemMetrics(SM_CXSCREEN);
         h = GetSystemMetrics(SM_CYSCREEN);
     }
-    MoveWindow(g_mainHwnd, x, y, w, h, TRUE);
+    MoveWindow(g_tbHwnd, x, y, w, h, TRUE);
     if (g_overlayBuf)
         g_overlayBuf->SetOrigin(0, 0);
-    PBTimer_429570();
+    PBUpdateMenu();
 }
 
-int g_4783d8;
-extern int g_gameRunning;       // 0x00489408
+int g_screenHook; // 0x004783d8
+extern int g_table;       // 0x00489408
 
 // Installs the current screen's message hook; returns the previous one for restoring.
 // FUNCTION: PINBALL 0x004149c0
-int __fastcall Set4783d8(int v)
+int __fastcall SetScreenHook(int v)
 {
-    int old = g_4783d8;
-    g_4783d8 = v;
+    int old = g_screenHook;
+    g_screenHook = v;
     return old;
 }
 
@@ -1017,17 +1017,17 @@ int g_cancelMode;               // 0x004783cc set by WM_CANCELMODE, consumed by 
 TBPalette* g_restorePal;        // 0x004783d0 shell palette rebuilt on SC_RESTORE
 bool g_wasFullScreen;           // 0x004783d4 full screen was on when the app was deactivated
 extern bool g_introRunning;     // 0x00478394
-extern bool g_useMouse;         // 0x0047b740
+extern bool g_useShiftKeys;         // 0x0047b740
 extern int s_cursorIdle;        // 0x0047b5e8 (pbtimer.cpp)
 extern int g_btnLeft;           // 0x0047bbac
 extern int g_btnRight;          // 0x0047bbb0
 extern bool g_paused;           // 0x0047bb91
-extern bool g_47bb92;           // 0x0047bb92
-extern void* g_489b38;          // 0x00489b38 modeless dialog, ended on deactivate
+extern bool g_needRedraw;           // 0x0047bb92
+extern void* g_tbDialogHwnd;          // 0x00489b38 modeless dialog, ended on deactivate
 extern int g_tbError;           // 0x0048da98
 class PBPal;
 extern PBPal* g_tablePal;       // 0x00489418
-void __fastcall PBSupt_42d340(bool pause);      // 0x0042d340
+void __fastcall PBPauseClocks(bool pause);      // 0x0042d340
 LRESULT CALLBACK TBParentWndProc(HWND, UINT, WPARAM, LPARAM);  // 0x00434100
 void __fastcall TBSoundCloseAll();              // 0x00441170
 void __fastcall HandleGameKey(int key);         // 0x00415070
@@ -1042,14 +1042,14 @@ public:
     static int __fastcall SetCursor(unsigned int id, unsigned int prio);    // 0x00437980
 };
 
-// Main window procedure. The current screen's hook (Set4783d8) sees every message first; if
+// Main window procedure. The current screen's hook (SetScreenHook) sees every message first; if
 // it returns non-zero the message goes straight to DefWindowProc. Handles saving the window
 // position, deactivation (pause, end dialogs, drop the DirectDraw buffer via 0x8d2), the
 // full-screen restore (palette rebuilt, 0x8d3 posted) and the full-screen menu bar.
 // FUNCTION: PINBALL 0x004149d0
 LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
-    if (g_4783d8 && ((ScreenHook)g_4783d8)(hwnd, msg, wp, lp))
+    if (g_screenHook && ((ScreenHook)g_screenHook)(hwnd, msg, wp, lp))
         return DefWindowProcA(hwnd, msg, wp, lp);
     switch (msg) {
     case WM_CLOSE:
@@ -1058,29 +1058,29 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     case WM_DESTROY:
         if (!IsIconic(hwnd)) {
             RECT r;
-            GetWindowRect(g_mainHwnd, &r);
+            GetWindowRect(g_tbHwnd, &r);
             g_winX = r.left;
             g_winY = r.top;
-            GetClientRect(g_mainHwnd, &r);
+            GetClientRect(g_tbHwnd, &r);
         }
         break;
     case WM_ACTIVATEAPP:
-        if (g_useMouse) {
+        if (g_useShiftKeys) {
             g_btnLeft = 0;
             g_btnRight = 0;
         }
         if (!wp) {
-            PBSupt_42d340(true);
+            PBPauseClocks(true);
             if (g_prefs.fullScreen)
                 g_wasFullScreen = true;
             if (g_overlayBuf)
                 g_overlayBuf->SetOrigin(0, 0);
-            if (g_489b38)
-                EndDialog((HWND)g_489b38, 0);
+            if (g_tbDialogHwnd)
+                EndDialog((HWND)g_tbDialogHwnd, 0);
             HWND dlg = FindWindowA(0, "Pinball Games");
             if (dlg && g_wasFullScreen)
                 EndDialog(dlg, 0);
-            PostMessageA(g_mainHwnd, 0x8d2, 0, 0);
+            PostMessageA(g_tbHwnd, 0x8d2, 0, 0);
             g_introRunning = false;
             break;
         } else {
@@ -1089,7 +1089,7 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
                 g_wasFullScreen = false;
                 g_menuShown = true;
             }
-            PBSupt_42d340(false);
+            PBPauseClocks(false);
             LRESULT r = TBParentWndProc(hwnd, msg, wp, lp);
             if (g_tbError == 14)
                 TBSoundCloseAll();
@@ -1140,15 +1140,15 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
             g_menuTimer = timeGetTime();
             HideMenuBar();
             g_menuShown = true;
-            if (g_gameRunning && !g_overlayBuf) {
+            if (g_table && !g_overlayBuf) {
                 if (g_restorePal)
                     delete g_restorePal;
                 g_restorePal = 0;
                 g_restorePal = new TBPalette("shell.pal", false);
-                g_winBuffer->SetPalette(g_restorePal);
-                g_winBuffer->V10(0);
-                g_winBuffer->SetPalette((TBPalette*)g_tablePal);
-                g_winBuffer->V10(0);
+                g_backBuf->SetPalette(g_restorePal);
+                g_backBuf->V10(0);
+                g_backBuf->SetPalette((TBPalette*)g_tablePal);
+                g_backBuf->V10(0);
             } else if (g_overlayBuf) {
                 if (g_restorePal)
                     delete g_restorePal;
@@ -1158,29 +1158,29 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
                 g_overlayBuf->SetPalette(g_shellPal);
                 g_overlayBuf->V10(0);
             }
-            PostMessageA(g_mainHwnd, 0x8d3, 0, 0);
+            PostMessageA(g_tbHwnd, 0x8d3, 0, 0);
         }
         return 1;
     case 0x8d2:     // posted on deactivate: drop the DirectDraw buffer
         if (g_ddBuffer) {
-            g_47b168 = 1;
+            g_ddReleaseAll = 1;
             delete g_ddBuffer;
             g_ddBuffer = 0;
-            g_47b168 = 0;
+            g_ddReleaseAll = 0;
         }
         break;
     case WM_INITMENU:
         ShowMenuBar();
-        if (g_gameRunning && !g_overlayBuf) {
-            g_47bb92 = true;
+        if (g_table && !g_overlayBuf) {
+            g_needRedraw = true;
             if (!g_paused) {
                 DrawFlippers();
                 PBDraw_Flush();
                 PBDraw_Message(20000);
             }
-            PBSupt_42d340(true);
+            PBPauseClocks(true);
         }
-        PBTimer_429570();
+        PBUpdateMenu();
         break;
     }
     return TBParentWndProc(hwnd, msg, wp, lp);
@@ -1194,16 +1194,16 @@ void __fastcall ShowMenuBar()
 {
     if (!g_menuShown) {
         RECT r;
-        GetWindowRect(g_mainHwnd, &r);
+        GetWindowRect(g_tbHwnd, &r);
         int h = GetSystemMetrics(SM_CYMENU) + GetSystemMetrics(SM_CYCAPTION);
-        g_winBuffer->SetOrigin(0, h);
+        g_backBuf->SetOrigin(0, h);
         if (g_overlayBuf)
             g_overlayBuf->SetOrigin(0, h);
-        MoveWindow(g_mainHwnd, r.left, r.top + h, r.right - r.left, r.bottom - r.top, FALSE);
-        g_winBuffer->UpdateAll();
+        MoveWindow(g_tbHwnd, r.left, r.top + h, r.right - r.left, r.bottom - r.top, FALSE);
+        g_backBuf->UpdateAll();
         if (g_overlayBuf)
             g_overlayBuf->UpdateAll();
-        DrawMenuBar(g_mainHwnd);
+        DrawMenuBar(g_tbHwnd);
         g_menuShown = true;
     }
 }
@@ -1252,7 +1252,7 @@ void __fastcall HandleGameKey(int key)
 {
     if (key == 'P' && g_noPauseKey)
         key = 0;
-    if (g_gameRunning && !g_overlayBuf && (key == 'P' || key == VK_PAUSE)) {
+    if (g_table && !g_overlayBuf && (key == 'P' || key == VK_PAUSE)) {
         g_paused = !g_paused;
         if (g_paused) {
             PauseGame(true);
@@ -1275,13 +1275,9 @@ struct SoundSlot {
     int active;
     UINT variant;
 };
-struct SoundSet {
-    int m_00[3];
-    UINT count;     // +0x0c
-};
-extern SoundSet* g_ambientSet;  // 0x0048940c
+#include "pinball/pbtabledesc.h"   // TableDesc* g_tableDLL (0x0048940c)
 extern int g_gameTime;          // 0x004893f4
-extern void* g_ambientSample;   // 0x0047bb78
+extern void* g_ambientAnim;   // 0x0047bb78
 int g_ambientNext;              // 0x004783e0
 SoundSlot* __fastcall GetSoundSlot(int i);  // 0x004151f0
 void __fastcall PlaySample(void* sample, UINT variant, int vol, int a, UINT b, UINT c, int d); // 0x004155a0
@@ -1292,14 +1288,14 @@ void __fastcall PlaySample(void* sample, UINT variant, int vol, int a, UINT b, U
 void PlayAmbient()
 {
     int now = g_gameTime;
-    if (g_ambientSet->count && g_gamma >= 50 && g_ambientSample && g_ambientNext <= now) {
+    if (g_tableDLL->numAmbients && g_detailLevel >= 50 && g_ambientAnim && g_ambientNext <= now) {
         g_ambientNext = now + 2000;
-        UINT n = g_random.Next() % g_ambientSet->count + 1;
+        UINT n = g_random.Next() % g_tableDLL->numAmbients + 1;
         for (int i = 1; i < 128; i++) {
             SoundSlot* s = GetSoundSlot(i);
-            if (s->active && s->sample == g_ambientSample && s->variant == n)
+            if (s->active && s->sample == g_ambientAnim && s->variant == n)
                 return;
         }
-        PlaySample(g_ambientSample, n, 20, 0, 0, 0, -1);
+        PlaySample(g_ambientAnim, n, 20, 0, 0, 0, -1);
     }
 }

@@ -18,12 +18,12 @@ struct PBBall               // 0xf0 bytes; owned by another package, only fields
 // Globals from other files (provisional names; address in name where unknown)
 extern int g_curTime;              // 0x004893f4
 extern PBBall* g_balls;            // 0x0047bb58
-extern TBAnim* g_anim47bb74;       // 0x0047bb74
-extern TBAnim* g_anim47bb78;       // 0x0047bb78
-extern TBAnim* g_anim47bb7c;       // 0x0047bb7c
-extern TBAnim* g_anim47bb80;       // 0x0047bb80
+extern TBAnim* g_obstructionAnim;       // 0x0047bb74
+extern TBAnim* g_ambientAnim;       // 0x0047bb78
+extern TBAnim* g_lightAnim;       // 0x0047bb7c
+extern TBAnim* g_flipperAnim;       // 0x0047bb80
 extern TBAnim* g_sparkleAnim;      // 0x0047bb88
-extern char g_flag47bb95;          // 0x0047bb95
+extern char g_tilted;          // 0x0047bb95
 extern char g_sparklesOn;          // 0x0047c0bc
 
 struct PBDrawItem           // 0x2c bytes, 500 of them
@@ -50,7 +50,8 @@ struct PBObject             // 100 bytes, table object
 struct PBView               // 0x00489408 points at one (table description)
 {
     int numObjects;         // 0x00
-    int f04, f08;
+    int numVerts;           // 0x04 (pbcore.h PBTable)
+    int verts;              // 0x08 Vec3*
     PBObject* objects;      // 0x0c
     char pad10[0x2c - 0x10];
     int width;              // 0x2c
@@ -62,17 +63,13 @@ struct PBOptions            // 0x0048974c
     char pad[0xd];
     char noDraw;            // 0x0d
 };
-struct PB48940c
-{
-    int f0;
-    int count;              // 0x04
-};
+#include "pinball/pbtabledesc.h"   // TableDesc* g_tableDLL (0x0048940c)
 
 // g_scoreBoard (0x00489438, ScoreBoardContainer): pinball/pbscore.h
-struct PB4769f8Obj { TBRect rect; char pad[0x114 - 0x10]; char dirty; };
-extern PB4769f8Obj** g_4769f8;     // 0x004769f8
-extern int g_47bb68;               // 0x0047bb68
-extern int g_489b04;               // 0x00489b04
+struct PBFlipperDraw { TBRect rect; char pad[0x114 - 0x10]; char dirty; };
+extern PBFlipperDraw** g_flippers;     // 0x004769f8
+extern int g_numFlippers;               // 0x0047bb68
+extern int g_tbBitmapOption;               // 0x00489b04
 
 struct PBMask               // per-frame list of set pixels: count (x,y) byte pairs
 {
@@ -97,15 +94,14 @@ extern PBObject* g_objects;        // 0x00489414
 extern TBBuffer* g_backBuf;        // 0x00489428
 extern TBBuffer* g_frontBuf;       // 0x00489424
 extern PBView* g_view;             // 0x00489408
-extern PB48940c* g_48940c;         // 0x0048940c
-extern PBOptions* g_options;       // 0x0048974c
+extern PBOptions* g_map;       // 0x0048974c
 extern PBBall* g_curBall;          // 0x0047c3a0
 
 extern int g_sinTable[];           // 0x00466a18
 extern int g_bitDepth;             // 0x0047b754
 extern short* g_zBuffer;           // 0x0047b128
 extern unsigned char g_remap[256]; // 0x00478538
-extern int g_47b75c;
+extern int g_detailLevel; // 0x0047b75c
 extern int g_antiAlias;            // 0x0047b66c
 extern TBImageList* g_ballImages;  // 0x0047bb84               // 0x0047b75c
 extern TBRect g_drawRect;          // 0x00479600
@@ -113,18 +109,18 @@ extern PBDrawItem* g_drawItems;    // 0x00478638
 extern int g_drawCount;            // 0x00479b68
 
 void __fastcall PBDraw_Init();
-void __fastcall PBDraw_Free();
+void __fastcall PBDraw_Free();   // 0x00415c50
 void __fastcall PBDraw_AddImage(TBRect* r, int z, TBImageList* images, int frame, unsigned int flags);
 void __fastcall PBDraw_AddAnim(TBRect* r, int z, TBAnim* anim, int frame, unsigned int flags);
 void __fastcall PBDraw_Reset();
 int __cdecl PBDraw_Compare(const void* a, const void* b);
-void __fastcall PBDraw_Flush();
-void __fastcall PBDraw_Dirty(TBBuffer* buf, int x, int y, int w, int h, bool a, unsigned int restore);
+void __fastcall PBDraw_Flush();   // 0x00415dc0
+void __fastcall PBDraw_Dirty(TBBuffer* buf, int x, int y, int w, int h, bool clip, unsigned int restore);
 bool __fastcall PBDraw_ClipToBall(PBBall* ball);
 void __fastcall PBDraw_Restore(TBRect* r, unsigned int flags);
 void __fastcall PBDraw_BallShadow(PBBall* ball, int frame, int z);
 void __fastcall PBDraw_Ball(PBBall* ball, int frame, int z);
-void __fastcall PBDraw_4175b0(int i, TBRect* r);
+void __fastcall PBDraw_DirtyFlipper(int i, TBRect* r);
 void __fastcall PBDraw_LoadBackground(const char* name);
 void __fastcall PBDraw_Message(int id);
 void __fastcall PBDraw_Light(int seq, int frame, bool erase);
@@ -138,7 +134,7 @@ TBImage* __fastcall PBDraw_Reflect16(TBImage* img, int frame, int x, int y);
 void __fastcall PBDraw_AntiAlias16(TBBuffer* buf, int frame, int x, int y, int z);
 void __fastcall PBDraw_AntiAlias(TBBuffer* buf, int frame, int x, int y, int z);
 
-void __fastcall PBDraw_404770(TBRect* r);  // 0x00404770 (pbflip)
+void __fastcall DirtyFlippersInRect(TBRect* r);  // 0x00404770 (pbflip)
 // 0x00416720
 void __fastcall PBDraw_Frame(int frame, TBAnim* anim, unsigned int flags, int x, int y, int z);
 

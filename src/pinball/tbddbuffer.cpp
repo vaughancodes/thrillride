@@ -168,7 +168,7 @@ void TBDDBuffer::Unlock(int a)
 }
 
 // FUNCTION: PINBALL 0x0041c150
-void TBDDBuffer::v10(int a)
+void TBDDBuffer::RealizePalette(int a)
 {
     TBDDRealizePalette(palette, a);
 }
@@ -264,9 +264,9 @@ void TBDDBuffer::Invalidate(TBRect* r)
     }
 }
 
-// GDI DC for the surface; 0 on failure.  Release with v24.
+// GDI DC for the surface; 0 on failure.  Release with ReleaseDC.
 // FUNCTION: PINBALL 0x0041c440
-int TBDDBuffer::v20()
+int TBDDBuffer::GetDC()
 {
     HDC dc;
     if (surface && surface->GetDC(&dc) == DD_OK) {
@@ -278,7 +278,7 @@ int TBDDBuffer::v20()
 }
 
 // FUNCTION: PINBALL 0x0041c480
-void TBDDBuffer::v24(int dc)
+void TBDDBuffer::ReleaseDC(int dc)
 {
     if (surface && dc)
         surface->ReleaseDC((HDC)dc);

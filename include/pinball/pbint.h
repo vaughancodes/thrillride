@@ -90,7 +90,7 @@ public:
 TBBuffer* __fastcall TBSetCurrentBuffer(TBBuffer* buf); // 0x00418db0
 
 extern int g_bitDepth;          // 0x0047b754
-extern TBBuffer* g_curBuffer;   // 0x0047b120
+extern TBBuffer* g_tbCurBuffer;   // 0x0047b120
 
 
 
@@ -149,25 +149,9 @@ struct HighScoreTable {     // 0x850
 extern PlayTimes g_playTimes;           // 0x00476e70
 extern HighScoreTable g_highScores;     // 0x00476e88 local scores
 extern HighScoreTable g_highScores2;    // 0x004776e0 net (world) scores
-// ---- Toolbox random generator (g_random 0x00489a18) ----
-class TBRandom {
-public:
-    UINT Random(UINT n);    // 0x00433440
-    int Next();             // 0x00433500
-};
-extern TBRandom g_random;
+#include "pinball/pbrandom.h"        // TBRandom g_random (0x00489a18)
 
-// Player record passed to the high score check.
-struct PBPlayer {
-    bool IsValid();         // 0x0042ce90
-    char m_00[0x34];
-    char name[0x34];        // +0x34
-    __int64 score;          // +0x68
-    int rings;              // +0x70
-    int photos;             // +0x74
-    int thrills;            // +0x78
-    short m_7c;             // +0x7c
-};
+#include "pinball/pbplayer.h"        // PBPlayer (player record passed to the high score check)
 
 char* __fastcall FormatNumber(__int64 v, char* buf = 0, UINT size = 0); // 0x0042e590 (ecx=buf, edx=size, v on stack)
 int __fastcall GenericInterface(const char* text, const char* button, const char* button2, const char* button3,
@@ -180,11 +164,11 @@ void __fastcall ClearHighScores();
 void SortHighScores();
 void ResetHighScores();
 
-extern bool g_47c051;
-extern bool g_47bbc0;
-extern bool g_47bbc2;
-extern bool g_47bbc3;
-extern int g_47c06c;
+extern bool g_restoredGame; // 0x0047c051
+extern bool g_cheated; // 0x0047bbc0
+extern bool g_noHighScores; // 0x0047bbc2
+extern bool g_newHighScore; // 0x0047bbc3
+extern int g_gameNumBalls; // 0x0047c06c
 
 // ---- Toolbox resources (RTTI: TBResource, TBFont) ----
 class TBResource {
@@ -263,7 +247,7 @@ public:
 
 void __fastcall InitDescript();                          // 0x0042b770
 void FreeDescript();                            // 0x0042b870
-void __fastcall SetCursorImage(int which, TBResource* img);   // 0x0042ca50
+void __fastcall SetFadeImage(int which, TBResource* img);   // 0x0042ca50
 
 char* __cdecl TBSprintf(const char* fmt, ...);                         // 0x0042e4b0
 
@@ -347,7 +331,7 @@ public:
 
 void __fastcall LoadSettings(bool defaults);    // 0x00412640
 extern PBPrefs g_prefs;
-extern int g_gamma;     // 0x0047b75c
+extern int g_detailLevel;     // 0x0047b75c
 
 // ---- Toolbox interface items ----
 struct TBItem;
@@ -411,9 +395,9 @@ int __fastcall TBEndDialog(int a, int b);                              // 0x0043
 void TBFlushInput();                                                   // 0x004375d0
 extern TBItem* g_focusItem;     // 0x0048aa70
 extern TBItem* g_itemList;      // 0x0048aa64
-extern int g_lastKey;           // 0x0048aa14
-extern UINT g_keyMods;          // 0x0048aa2c
-extern int g_mouseButtons;      // 0x0048aa00
+extern int g_tbKeyCode;           // 0x0048aa14
+extern UINT g_tbKeyMods;          // 0x0048aa2c
+extern int g_tbMouseLeft;      // 0x0048aa00
 void __fastcall TBSetItemValue(UINT id, int value);                    // 0x004404b0
 
 void __fastcall DrawBoxText(const char* text, int id, TBFont* font, TBBuffer* buf, int align, int shadow); // 0x0040b380
