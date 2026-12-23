@@ -20,7 +20,7 @@
 
 char* __fastcall TBPathExt(const char* path);                     // 0x456a50
 char* __fastcall TBRelativePath(const char* base, const char* path); // 0x4568b0
-extern unsigned int g_tbImageFlags;                               // 0x489b04
+extern unsigned int g_tbBitmapOption;                               // 0x489b04
 extern unsigned int g_tbButtons[3];   // 0x48aa00 left button: 1 down, 2 pressed, 4 double, 8 held
 extern int g_tbKey;                   // 0x48aa14 virtual key of this frame
 extern int g_tbChar;                  // 0x48aa24 character of this frame
@@ -541,9 +541,9 @@ void TBIEditButton::SetTextControl(TBTextControl* ctl, const char* name)
         }
     }
     if (dynamic_cast<TBBitmapTextControl*>(m_textCtl)) {
-        TBBitmapTable* t = TBBitmapTable::Load(name, g_tbImageFlags);
+        TBBitmapTable* t = TBBitmapTable::Load(name, g_tbBitmapOption);
         if (!t) {
-            t = TBBitmapTable::Load(TBPathFileName(name), g_tbImageFlags);
+            t = TBBitmapTable::Load(TBPathFileName(name), g_tbBitmapOption);
             if (!t)
                 return;
         }

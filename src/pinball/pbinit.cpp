@@ -12,6 +12,8 @@
 #include <windows.h>
 #include <stdio.h>
 #include "pinball/pbsys.h"
+#include "pinball/pbmap.h"           // PBMap g_map; pbcore.h: PBBall, PBTable, PBFlipper, PBZBuffer
+#include "pinball/tbbuffer_types.h"   // TBPalette, TBBitmap
 
 #define PBINIT_FILE "D:\\PB\\GAME\\Source\\pbinit.cpp"
 
@@ -52,29 +54,12 @@ extern bool g_tableMusicOn; // 0x004893ec
 // ---- PBInit (0x00426720) ----
 BOOL __fastcall TBIsAlreadyRunning(const char* className);   // 0x004339b0
 int __fastcall TBAtomAlloc(int nTables, int nShort, int nLong);   // 0x0044cf70
-class PBMap {                        // pinball/pbmap.h
-public:
-    PBMap();                         // 0x0042ebf0
-    char pad[0xe];
-    char m_dirty;                    // +0x0e full redraw needed
-    char pad0f;
-};
 #include "pinball/pbrandom.h"        // TBRandom g_random
-extern PBMap* g_map;                 // 0x0048974c
 extern int g_curPlayer; // 0x0047bdc8
 void __fastcall PBInit_MountVolume(const char* name, int variant, int priority);
 extern int g_screenW;                // 0x004893fc
 extern int g_screenH;                // 0x00489400
 extern int g_screenBpp;              // 0x00489404
-struct PBBallL {                     // PBBall (pinball/pbcore.h), 0xf0 bytes
-    char pad[0x78];
-    int active;                      // +0x78 in play
-    int savedTime;                   // +0x7c
-    int mask;                        // +0x80 lamp mask bit
-    int index;                       // +0x84
-    char pad88[0xf0 - 0x88];
-};
-extern PBBallL* g_balls;             // 0x0047bb58
 extern char** g_argv;                // 0x004900ac
 extern const char* g_language;       // 0x004734fc
 extern bool g_noInput;               // 0x0046f69a
@@ -84,9 +69,8 @@ extern int g_bitDepth; // 0x0047b754 video bit depth
 extern int g_audioDepth; // 0x0047b758 sound bit depth
 extern int g_tbSoundKeep; // 0x004900a0
 extern int g_tbSoundCtrlPan; // 0x00474680
-class PBBufL;                        // TBBuffer view, below
-extern PBBufL* g_backBuf;            // 0x00489428
-extern PBBufL* g_frontBuf;           // 0x00489424
+extern TBBuffer* g_backBuf;          // 0x00489428
+extern TBBuffer* g_frontBuf;         // 0x00489424
 void __fastcall LoadSettings(bool defaults);
 void* __fastcall TBLoadText(UINT base, const char* file, UINT flags);
 void CreateMainWindow();
@@ -126,7 +110,7 @@ bool __fastcall PBInit()
     g_screenBpp = GetDeviceCaps(dc, PLANES) * GetDeviceCaps(dc, BITSPIXEL);
     ReleaseDC(0, dc);
     TBAtomAlloc(10, 0x100, 0x10);
-    g_balls = (PBBallL*)TBMalloc(0xf00, 1);
+    g_balls = (PBBall*)TBMemAlloc(0xf00, 1);
 #line 81
     PBAssert(g_balls != 0, true, PBINIT_FILE, __LINE__, "Ran out of memory or disk space.");
     g_map = new PBMap;
@@ -191,17 +175,17 @@ void __fastcall PBInit_LoadCommon()
 {
     char name[80];
     TBStrCpy(name, "BULLSEYE.TBA");
-    g_bullseyeAnim = TBAnim_Load(name, 0);
+    g_bullseyeAnim = TBLoadAnim(name, 0);
     if (!g_bullseyeAnim)
         PBError("Failed to load bullseye anim!", false);
     else
-        g_bullseyeAnim->SetId(0x1e61);    // same tag that 0x431a30 gets before every Release
+        g_bullseyeAnim->Load(TBANIM_ALL);    // pull in every frame
     TBStrCpy(name, "COMMON.TBB");
-    g_ballImages = TBBitmapTable_Load(name, g_tbBitmapOption);
+    g_ballImages = TBBitmapTable::Load(name, g_tbBitmapOption);
     if (!g_ballImages)
         PBError("Failed to find 'common' bitmap table!", false);
     else
-        g_ballImages->Select(-1);
+        g_ballImages->GetBitmap((unsigned int)-1);
     PBDraw_LoadBallMask();
     for (int i = 3001; i < 3030; i++)     // shared effects kept loaded
         TBSound_Load(i);
@@ -211,10 +195,10 @@ void __fastcall PBInit_LoadCommon()
 void __fastcall PBInit_FreeCommon()
 {
     if (g_bullseyeAnim)
-        g_bullseyeAnim->Release();
+        g_bullseyeAnim->Remove();
     g_bullseyeAnim = 0;
     if (g_ballImages)
-        g_ballImages->Release();
+        g_ballImages->Remove();
     g_ballImages = 0;
     PBDraw_FreeBallMask();
     for (int i = 3001; i < 3030; i++)
@@ -902,61 +886,11 @@ X:          g_tableMusicOn = false;
 }
 
 // ---- LoadTable (0x00428020) ----
-class PBTable {                      // 0x54 bytes (pb3d)
-public:
-    PBTable() { memset(this, 0, sizeof(*this)); revision = 1; }
-    ~PBTable();                                          // 0x00401540
-    bool Load(const char* name, bool noHooks);           // 0x00401000
-    int numWires;                    // +0x00 table objects (pbcore.h PBWire)
-    char pad04[0x28 - 4];
-    int revision;                    // +0x28  must equal the DLL's logic revision
-    int width;                       // +0x2c
-    int height;                      // +0x30
-    char pad34[0x54 - 0x34];
-};
-extern PBTable* g_table;             // 0x00489408
-class PBPalL {                       // TBPalette
-public:
-    PBPalL(const char* name, bool apply);                // 0x00439ca0
-    ~PBPalL() {}
-    char data[0x804];
-};
-extern PBPalL* g_tablePal;           // 0x00489418
-struct PBRectL {
-    int x, y, w, h;
-    PBRectL() { x = 0; y = 0; w = 0; h = 0; }
-    PBRectL(int ax, int ay, int aw, int ah) { x = ax; y = ay; w = aw; h = ah; }
-    ~PBRectL() {}
-};
-class PBBitmapL;
-class PBBufL {                       // TBBuffer
-public:
-    virtual void Destroy();                              // +0x00 (virtual dtor)
-    virtual void Invalidate(PBRectL* r);                 // +0x04
-    virtual void Lock(int a);                            // +0x08
-    virtual void Unlock(int a);                          // +0x0c
-    virtual void RealizePalette(int a);                  // +0x10
-    virtual void SetPalette(PBPalL* pal);                // +0x14
-    virtual void DrawBitmap(PBBitmapL* src, int x, int y, int flags);   // +0x18
-    void SetClipRect(int x, int y, int w, int h);        // 0x0041abf0
-    unsigned int SetFlags(unsigned int f);               // 0x0041ae50
-    unsigned int ClearFlags(unsigned int f);             // 0x0041aed0
-    void SetMode(unsigned int c);                        // 0x0041afc0
-    PBBitmapL* GetBitmap();                              // 0x00419180
-    void UpdateAll() { PBRectL r(0, 0, w, h); Invalidate(&r); }  // TBBuffer::UpdateAll 0x00408f80, inlined here
-    char pad04[0x30 - 4];
-    int w;                           // +0x30
-    int h;                           // +0x34
-};
-extern PBBufL* g_tbCurBuffer;        // 0x0047b120
-struct PBZBuffer { char pad[0x10]; void* data; };   // pb3d LoadZBuffer
-extern PBZBuffer* g_zbuf;               // 0x00489410
+extern TBPalette* g_tablePal;        // 0x00489418
 extern void* g_zBuffer;              // 0x0047b128
 extern HMODULE g_tableModule;           // 0x004893f0
 typedef void (__cdecl* PBInitTableFn)(void* api, TableDesc** out);
 extern char g_tableApi[];            // 0x004673d0
-struct PBZoneObj { PBRectL rect; char pad10[0x110 - 0x10]; int frame; };
-extern PBZoneObj** g_flippers;          // 0x004769f8
 extern int g_numFlippers;               // 0x0047bb68
 extern bool g_paused; // 0x0047bb91
 extern bool g_newBall; // 0x0047bb94
@@ -967,19 +901,17 @@ extern int g_lastTurnPlayer; // 0x0047bba4
 extern int g_tableLoadMode; // 0x0047bb6c
 extern int g_tableStartParam; // 0x0047bb70
 void __fastcall PBGetTableFilename(char* out, const char* suffix);
-PBZBuffer* __fastcall LoadZBuffer(const char* name);       // 0x004015c0
 void __cdecl NullStub(const char* fmt, ...);            // 0x00402040
-void __fastcall PBDraw_SetPalette(PBPalL* pal);         // 0x004169a0
+void __fastcall PBDraw_SetPalette(TBPalette* pal);         // 0x004169a0
 void AttachWindowBuffer();                              // 0x004144f0
-PBBufL* __fastcall TBSetCurrentBufferL(PBBufL* b);       // 0x00418db0
-unsigned int __fastcall PBMapColor(PBBufL* s, unsigned int c);   // 0x0042e1d0
-void __fastcall SetFadeImage(int which, PBBufL* img);
-void __fastcall PBFadeScreen(PBBufL* surf, bool unused, float speed);
+unsigned int __fastcall PBMapColor(TBBuffer* s, unsigned int c);   // 0x0042e1d0
+void __fastcall SetFadeImage(int which, TBBuffer* img);
+void __fastcall PBFadeScreen(TBBuffer* surf, bool unused, float speed);
 void __fastcall PBInit_LoadAnim2();
 void __fastcall PBInit_LoadTableAnims();
 void __fastcall PBDraw_LoadBackground(const char* name);
 void __fastcall ResetFlippers(bool both, bool current);
-void __fastcall PBDraw_Restore(PBRectL* r, unsigned int flags);
+void __fastcall PBDraw_Restore(TBRect* r, unsigned int flags);
 int __fastcall TBStrICmp(const char* a, const char* b); // 0x00433210
 void __fastcall PBDraw_Message(int id);                 // 0x00416610
 void __fastcall PBTimer_ClearAll();                     // 0x00428c70
@@ -991,6 +923,13 @@ void __fastcall PBLight_CalcPositions();
 void __fastcall PBInit_YourTurn();
 int __fastcall TBFile_RemoveVolumes(int priority);
 void __fastcall PBStub();
+// TBBuffer::UpdateAll (0x00408f80), inlined here.
+static inline void UpdateWhole(TBBuffer* b)
+{
+    TBRect r(0, 0, b->width, b->height);
+    b->Invalidate(&r);
+}
+
 // Loads the current player's table (g_curPlayerRec->table) and starts it; load failures are fatal.
 // FUNCTION: PINBALL 0x00428020
 void __fastcall PBInit_LoadTable()
@@ -998,8 +937,8 @@ void __fastcall PBInit_LoadTable()
     char path[260];
     g_paused = false;
     TBSetCursor(-5, -1);
-    TBSetCurrentBufferL(g_backBuf);
-    g_tbCurBuffer->SetClipRect(0, 0, g_tbCurBuffer->w, g_tbCurBuffer->h);
+    TBBuffer::SetCurrent(g_backBuf);
+    g_tbCurBuffer->SetClipRect(0, 0, g_tbCurBuffer->width, g_tbCurBuffer->height);
     g_newBall = false;
     g_map->m_dirty = true;
     PBInit_FreeTable();
@@ -1008,9 +947,9 @@ void __fastcall PBInit_LoadTable()
     g_tiltTime = 0;
     g_numFlippers = 0;
     for (int i = 0; i < 16; i++) {
-        g_balls[i].active = 0;
-        g_balls[i].mask = 1 << i;
-        g_balls[i].index = i;
+        g_balls[i].m_active = 0;
+        g_balls[i].m_mask = 1 << i;
+        g_balls[i].m_index = i;
     }
     PBGetTableFilename(path, ".DLL");
     PBInitTableFn init;
@@ -1025,42 +964,42 @@ void __fastcall PBInit_LoadTable()
     g_table = new PBTable;
     if (!g_table || !g_table->Load(path, false))
         PBError("Invalid game resource file. Please re-install Pinball.", true);
-    if (g_table->revision != g_tableDLL->revision)
+    if (g_table->m_revision != g_tableDLL->revision)
         NullStub("Logic revision number doesn't match 3DTable, recompile dll!");
-    ResizeBuffers(g_table->width, g_table->height);
+    ResizeBuffers(g_table->m_width, g_table->m_height);
     PBGetTableFilename(path, ".ZBX");
     g_zbuf = LoadZBuffer(path);
     if (!g_zbuf)
         PBError("Invalid game resource file. Please re-install Pinball.", true);
     else
-        g_zBuffer = g_zbuf->data;
+        g_zBuffer = g_zbuf->m_data;
     PBGetTableFilename(path, ".PAL");
     if (g_tablePal)
         delete g_tablePal;
-    g_tablePal = new PBPalL(path, false);
+    g_tablePal = new TBPalette(path, false);
     PBDraw_SetPalette(g_tablePal);
     AttachWindowBuffer();
-    TBSetCurrentBufferL(g_backBuf);
-    g_backBuf->SetMode(PBMapColor(g_backBuf, 0x1000000));
+    TBBuffer::SetCurrent(g_backBuf);
+    g_backBuf->Clear(PBMapColor(g_backBuf, 0x1000000));
     SetFadeImage(1, g_backBuf);
     {
-        g_backBuf->UpdateAll();
+        UpdateWhole(g_backBuf);
     }
     g_tbCurBuffer->SetPalette(g_tablePal);
     g_tbCurBuffer->RealizePalette(0);
     PBInit_LoadAnim2();
-    TBSetCurrentBufferL(g_frontBuf);
+    TBBuffer::SetCurrent(g_frontBuf);
     PBGetTableFilename(path, ".TBB");
     PBDraw_LoadBackground(path);
     ResetFlippers(true, false);
-    TBSetCurrentBufferL(g_backBuf);
+    TBBuffer::SetCurrent(g_backBuf);
     g_backBuf->SetFlags(4);
-    g_backBuf->SetClipRect(0, 0, g_tbCurBuffer->w, g_tbCurBuffer->h);
+    g_backBuf->SetClipRect(0, 0, g_tbCurBuffer->width, g_tbCurBuffer->height);
     g_backBuf->DrawBitmap(g_frontBuf->GetBitmap(), 0, 0, 0);     // background into the back buffer
     g_backBuf->ClearFlags(4);
-    g_tbCurBuffer->SetClipRect(0, 0, g_tbCurBuffer->w, g_tbCurBuffer->h);
+    g_tbCurBuffer->SetClipRect(0, 0, g_tbCurBuffer->width, g_tbCurBuffer->height);
     {
-        PBRectL full(0, 0, g_tbCurBuffer->w, g_tbCurBuffer->h);
+        TBRect full(0, 0, g_tbCurBuffer->width, g_tbCurBuffer->height);
         PBDraw_Restore(&full, 8);
         SetFadeImage(2, g_tbCurBuffer);
         PBFadeScreen(g_tbCurBuffer, false, 0.0f);
@@ -1079,17 +1018,17 @@ void __fastcall PBInit_LoadTable()
         g_scoreBoard->Interrupt1(5, 0x4e30, 2, 0);
         PBInit_SetTableMusic(true);
         PBGetTableFilename(path, ".TBB");
-        TBSetCurrentBufferL(g_frontBuf);
+        TBBuffer::SetCurrent(g_frontBuf);
         PBDraw_LoadBackground(path);
-        TBSetCurrentBufferL(g_backBuf);
-        g_tbCurBuffer->SetClipRect(0, 0, g_tbCurBuffer->w, g_tbCurBuffer->h);
+        TBBuffer::SetCurrent(g_backBuf);
+        g_tbCurBuffer->SetClipRect(0, 0, g_tbCurBuffer->width, g_tbCurBuffer->height);
         PBDraw_Restore(&full, 4);
         ResetFlippers(true, false);
         for (int z = 0; z < g_numFlippers; z++) {    // cache each flipper's sprite rect
-            PBZoneObj* o = g_flippers[z];
-            PBRectL fr;
-            g_flipperAnim->GetFrameRect(o->frame, (int*)&fr);
-            o->rect = fr;
+            PBFlipper* o = g_flippers[z];
+            TBRect fr;
+            g_flipperAnim->GetFrameRect(o->m_baseFrame, &fr);
+            o->m_rect = fr;
         }
         SetFadeImage(2, g_backBuf);
         PBFadeScreen(g_backBuf, false, 0.0f);
@@ -1098,7 +1037,7 @@ void __fastcall PBInit_LoadTable()
     PBDraw_Reset();
     PBStub();
     PBPlunger_Update(true);
-    PBSupt_SetLightFlag(0, g_table->numWires - 1);
+    PBSupt_SetLightFlag(0, g_table->m_numWires - 1);
     if (g_numPlayers > 1 && g_lastTurnPlayer != g_curPlayer) {
         PBInit_YourTurn();
         g_lastTurnPlayer = g_curPlayer;
@@ -1117,11 +1056,6 @@ void __fastcall PBInit_LoadTable()
     TBSetCursor(0, -1);
 }
 
-class PBRes {                        // TBAnim viewed as a TBResource
-public:
-    virtual bool Release();
-    void Unload(unsigned int frame);     // 0x00431a30
-};
 void __fastcall FreeZBuffer(PBZBuffer* b);   // 0x00401740
 void FreeFlippers();                     // 0x00404c20
 void __fastcall PBLight_Reset(int n);    // 0x00417c60
@@ -1131,8 +1065,8 @@ int __fastcall TBFile_RemoveVolumes(int priority);   // 0x004326b0
 static inline void FreeAnim(TBAnim*& a, const char* msg)
 {
     if (a) {
-        ((PBRes*)a)->Unload(0x1e61);
-        if (!((PBRes*)a)->Release())
+        a->Unload(TBANIM_ALL);
+        if (!a->Remove())
             PBError(msg, false);
     }
 }
@@ -1182,17 +1116,17 @@ void __fastcall PBInit_LoadTableAnims()
 {
     char name[80];
     PBGetTableFilename(name, "1.TBA");
-    g_obstructionAnim = TBAnim_Load(name, 0);
+    g_obstructionAnim = TBLoadAnim(name, 0);
     if (!g_obstructionAnim)
         PBError("Invalid game resource file. Please re-install Pinball.", true);
     else
-        g_obstructionAnim->SetId(0x1e61);
+        g_obstructionAnim->Load(TBANIM_ALL);
     PBGetTableFilename(name, "3.TBA");
-    g_lightAnim = TBAnim_Load(name, 0);
+    g_lightAnim = TBLoadAnim(name, 0);
     if (!g_lightAnim)
         PBError("Invalid game resource file. Please re-install Pinball.", true);
     else
-        g_lightAnim->SetId(0x1e61);
+        g_lightAnim->Load(TBANIM_ALL);
     PBInit_LoadAnim4(true);
 }
 
@@ -1201,11 +1135,11 @@ void __fastcall PBInit_LoadAnim4(bool play)
 {
     char name[80];
     PBGetTableFilename(name, "4.TBA");
-    g_ambientAnim = TBAnim_Load(name, 0);
+    g_ambientAnim = TBLoadAnim(name, 0);
     if (g_ambientAnim) {
         if (play)
             g_scoreBoard->Interrupt1(5, 0x4e2f, 2, 0);
-        g_ambientAnim->SetId(0x1e61);
+        g_ambientAnim->Load(TBANIM_ALL);
     }
 }
 
@@ -1214,10 +1148,10 @@ void __fastcall PBInit_LoadAnim2()
 {
     char name[80];
     PBGetTableFilename(name, "2.TBA");
-    g_flipperAnim = TBAnim_Load(name, 0);
+    g_flipperAnim = TBLoadAnim(name, 0);
     if (!g_flipperAnim) {
         PBError("Invalid game resource file. Please re-install Pinball.", true);
         return;
     }
-    g_flipperAnim->SetId(0x1e61);
+    g_flipperAnim->Load(TBANIM_ALL);
 }

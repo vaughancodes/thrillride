@@ -56,25 +56,25 @@ static WONProfileFn s_WONProfileCreate;                      // 0x00489784
 extern int g_authDirFlags, g_contestDirFlags, g_profileDirFlags;   // 0x00489788, 0x0048978c, 0x00489790 dir-query flags
 // all WON calls use a 10000 ms timeout
 
-// Note: the pw slot is filled from name, not pw, as in the original.
+// Note: the extra slot is filled from name, not extra, as in the original.
 // FUNCTION: PINBALL 0x00430340
-PBWonScore::PBWonScore(int score, int id, PBWonStamp stamp, int x18, short x1c,
-                       const char* name, const char* pw, short x1e, int unused)
+PBWonScore::PBWonScore(int score, int id, PBWonStamp stamp, int level, short lightsOut,
+                       const char* name, const char* extra, short rank, int unused)
     : m_score(score), m_id(id)
 {
-    m_18 = x18;
-    m_1c = x1c;
-    m_1e = x1e;
+    m_level = level;
+    m_lightsOut = lightsOut;
+    m_rank = rank;
     if (name) {
         strncpy(m_name, name, sizeof(m_name));
         m_name[sizeof(m_name) - 1] = 0;
     } else
         m_name[0] = 0;
-    if (pw) {
-        strncpy(m_pw, name, sizeof(m_pw));
-        m_pw[sizeof(m_pw) - 1] = 0;
+    if (extra) {
+        strncpy(m_extra, name, sizeof(m_extra));
+        m_extra[sizeof(m_extra) - 1] = 0;
     } else
-        m_pw[0] = 0;
+        m_extra[0] = 0;
 }
 
 // The three record holders (most rings, photos, thrills): count, name, extra string.
@@ -82,39 +82,39 @@ PBWonScore::PBWonScore(int score, int id, PBWonStamp stamp, int x18, short x1c,
 PBWonTable::PBWonTable(int s0, const char* n0, const char* p0, int s1, const char* n2, const char* p2,
                        int s2, const char* n1, const char* p1)
 {
-    m_780 = s0;
-    m_7c4 = s1;
-    m_808 = s2;
+    m_ringsCount = s0;
+    m_photosCount = s1;
+    m_thrillsCount = s2;
     if (n0) {
-        strncpy(m_784, n0, 0x28);
-        m_784[0x27] = 0;
+        strncpy(m_ringsName, n0, 0x28);
+        m_ringsName[0x27] = 0;
     } else
-        m_784[0] = 0;
+        m_ringsName[0] = 0;
     if (p0) {
-        strncpy(m_7ac, p0, 0x28);
-        m_7ac[0x27] = 0;
+        strncpy(m_ringsExtra, p0, 0x28);
+        m_ringsExtra[0x27] = 0;
     } else
-        m_7ac[0] = 0;
+        m_ringsExtra[0] = 0;
     if (n1) {
-        strncpy(m_7c8, n1, 0x28);
-        m_7c8[0x27] = 0;
+        strncpy(m_photosName, n1, 0x28);
+        m_photosName[0x27] = 0;
     } else
-        m_7c8[0] = 0;
+        m_photosName[0] = 0;
     if (p1) {
-        strncpy(m_7f0, p1, 0x28);
-        m_7f0[0x27] = 0;
+        strncpy(m_photosExtra, p1, 0x28);
+        m_photosExtra[0x27] = 0;
     } else
-        m_7f0[0] = 0;
+        m_photosExtra[0] = 0;
     if (n2) {
-        strncpy(m_80c, n2, 0x28);
-        m_80c[0x27] = 0;
+        strncpy(m_thrillsName, n2, 0x28);
+        m_thrillsName[0x27] = 0;
     } else
-        m_80c[0] = 0;
+        m_thrillsName[0] = 0;
     if (p2) {
-        strncpy(m_834, p2, 0x28);
-        m_834[0x27] = 0;
+        strncpy(m_thrillsExtra, p2, 0x28);
+        m_thrillsExtra[0x27] = 0;
     } else
-        m_834[0] = 0;
+        m_thrillsExtra[0] = 0;
 }
 
 // FUNCTION: PINBALL 0x00430530
@@ -129,9 +129,9 @@ PBWonScores::~PBWonScores()
 
 // Uploads the local scores and downloads the world table (contest call type 12).
 // Request: 4 count bytes (number of scores per list with all four stamp fields set; that many
-// are sent from the top of each list), then per score stamp/score/id/m_1c/name (0x42 bytes), then the three record holders (count + name).
-// Reply: a rank (short) for each uploaded score, stored in its m_1e, then 4x5 world scores
-// (score, id, m_1c, name, extra) and the three world record holders.
+// are sent from the top of each list), then per score stamp/score/id/m_lightsOut/name (0x42 bytes), then the three record holders (count + name).
+// Reply: a rank (short) for each uploaded score, stored in its m_rank, then 4x5 world scores
+// (score, id, m_lightsOut, name, extra) and the three world record holders.
 // DECOMP: `int size = 4;` up front (live across the allocations) puts size in the original's stack
 // slot (0.984 -> 0.997); the original stores the 4 only before the request loop (every later
 // position gives size a register). Score+id are copied as one 64-bit value (m_score/m_id are the
@@ -176,7 +176,7 @@ int PBWonScores::Exchange(const char* user, const char* pw, PBWonTable* in, PBWo
                 p += sizeof(PBWonStamp);
                 *(__int64*)p = *(__int64*)&in->m_scores[g][k].m_score;
                 p += 8;
-                *(short*)p = in->m_scores[g][k].m_1c;
+                *(short*)p = in->m_scores[g][k].m_lightsOut;
                 p += 2;
                 strncpy(p, in->m_scores[g][k].m_name, 0x28);
                 p[0x27] = 0;
@@ -186,21 +186,21 @@ int PBWonScores::Exchange(const char* user, const char* pw, PBWonTable* in, PBWo
             } while (--n);
         }
     }
-    *(int*)p = in->m_780;
+    *(int*)p = in->m_ringsCount;
     p += 4;
-    strncpy(p, in->m_784, 0x27);
+    strncpy(p, in->m_ringsName, 0x27);
     p[0x27] = 0;
     *p = 0;
     p += 0x28;
-    *(int*)p = in->m_7c4;
+    *(int*)p = in->m_photosCount;
     p += 4;
-    strncpy(p, in->m_7c8, 0x28);
+    strncpy(p, in->m_photosName, 0x28);
     p[0x27] = 0;
     *p = 0;
     p += 0x28;
-    *(int*)p = in->m_808;
+    *(int*)p = in->m_thrillsCount;
     p += 4;
-    strncpy(p, in->m_80c, 0x28);
+    strncpy(p, in->m_thrillsName, 0x28);
     p[0x27] = 0;
     *p = 0;
     int r = m_won.ContestCall(user, pw, reply, (unsigned short*)&replySize, data, size + 0x84, 12);
@@ -212,7 +212,7 @@ int PBWonScores::Exchange(const char* user, const char* pw, PBWonTable* in, PBWo
     for (g = 0; g < 4; g++) {
         sc = in->m_scores[g];
         for (n = counts[g]; n > 0; n--) {
-            sc->m_1e = *(short*)q;
+            sc->m_rank = *(short*)q;
             q += 2;
             sc++;
         }
@@ -222,43 +222,43 @@ int PBWonScores::Exchange(const char* user, const char* pw, PBWonTable* in, PBWo
             sc = &out->m_scores[g][k];
             *(__int64*)&sc->m_score = *(__int64*)q;
             q += 8;
-            sc->m_1c = *(short*)q;
+            sc->m_lightsOut = *(short*)q;
             q += 2;
             strncpy(sc->m_name, q, 0x28);
             sc->m_name[0x27] = 0;
             q += 0x28;
-            strncpy(sc->m_pw, q, 0x18);
-            sc->m_pw[0x27] = 0;     // DECOMP: sic: the original terminates past m_pw (0x6f into the record)
+            strncpy(sc->m_extra, q, 0x18);
+            sc->m_extra[0x27] = 0;     // DECOMP: sic: the original terminates past m_extra (0x6f into the record)
             q += 0x18;
-            CopyName(sc->m_name, sc->m_pw);
+            CopyName(sc->m_name, sc->m_extra);
         }
     }
-    out->m_780 = *(int*)q;
+    out->m_ringsCount = *(int*)q;
     q += 4;
-    strncpy(out->m_784, q, 0x28);
-    out->m_784[0x27] = 0;
+    strncpy(out->m_ringsName, q, 0x28);
+    out->m_ringsName[0x27] = 0;
     q += 0x28;
-    strncpy(out->m_7ac, q, 0x18);
-    out->m_7ac[0x17] = 0;
+    strncpy(out->m_ringsExtra, q, 0x18);
+    out->m_ringsExtra[0x17] = 0;
     q += 0x18;
-    out->m_7c4 = *(int*)q;
+    out->m_photosCount = *(int*)q;
     q += 4;
-    strncpy(out->m_7c8, q, 0x28);
-    out->m_7c8[0x27] = 0;
+    strncpy(out->m_photosName, q, 0x28);
+    out->m_photosName[0x27] = 0;
     q += 0x28;
-    strncpy(out->m_7f0, q, 0x18);
-    out->m_7f0[0x17] = 0;
+    strncpy(out->m_photosExtra, q, 0x18);
+    out->m_photosExtra[0x17] = 0;
     q += 0x18;
-    out->m_808 = *(int*)q;
+    out->m_thrillsCount = *(int*)q;
     q += 4;
-    strncpy(out->m_80c, q, 0x28);
-    out->m_80c[0x27] = 0;
+    strncpy(out->m_thrillsName, q, 0x28);
+    out->m_thrillsName[0x27] = 0;
     q += 0x28;
-    strncpy(out->m_834, q, 0x18);
-    out->m_834[0x17] = 0;
-    CopyName(out->m_784, out->m_7ac);
-    CopyName(out->m_7c8, out->m_7f0);
-    CopyName(out->m_80c, out->m_834);
+    strncpy(out->m_thrillsExtra, q, 0x18);
+    out->m_thrillsExtra[0x17] = 0;
+    CopyName(out->m_ringsName, out->m_ringsExtra);
+    CopyName(out->m_photosName, out->m_photosExtra);
+    CopyName(out->m_thrillsName, out->m_thrillsExtra);
     delete reply;
     delete data;
     return 1;

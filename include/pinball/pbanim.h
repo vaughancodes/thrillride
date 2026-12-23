@@ -4,7 +4,7 @@
 #include "pinball/pbdraw_tb.h"
 
 struct PBAnimSlot;
-struct PBBall;
+class PBBall;
 
 // event: 0 = finished, 1 = frame advanced, 2 = idle tick, 3 = ball hit (data = PBBall*)
 typedef bool (__cdecl *PBAnimCallback)(int event, PBAnimSlot* slot, void* data);

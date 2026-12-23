@@ -50,7 +50,7 @@ void PBMap::Redraw()
     // 1000-unit line from the ball start along the table's +0x1c vector
     PBTable* t = m_table;
     Vec3* s = &t->m_ballStart;
-    DrawLine(*s, *s + t->m_ballDir * 1000.0f, 0x17fe0);
+    DrawLine(*s, *s + t->m_launchDir * 1000.0f, 0x17fe0);
     float r = 50.0f;
     DrawCircle(m_table->m_camera->m_target, &r, 0x16c42, 0);
 }
@@ -251,22 +251,22 @@ void PBMap::DrawBalls()
         PBBall* b = &g_balls[i];
         if (b->m_active) {
             float r = 380.0f;
-            g_frontBuf->Invalidate((TBRect*)&b->m_rectX);
+            g_frontBuf->Invalidate(&b->m_rect);
             Vec3 s;
             DrawCircle(b->m_pos, &r, b->m_state ? 0x17c42 : 0x17c5f, &s);
-            b->m_rectX = (int)(s.x - r);
-            b->m_rectY = (int)(s.y - r);
-            b->m_rectW = b->m_rectH = (int)(r + r + 1.0f);
-        } else if (b->m_rectX && b->m_rectY) {
-            g_frontBuf->Invalidate((TBRect*)&b->m_rectX);
-            b->m_rectY = 0;
-            b->m_rectX = 0;
+            b->m_rect.x = (int)(s.x - r);
+            b->m_rect.y = (int)(s.y - r);
+            b->m_rect.w = b->m_rect.h = (int)(r + r + 1.0f);
+        } else if (b->m_rect.x && b->m_rect.y) {
+            g_frontBuf->Invalidate(&b->m_rect);
+            b->m_rect.y = 0;
+            b->m_rect.x = 0;
         }
     }
 }
 
 // Draws each flipper's current pivot and tip circles and its two edge segments, at the pivot's z,
-// and accumulates the screen bounds into the flipper's m_x/m_y/m_w/m_h for next frame's invalidate.
+// and accumulates the screen bounds into the flipper's m_rect for next frame's invalidate.
 // FUNCTION: PINBALL 0x0042f980
 void PBMap::DrawFlippers()
 {
@@ -275,12 +275,12 @@ void PBMap::DrawFlippers()
     g_backBuf->SetColor(0x16ca5);
     for (int i = 0; i < g_numFlippers; i++) {
         PBFlipper* f = g_flippers[i];
-        if (f->m_w) {
-            TBRect r(f->m_x, f->m_y, f->m_w, f->m_h);
+        if (f->m_rect.w) {
+            TBRect r(f->m_rect.x, f->m_rect.y, f->m_rect.w, f->m_rect.h);
             g_frontBuf->Invalidate(&r);
         } else {
-            f->m_y = 999;   // start the min bounds high
-            f->m_x = 999;
+            f->m_rect.y = 999;   // start the min bounds high
+            f->m_rect.x = 999;
         }
         Vec3 p;
         p.x = f->m_curPivotC.c.x;
@@ -291,12 +291,12 @@ void PBMap::DrawFlippers()
         int maxY = -999;
         Vec3 s;
         DrawCircle(p, &r, 0x16ca5, &s);
-        if (s.x - r < f->m_x)
-            f->m_x = (int)(s.x - r);
+        if (s.x - r < f->m_rect.x)
+            f->m_rect.x = (int)(s.x - r);
         if (s.x + r > maxX)
             maxX = (int)(s.x + r);
-        if (s.y - r < f->m_y)
-            f->m_y = (int)(s.y - r);
+        if (s.y - r < f->m_rect.y)
+            f->m_rect.y = (int)(s.y - r);
         if (s.y + r > maxY)
             maxY = (int)(s.y + r);
 
@@ -305,12 +305,12 @@ void PBMap::DrawFlippers()
         p.z = f->m_pivot.z;
         r = f->m_curTipC.r;
         DrawCircle(p, &r, 0x16ca5, &s);
-        if (s.x - r < f->m_x)
-            f->m_x = (int)(s.x - r);
+        if (s.x - r < f->m_rect.x)
+            f->m_rect.x = (int)(s.x - r);
         if (s.x + r > maxX)
             maxX = (int)(s.x + r);
-        if (s.y - r < f->m_y)
-            f->m_y = (int)(s.y - r);
+        if (s.y - r < f->m_rect.y)
+            f->m_rect.y = (int)(s.y - r);
         if (s.y + r > maxY)
             maxY = (int)(s.y + r);
 
@@ -330,18 +330,18 @@ void PBMap::DrawFlippers()
             TBRect l((int)a.x, (int)a.y, (int)b.x, (int)b.y);
             g_backBuf->DrawLine(&l);
         }
-        if (a.x - r < f->m_x)
-            f->m_x = (int)(a.x - r);
-        if (b.x - r < f->m_x)
-            f->m_x = (int)(b.x - r);
+        if (a.x - r < f->m_rect.x)
+            f->m_rect.x = (int)(a.x - r);
+        if (b.x - r < f->m_rect.x)
+            f->m_rect.x = (int)(b.x - r);
         if (a.x + r > maxX)
             maxX = (int)(a.x + r);
         if (b.x + r > maxX)
             maxX = (int)(b.x + r);
-        if (a.y - r < f->m_y)
-            f->m_y = (int)(a.y - r);
-        if (b.y - r < f->m_y)
-            f->m_y = (int)(b.y - r);
+        if (a.y - r < f->m_rect.y)
+            f->m_rect.y = (int)(a.y - r);
+        if (b.y - r < f->m_rect.y)
+            f->m_rect.y = (int)(b.y - r);
         if (a.y + r > maxY)
             maxY = (int)(a.y + r);
         if (b.y + r > maxY)
@@ -363,25 +363,25 @@ void PBMap::DrawFlippers()
             TBRect l((int)a.x, (int)a.y, (int)b.x, (int)b.y);
             g_backBuf->DrawLine(&l);
         }
-        if (a.x - r < f->m_x)
-            f->m_x = (int)(a.x - r);
-        if (b.x - r < f->m_x)
-            f->m_x = (int)(b.x - r);
+        if (a.x - r < f->m_rect.x)
+            f->m_rect.x = (int)(a.x - r);
+        if (b.x - r < f->m_rect.x)
+            f->m_rect.x = (int)(b.x - r);
         if (a.x + r > maxX)
             maxX = (int)(a.x + r);
         if (b.x + r > maxX)
             maxX = (int)(b.x + r);
-        if (a.y - r < f->m_y)
-            f->m_y = (int)(a.y - r);
-        if (b.y - r < f->m_y)
-            f->m_y = (int)(b.y - r);
+        if (a.y - r < f->m_rect.y)
+            f->m_rect.y = (int)(a.y - r);
+        if (b.y - r < f->m_rect.y)
+            f->m_rect.y = (int)(b.y - r);
         if (a.y + r > maxY)
             maxY = (int)(a.y + r);
         if (b.y + r > maxY)
             maxY = (int)(b.y + r);
 
-        f->m_w = maxX - f->m_x;
-        f->m_h = maxY - f->m_y;
+        f->m_rect.w = maxX - f->m_rect.x;
+        f->m_rect.h = maxY - f->m_rect.y;
     }
 }
 

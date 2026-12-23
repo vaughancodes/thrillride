@@ -36,7 +36,7 @@ unsigned char g_remap[256];      // 0x00478538  8-bit antialias brighten table (
 // FUNCTION: PINBALL 0x00415c10
 void __fastcall PBDraw_Init()
 {
-    g_drawItems = (PBDrawItem*)TBAlloc(sizeof(PBDrawItem) * 500, 0);
+    g_drawItems = (PBDrawItem*)TBMemAlloc(sizeof(PBDrawItem) * 500, 0);
 #line 80
     PB_ASSERT(g_drawItems, "Ran out of memory or disk space.");
     g_drawCount = 0;
@@ -46,7 +46,7 @@ void __fastcall PBDraw_Init()
 void __fastcall PBDraw_Free()
 {
     if (g_drawItems)
-        TBFree(g_drawItems);
+        TBMemFree(g_drawItems);
     g_drawItems = 0;
     g_drawCount = 0;
 }
@@ -54,7 +54,7 @@ void __fastcall PBDraw_Free()
 // Queue an image-list frame.  Silently dropped when the rect is empty or the 500-entry list is
 // full.
 // FUNCTION: PINBALL 0x00415c70
-void __fastcall PBDraw_AddImage(TBRect* r, int z, TBImageList* images, int frame, unsigned int flags)
+void __fastcall PBDraw_AddImage(TBRect* r, int z, TBBitmapTable* images, int frame, unsigned int flags)
 {
     if (r->w && r->h && g_drawCount < 500) {
         PBDrawItem* it = &g_drawItems[g_drawCount++];
@@ -102,7 +102,7 @@ int __cdecl PBDraw_Compare(const void* a, const void* b)
 // FUNCTION: PINBALL 0x00415dc0
 void __fastcall PBDraw_Flush()
 {
-    if (g_map->noDraw) {
+    if (g_map->m_enabled) {
         PBDraw_Reset();
         return;
     }
@@ -110,8 +110,8 @@ void __fastcall PBDraw_Flush()
     g_backBuf->Lock(1);
     g_frontBuf->Lock(0);
     int h = g_tbCurBuffer->height;   // clip to the playfield (view rect) height
-    if (h > g_view->rect.h)
-        h = g_view->rect.h;
+    if (h > g_table->m_rect[3])
+        h = g_table->m_rect[3];
     g_tbCurBuffer->SetClipRect(0, 0, g_tbCurBuffer->width, h);
     g_layerCount[1] = 0;
     g_layerCount[0] = 0;
@@ -148,7 +148,7 @@ void __fastcall PBDraw_Flush()
                 }
                 if (it->flags & 4) {
                     TBBuffer::SetCurrent(g_frontBuf);
-                    it->anim->DrawFrame(it->frame, 0, 0, 0);
+                    it->anim->Draw(it->frame, 0, 0, 0);
                     TBBuffer::SetCurrent(g_backBuf);
                     PBDraw_Restore(&it->rect, 4);
                 } else {
@@ -156,10 +156,10 @@ void __fastcall PBDraw_Flush()
                         g_tbCurBuffer->SetFlags(4);
                     if (it->flags & 0x40) {
                         it->anim->GetFrameRect(it->frame, &g_drawRect);
-                        it->anim->DrawFrame(it->frame, it->rect.x - g_drawRect.x,
+                        it->anim->Draw(it->frame, it->rect.x - g_drawRect.x,
                                             it->rect.y - g_drawRect.y, 0);
                     } else {
-                        it->anim->DrawFrame(it->frame, 0, 0, 0);
+                        it->anim->Draw(it->frame, 0, 0, 0);
                     }
                     g_tbCurBuffer->ClearFlags(0x84);
                 }
@@ -167,13 +167,13 @@ void __fastcall PBDraw_Flush()
             } else {
                 g_tbBufferZ = (short)it->z;
                 if (g_tbBufferZ) {
-                    g_tbCurBuffer->SetClipRect(g_view->rect.x, g_view->rect.y, g_view->rect.w,
-                                               g_view->rect.h);
+                    g_tbCurBuffer->SetClipRect(g_table->m_rect[0], g_table->m_rect[1], g_table->m_rect[2],
+                                               g_table->m_rect[3]);
                     g_tbCurBuffer->SetFlags(0x80);
                 }
                 if (it->flags & 0x400)
                     g_tbCurBuffer->SetFlags(4);
-                int f = it->frame; void* img = it->images->GetImage(f);
+                int f = it->frame; void* img = it->images->GetBitmap(f);
                 g_tbCurBuffer->DrawBitmap(img, it->rect.x, it->rect.y, 0);
                 PBDraw_Dirty(g_backBuf, it->rect.x, it->rect.y, it->rect.w, it->rect.h, 1, 0);
                 PBDraw_Dirty(g_frontBuf, it->rect.x, it->rect.y, it->rect.w, it->rect.h, 1, 0);
@@ -238,10 +238,10 @@ void __fastcall PBDraw_Dirty(TBBuffer* buf, int x, int y, int w, int h, bool cli
 // FUNCTION: PINBALL 0x00416450
 bool __fastcall PBDraw_ClipToBall(PBBall* ball)
 {
-    g_drawRect = ball->rect;
+    g_drawRect = ball->m_rect;
     if (g_detailLevel >= 50) {
         TBRect* d = &g_drawRect;
-        TBRect* p = &ball->prevRect;
+        TBRect* p = &ball->m_shadowRect;
         if (p->w + p->x > d->w + d->x)
             d->w = p->x - d->x + p->w;
         if (p->x < d->x) {
@@ -273,12 +273,12 @@ bool __fastcall PBDraw_ClipToBall(PBBall* ball)
 // FUNCTION: PINBALL 0x00416590
 void __fastcall PBDraw_LoadBackground(const char* name)
 {
-    TBImageList* img = TBLoadImages(name, g_tbBitmapOption);
+    TBBitmapTable* img = TBBitmapTable::Load(name, g_tbBitmapOption);
     if (img) {
         g_tbCurBuffer->Clear(TBMapColor(g_tbCurBuffer, 0x1000000));
         TBBuffer* buf = g_tbCurBuffer;
-        buf->DrawBitmap(img->GetImage(0), 0, 0, 0);
-        img->Release();
+        buf->DrawBitmap(img->GetBitmap(0), 0, 0, 0);
+        img->Remove();
         return;
     }
 #line 589
@@ -300,7 +300,7 @@ void __fastcall PBDraw_Message(int id)
     } else {
         flags = 6;
         for (int i = 0; i < g_numFlippers; i++)
-            g_flippers[i]->dirty = 1;
+            g_flippers[i]->m_dirty = 1;
     }
     PBDraw_Restore(&s_rect, flags);
 }
@@ -324,10 +324,10 @@ void __fastcall PBDraw_Frame(int frame, TBAnim* anim, unsigned int flags, int x,
     if (g_drawRect.w > 0 && g_drawRect.h > 0) {
         if (!(flags & 2)) {
             PBDraw_AddAnim(&g_drawRect, z, anim, frame, flags);
-        } else if (g_drawRect.x + g_drawRect.w >= g_curBall->rect.x &&
-                   g_drawRect.x <= g_curBall->rect.w + g_curBall->rect.x &&
-                   g_drawRect.y + g_drawRect.h >= g_curBall->rect.y &&
-                   g_drawRect.y <= g_curBall->rect.h + g_curBall->rect.y) {
+        } else if (g_drawRect.x + g_drawRect.w >= g_curBall->m_rect.x &&
+                   g_drawRect.x <= g_curBall->m_rect.w + g_curBall->m_rect.x &&
+                   g_drawRect.y + g_drawRect.h >= g_curBall->m_rect.y &&
+                   g_drawRect.y <= g_curBall->m_rect.h + g_curBall->m_rect.y) {
             PBDraw_AddAnim(&g_drawRect, z, anim, frame, flags);
         }
         if (flags & 0x20)
@@ -415,38 +415,38 @@ int g_ballAntiCount;     // 0x00479b78
 // FUNCTION: PINBALL 0x00416a70
 void __fastcall PBDraw_LoadBallAnti()
 {
-    TBImageList* list = TBLoadImages("ballanti.tbb", 2);
+    TBBitmapTable* list = TBBitmapTable::Load("ballanti.tbb", 2);
     if (!list) {
         TBFatal("ball mask missing!", 0);
         return;
     }
-    g_ballAntiCount = list->count;
-    g_ballAnti = (PBMask*)TBAlloc(g_ballAntiCount * sizeof(PBMask), 0);
+    g_ballAntiCount = list->m_count;
+    g_ballAnti = (PBMask*)TBMemAlloc(g_ballAntiCount * sizeof(PBMask), 0);
 #line 855
     PB_ASSERT(g_ballAnti, "Ran out of memory or disk space.");
     for (int i = 0; i < g_ballAntiCount; i++) {
-        TBImage* img = (TBImage*)list->GetImage(i);
+        TBBitmap* img = list->GetBitmap(i);
         int n = 0;
         int x, y;
-        for (y = 0; y < img->h; y++) {
-            for (x = 0; x < img->w; x++) {
-                if (img->bits[img->ystep * y + img->xstep * x])
+        for (y = 0; y < img->height; y++) {
+            for (x = 0; x < img->width; x++) {
+                if (img->bits[img->pitch * y + img->depth * x])
                     n++;
             }
         }
-        g_ballAnti[i].pts = (char*)TBAlloc(n * 2, 0);
+        g_ballAnti[i].pts = (char*)TBMemAlloc(n * 2, 0);
         g_ballAnti[i].count = n;
         char* d = g_ballAnti[i].pts;
-        for (y = 0; y < img->h; y++) {
-            for (x = 0; x < img->w; x++) {
-                if (img->bits[img->ystep * y + img->xstep * x]) {
+        for (y = 0; y < img->height; y++) {
+            for (x = 0; x < img->width; x++) {
+                if (img->bits[img->pitch * y + img->depth * x]) {
                     *d++ = x;
                     *d++ = y;
                 }
             }
         }
     }
-    list->Free(-1);
+    list->FreeBits(-1);
 }
 
 // FUNCTION: PINBALL 0x00416bc0
@@ -454,8 +454,8 @@ void __fastcall PBDraw_FreeBallAnti()
 {
     if (g_ballAnti) {
         for (int i = 0; i < g_ballAntiCount; i++)
-            TBFree(g_ballAnti[i].pts);
-        TBFree(g_ballAnti);
+            TBMemFree(g_ballAnti[i].pts);
+        TBMemFree(g_ballAnti);
         g_ballAnti = 0;
         g_ballAntiCount = 0;
     }
@@ -464,40 +464,40 @@ void __fastcall PBDraw_FreeBallAnti()
 // FUNCTION: PINBALL 0x00416c10
 void __fastcall PBDraw_LoadBallMask()
 {
-    TBImageList* list = TBLoadImages("ballmask.tbb", 2);
+    TBBitmapTable* list = TBBitmapTable::Load("ballmask.tbb", 2);
     if (!list) {
         TBFatal("ball mask missing!", 0);
         return;
     }
-    g_ballMaskCount = list->count;
-    g_ballMask = (PBMask*)TBAlloc(g_ballMaskCount * sizeof(PBMask), 0);
+    g_ballMaskCount = list->m_count;
+    g_ballMask = (PBMask*)TBMemAlloc(g_ballMaskCount * sizeof(PBMask), 0);
 #line 929
     PB_ASSERT(g_ballMask, "Ran out of memory or disk space.");
     for (int i = 0; i < g_ballMaskCount; i++) {
-        TBImage* img = (TBImage*)list->GetImage(i);
+        TBBitmap* img = list->GetBitmap(i);
         int n = 0;
         int x, y;
-        for (y = 0; y < img->h; y++) {
-            for (x = 0; x < img->w; x++) {
-                if (img->bits[img->ystep * y + img->xstep * x] == 10)
+        for (y = 0; y < img->height; y++) {
+            for (x = 0; x < img->width; x++) {
+                if (img->bits[img->pitch * y + img->depth * x] == 10)
                     n++;
             }
         }
-        g_ballMask[i].pts = (char*)TBAlloc(n * 2, 0);
+        g_ballMask[i].pts = (char*)TBMemAlloc(n * 2, 0);
 #line 947
         PB_ASSERT(g_ballMask[i].pts, "Ran out of memory or disk space.");
         g_ballMask[i].count = n;
         char* d = g_ballMask[i].pts;
-        for (y = 0; y < img->h; y++) {
-            for (x = 0; x < img->w; x++) {
-                if (img->bits[img->ystep * y + img->xstep * x] == 10) {
+        for (y = 0; y < img->height; y++) {
+            for (x = 0; x < img->width; x++) {
+                if (img->bits[img->pitch * y + img->depth * x] == 10) {
                     *d++ = x;
                     *d++ = y;
                 }
             }
         }
     }
-    list->Release();
+    list->Remove();
     PBDraw_LoadBallAnti();
 }
 
@@ -506,8 +506,8 @@ void __fastcall PBDraw_FreeBallMask()
 {
     if (g_ballMask) {
         for (int i = 0; i < g_ballMaskCount; i++)
-            TBFree(g_ballMask[i].pts);
-        TBFree(g_ballMask);
+            TBMemFree(g_ballMask[i].pts);
+        TBMemFree(g_ballMask);
         g_ballMask = 0;
         g_ballMaskCount = 0;
     }
@@ -523,7 +523,7 @@ static inline int SinLookup(int i)
 // through g_sinTable and mirrored below that point; the back-buffer pixel there is written into
 // the ball image itself.
 // FUNCTION: PINBALL 0x00416dd0
-void __fastcall PBDraw_Reflect(TBImage* img, int frame, int x, int y, int unused)
+void __fastcall PBDraw_Reflect(TBBitmap* img, int frame, int x, int y, int unused)
 {
     PBMask* m = &g_ballMask[frame];
     char* p = m->pts;
@@ -531,8 +531,8 @@ void __fastcall PBDraw_Reflect(TBImage* img, int frame, int x, int y, int unused
         return;
     if (frame < 0 || frame >= g_ballMaskCount)
         TBFatal("Reflections on non existent ball", 0);
-    int hw = img->w >> 1;
-    int h = img->h;
+    int hw = img->width >> 1;
+    int h = img->height;
     x += hw;
     y += h;
     for (int i = 0; i < m->count; i++) {
@@ -549,14 +549,14 @@ void __fastcall PBDraw_Reflect(TBImage* img, int frame, int x, int y, int unused
         else
             dy = g_sinTable[dy];
         int sx = x + dx;
-        if (sx <= g_view->width - 1 && sx >= 0) {
+        if (sx <= g_table->m_width - 1 && sx >= 0) {
             int sy = y + dy;
-            if (sy <= g_view->height - 1 && sy >= 0) {
+            if (sy <= g_table->m_height - 1 && sy >= 0) {
                 if (g_bitDepth == 8)
-                    img->bits[img->ystep * py + img->xstep * px] =
+                    img->bits[img->pitch * py + img->depth * px] =
                         g_backBuf->pixels[g_backBuf->pitch * sy + g_backBuf->bpp * sx];
                 else
-                    *(short*)&img->bits[img->ystep * py + img->xstep * px] =
+                    *(short*)&img->bits[img->pitch * py + img->depth * px] =
                         *(short*)&g_backBuf->pixels[g_backBuf->pitch * sy + g_backBuf->bpp * sx];
                 p += 2;
             }
@@ -564,13 +564,13 @@ void __fastcall PBDraw_Reflect(TBImage* img, int frame, int x, int y, int unused
     }
 }
 
-TBImage g_reflImg;               // 0x004795e8 (0x14 bytes) scratch copy of the ball image
+TBBitmap g_reflImg;               // 0x004795e8 (0x14 bytes) scratch copy of the ball image
 char g_reflBits[0x1000];         // 0x00479620  its pixels (4 KB, enough for one ball frame)
 
 // FUNCTION: PINBALL 0x00416f60
 // 16-bit reflection: returns a copy of the ball image with the antialias edge pixels blended
 // 50% with the background under them.
-TBImage* __fastcall PBDraw_Reflect16(TBImage* img, int frame, int x, int y)
+TBBitmap* __fastcall PBDraw_Reflect16(TBBitmap* img, int frame, int x, int y)
 {
     PBMask* m = &g_ballAnti[frame];
     char* p = m->pts;
@@ -580,16 +580,16 @@ TBImage* __fastcall PBDraw_Reflect16(TBImage* img, int frame, int x, int y)
         TBFatal("Reflections on non existent ball", 0);
     g_reflImg = *img;
     g_reflImg.bits = g_reflBits;
-    memcpy(g_reflBits, img->bits, g_reflImg.h * g_reflImg.ystep);
+    memcpy(g_reflBits, img->bits, g_reflImg.height * g_reflImg.pitch);
     for (int i = 0; i < m->count; i++) {
         int px = p[0];
         int py = p[1];
         int sx = x + px;
-        if (sx <= g_view->width - 1 && sx >= 0) {
+        if (sx <= g_table->m_width - 1 && sx >= 0) {
             int sy = y + py;
-            if (sy <= g_view->height - 1 && sy >= 0) {
-                unsigned short* d = (unsigned short*)(g_reflImg.bits + g_reflImg.ystep * py +
-                                                      g_reflImg.xstep * px);
+            if (sy <= g_table->m_height - 1 && sy >= 0) {
+                unsigned short* d = (unsigned short*)(g_reflImg.bits + g_reflImg.pitch * py +
+                                                      g_reflImg.depth * px);
                 unsigned short a = *d;
                 unsigned short b = *(unsigned short*)(g_backBuf->pixels + g_backBuf->pitch * sy +
                                                       g_backBuf->bpp * sx);
@@ -618,12 +618,12 @@ void __fastcall PBDraw_AntiAlias(TBBuffer* buf, int frame, int x, int y, int z)
     if (frame < 0 || frame >= g_ballAntiCount)
         TBFatal("Antialias on non existent ball", 0);
     PBMask* m = &g_ballAnti[frame];
-    int zpitch = g_view->rect.w;
+    int zpitch = g_table->m_rect[2];
     char* p = m->pts;
     for (int i = 0; i < m->count; i++) {
         int px = p[0] + x;
         int py = p[1] + y;
-        if (px < g_view->width && px >= 0 && py < g_view->rect.h && py >= 0) {
+        if (px < g_table->m_width && px >= 0 && py < g_table->m_rect[3] && py >= 0) {
             if (z > g_zBuffer[py * zpitch + px]) {
                 unsigned char* d = (unsigned char*)&buf->pixels[buf->pitch * py + buf->bpp * px];
                 *d = g_remap[*d];
@@ -646,12 +646,12 @@ void __fastcall PBDraw_AntiAlias16(TBBuffer* buf, int frame, int x, int y, int z
     int a = g_antiAlias;
     PBMask* m = &g_ballAnti[frame];
     int inv = 10 - a;
-    int zpitch = g_view->rect.w;
+    int zpitch = g_table->m_rect[2];
     char* p = m->pts;
     for (int i = 0; i < m->count; i++) {
         int px = p[0] + x;
         int py = p[1] + y;
-        if (px < g_view->width && px >= 0 && py < g_view->rect.h && py >= 0) {
+        if (px < g_table->m_width && px >= 0 && py < g_table->m_rect[3] && py >= 0) {
             if (z > g_zBuffer[py * zpitch + px]) {
                 unsigned short* d =
                     (unsigned short*)&buf->pixels[buf->pitch * py + buf->bpp * px];
@@ -671,20 +671,20 @@ void __fastcall PBDraw_AntiAlias16(TBBuffer* buf, int frame, int x, int y, int z
 // FUNCTION: PINBALL 0x00417350
 void __fastcall PBDraw_BallShadow(PBBall* ball, int frame, int z)
 {
-    TBImageList* list = g_ballImages;
+    TBBitmapTable* list = g_ballImages;
     if (g_bitDepth != 16)
         frame += 15;
-    void* img = list->GetImage(frame);
+    void* img = list->GetBitmap(frame);
     g_tbBufferZ = (short)z;
     if (g_tbBufferZ) {
         if (g_bitDepth == 16)
             g_tbCurBuffer->SetFlags(4);
-        g_tbCurBuffer->SetClipRect(g_view->rect.x, g_view->rect.y, g_view->rect.w, g_view->rect.h);
+        g_tbCurBuffer->SetClipRect(g_table->m_rect[0], g_table->m_rect[1], g_table->m_rect[2], g_table->m_rect[3]);
         g_tbCurBuffer->SetFlags(0x80);
     }
-    g_tbCurBuffer->DrawBitmap(img, ball->prevRect.x, ball->prevRect.y, 0);
-    g_backBuf->AddDirty(ball->prevRect.x, ball->prevRect.y, ball->prevRect.w, ball->prevRect.h, 1);
-    g_frontBuf->AddDirty(ball->prevRect.x, ball->prevRect.y, ball->prevRect.w, ball->prevRect.h, 1);
+    g_tbCurBuffer->DrawBitmap(img, ball->m_shadowRect.x, ball->m_shadowRect.y, 0);
+    g_backBuf->AddDirty(ball->m_shadowRect.x, ball->m_shadowRect.y, ball->m_shadowRect.w, ball->m_shadowRect.h, 1);
+    g_frontBuf->AddDirty(ball->m_shadowRect.x, ball->m_shadowRect.y, ball->m_shadowRect.w, ball->m_shadowRect.h, 1);
     g_tbCurBuffer->ClearFlags(0x84);
 }
 
@@ -693,29 +693,29 @@ void __fastcall PBDraw_BallShadow(PBBall* ball, int frame, int z)
 // FUNCTION: PINBALL 0x00417450
 void __fastcall PBDraw_Ball(PBBall* ball, int frame, int z)
 {
-    TBImage* img = (TBImage*)g_ballImages->GetImage(frame + (ball->type + 2) * 15);
-    if (ball->type == 0)
-        PBDraw_Reflect(img, frame, ball->rect.x, ball->rect.y, 0);
+    TBBitmap* img = g_ballImages->GetBitmap(frame + (ball->m_type + 2) * 15);
+    if (ball->m_type == 0)
+        PBDraw_Reflect(img, frame, ball->m_rect.x, ball->m_rect.y, 0);
     if (g_bitDepth == 16 && g_detailLevel >= 50)
-        img = PBDraw_Reflect16(img, frame, ball->rect.x, ball->rect.y);
+        img = PBDraw_Reflect16(img, frame, ball->m_rect.x, ball->m_rect.y);
     g_tbBufferZ = (short)z;
     if (g_tbBufferZ) {
-        g_tbCurBuffer->SetClipRect(g_view->rect.x, g_view->rect.y, g_view->rect.w, g_view->rect.h);
+        g_tbCurBuffer->SetClipRect(g_table->m_rect[0], g_table->m_rect[1], g_table->m_rect[2], g_table->m_rect[3]);
         g_tbCurBuffer->SetFlags(0x80);
     }
-    g_tbCurBuffer->DrawBitmap(img, ball->rect.x, ball->rect.y, 0);
-    g_backBuf->AddDirty(ball->rect.x, ball->rect.y, ball->rect.w, ball->rect.h, 1);
-    g_frontBuf->AddDirty(ball->rect.x, ball->rect.y, ball->rect.w, ball->rect.h, 1);
+    g_tbCurBuffer->DrawBitmap(img, ball->m_rect.x, ball->m_rect.y, 0);
+    g_backBuf->AddDirty(ball->m_rect.x, ball->m_rect.y, ball->m_rect.w, ball->m_rect.h, 1);
+    g_frontBuf->AddDirty(ball->m_rect.x, ball->m_rect.y, ball->m_rect.w, ball->m_rect.h, 1);
     g_tbCurBuffer->ClearFlags(0x84);
     if (g_antiAlias)
-        PBDraw_AntiAlias16(g_tbCurBuffer, frame, ball->rect.x, ball->rect.y, z);
+        PBDraw_AntiAlias16(g_tbCurBuffer, frame, ball->m_rect.x, ball->m_rect.y, z);
 }
 
 // Dirty the union of r and object i's previous rect (x == -1: none yet), then remember r.
 // FUNCTION: PINBALL 0x004175b0
 void __fastcall PBDraw_DirtyFlipper(int i, TBRect* r)
 {
-    TBRect* prev = &g_flippers[i]->rect;
+    TBRect* prev = &g_flippers[i]->m_rect;
     if (prev->x == -1) {
         g_backBuf->AddDirty(r->x, r->y, r->w, r->h, 1);
     } else {

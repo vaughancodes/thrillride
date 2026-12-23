@@ -8,7 +8,8 @@
 // edge is clipped; anything else outside the clip rect is rejected outright.
 // Shade masks: when g_shadeBuf exists (16-bit mode only), 16-bit sprites are multiplied by an
 // 800x600 8-bit brightness map (0xff = full brightness) built from RLE mask files.
-#include "pinball/pbdraw_tb.h"   // TBRect, TBBuffer + helper types, TBAlloc/TBAssert
+#include "pinball/pbdraw_tb.h"   // TBRect, TBBuffer + helper types, TBMemAlloc/TBAssert
+#include "pinball/pbcore.h"      // PBZBuffer g_zbuf
 
 // RLE image header: ushort 0x1234, ushort w, ushort h, then rows of runs:
 // byte n|0x80 + pixel (fill, pixel 0 = skip) or byte n + n pixels (copy); byte 0 ends a row.
@@ -22,14 +23,6 @@ struct PBRleImage
     unsigned short* remap;      // 0x0c 8 -> 16 bit table
 };
 
-struct PBZBuffer                // the .ZBX depth buffer (pb3d.cpp LoadZBuffer)
-{
-    int m_magic, m_reserved;
-    int m_width;                // 0x08 (in pixels)
-    int m_height;               // 0x0c
-    char* m_data;               // 0x10 16-bit pixels, pitch = m_width * 2
-};
-extern PBZBuffer* g_zbuf;      // 0x00489410
 extern int g_bitDepth;          // 0x0047b754
 extern TBBuffer* g_backBuf;     // 0x00489428
 extern TBBuffer* g_frontBuf;    // 0x00489424
@@ -350,7 +343,7 @@ void __fastcall PBArle_Free(void* p)
 void __fastcall PBArle_DrawFrame(char* data, int frame)
 {
     unsigned char* src = (unsigned char*)(data + ((int*)(data + 4))[frame]);
-    g_rleDst = g_zbuf->m_data;
+    g_rleDst = (char*)g_zbuf->m_data;
     g_rlePitch = g_zbuf->m_width * 2;
     PBArle_Draw16(src, g_zbuf->m_height);
 }

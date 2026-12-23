@@ -11,7 +11,7 @@ struct PBPool                   // 0x1c bytes
     char* base;                 // 0x18 (0x0047b100)
     PBPool()
     {
-        base = (char*)TBAlloc(0x20000, 1);
+        base = (char*)TBMemAlloc(0x20000, 1);
         rowCount = 0;
         firstRow = 0;
         capacity = 0x800;

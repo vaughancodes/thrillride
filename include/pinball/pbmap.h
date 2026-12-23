@@ -28,7 +28,7 @@ public:
     char m_showNormals;      // +0x0c
     char m_enabled;          // +0x0d
     char m_dirty;            // +0x0e full redraw needed
-    char m_0f;
+    char pad0f;
 };
 
 extern PBMap* g_map;         // 0x0048974c

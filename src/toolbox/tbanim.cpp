@@ -53,7 +53,7 @@ void __fastcall TBSound_Unload(int id);                                     // 0
 // A "TAG:" atom chunk follows naming the bitmap tables (atom ids 1..n), loaded from the anim's dir.
 char* __fastcall TBPathFileName(const char* path);  // 0x44aac0
 extern int g_tbAnimMaxVersion;                      // 0x473348 newest .tba version understood
-extern unsigned int g_tbImageFlags;                 // 0x489b04 TBBitmapTable::Load flags
+extern unsigned int g_tbBitmapOption;                 // 0x489b04 TBBitmapTable::Load flags
 
 // FUNCTION: PINBALL 0x004310d0
 TBAnim::TBAnim()
@@ -190,7 +190,7 @@ TBAnim* __fastcall TBLoadAnim(const char* name, TBAnim* into)
         const char* tag = TBAtomGetString(0x5fc1, i);
         if (tag) {
             TBStrCpy(fn, tag);
-            anim->m_tables[i] = TBBitmapTable::Load(path, g_tbImageFlags);
+            anim->m_tables[i] = TBBitmapTable::Load(path, g_tbBitmapOption);
         }
     }
     TBAtomRemoveAll(0x5fc1);
@@ -278,27 +278,27 @@ int TBAnim::SequenceLength(unsigned int id)
 // DECOMP: the loop reuses the frame parameter and a TBRect local (field-order zero stores);
 // both branches fall to one `return true`.
 // FUNCTION: PINBALL 0x00431830
-bool TBAnim::GetFrameRect(unsigned int frame, int* rect)
+bool TBAnim::GetFrameRect(unsigned int frame, TBRect* rect)
 {
     if (frame == TBANIM_ALL) {
-        rect[0] = 0;
-        rect[1] = 0;
-        rect[2] = m_width;
-        rect[3] = m_height;
+        rect->x = 0;
+        rect->y = 0;
+        rect->w = m_width;
+        rect->h = m_height;
         for (frame = 0; frame < m_numFrames; frame++) {
             TBRect r;
-            GetFrameRect(frame, &r.x);
-            if (r.x + r.w > rect[0] + rect[2])
-                rect[2] = r.x - rect[0] + r.w;
-            if (r.x < rect[0]) {
-                rect[2] += rect[0] - r.x;
-                rect[0] = r.x;
+            GetFrameRect(frame, &r);
+            if (r.x + r.w > rect->x + rect->w)
+                rect->w = r.x - rect->x + r.w;
+            if (r.x < rect->x) {
+                rect->w += rect->x - r.x;
+                rect->x = r.x;
             }
-            if (r.h + r.y > rect[1] + rect[3])
-                rect[3] = r.y - rect[1] + r.h;
-            if (r.y < rect[1]) {
-                rect[3] += rect[1] - r.y;
-                rect[1] = r.y;
+            if (r.h + r.y > rect->y + rect->h)
+                rect->h = r.y - rect->y + r.h;
+            if (r.y < rect->y) {
+                rect->h += rect->y - r.y;
+                rect->y = r.y;
             }
         }
     } else {
@@ -310,10 +310,10 @@ bool TBAnim::GetFrameRect(unsigned int frame, int* rect)
         else
             idx = frame;
         TBAnimFrame* f = &m_frames[idx];
-        rect[0] = f->x;
-        rect[1] = f->y;
-        rect[2] = f->w;
-        rect[3] = f->h;
+        rect->x = f->x;
+        rect->y = f->y;
+        rect->w = f->w;
+        rect->h = f->h;
     }
     return true;
 }

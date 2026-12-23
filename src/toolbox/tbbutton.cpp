@@ -698,7 +698,7 @@ bool __fastcall TBButtonGetRect(unsigned int id, TBRect* r)
         r->w = 0;
         r->y = 0;
         r->x = 0;
-        b->m_interface->m_anim->GetFrameRect(b->m_frame, (int*)r);
+        b->m_interface->m_anim->GetFrameRect(b->m_frame, r);
         r->x += b->m_imageX + b->x;
         r->y += b->m_imageY + b->y;
     }
@@ -731,7 +731,7 @@ bool TBIButton::GetFrameRect(unsigned int frame, TBRect* r)
     if (!r)
         r = this;
     if (m_interface && m_interface->m_anim)
-        return m_interface->m_anim->GetFrameRect(frame, (int*)r);
+        return m_interface->m_anim->GetFrameRect(frame, r);
 }
 
 // Empty virtual slot 8, Enable (inline in tbbutton.h; ICF-folded `ret 4`).

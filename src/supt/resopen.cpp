@@ -19,7 +19,7 @@ void* __fastcall ResLoad(const char* name, bool complain)
         return 0;
     }
     unsigned int size = f.GetSize();
-    void* buf = TBMalloc(size, 0);
+    void* buf = TBMemAlloc(size, 0);
     if (!buf) {
         if (complain)
             PBAssert(false, true, RESOPEN_FILE, 0x29, PB_OUT_OF_MEM);
@@ -40,5 +40,5 @@ void* __fastcall ResLoad(const char* name, bool complain)
 void __fastcall ResFree(void* p)
 {
     if (p)
-        TBFree(p);
+        TBMemFree(p);
 }

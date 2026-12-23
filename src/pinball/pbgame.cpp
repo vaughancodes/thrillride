@@ -56,8 +56,8 @@ bool __fastcall PBGame_StoreBuffer(void* data, size_t size, int id)
         }
     }
     if (s_buf[slot])
-        TBFree(s_buf[slot]);
-    s_buf[slot] = TBMalloc(size, 0);
+        TBMemFree(s_buf[slot]);
+    s_buf[slot] = TBMemAlloc(size, 0);
     PBAssert(s_buf[slot] != 0, true, PBGAME_FILE, 0x30a, PB_OUT_OF_MEM);
     memcpy(s_buf[slot], data, size);
     s_bufSize[slot] = size;
@@ -77,7 +77,7 @@ bool __fastcall PBGame_FetchBuffer(void* data, size_t size, int id)
                     return false;
                 }
                 memcpy(data, s_buf[i], size);
-                TBFree(s_buf[i]);
+                TBMemFree(s_buf[i]);
                 s_buf[i] = 0;
                 return true;
             }
@@ -113,7 +113,7 @@ bool __fastcall PBGame_LoadBuffers(TBStream* s)
     for (int i = 0; i < count; i++) {
         s_bufSize[i] = ReadInt(s);
         s_bufId[i] = ReadInt(s);
-        s_buf[i] = TBMalloc(s_bufSize[i], 0);
+        s_buf[i] = TBMemAlloc(s_bufSize[i], 0);
         PBAssert(s_buf[i] != 0, true, PBGAME_FILE, 0x35b, PB_OUT_OF_MEM);
         if (!s_buf[i]) {
             PBDebugf("Failed to allocate memory!");
@@ -129,7 +129,7 @@ void __fastcall PBGame_FreeBuffers()
 {
     for (int i = 0; i < MAX_BUFFERS; i++) {
         if (s_buf[i]) {
-            TBFree(s_buf[i]);
+            TBMemFree(s_buf[i]);
             s_buf[i] = 0;
         }
     }

@@ -15,7 +15,7 @@ extern int g_tbError;                                     // 0x0048da98
 
 // --- string helpers (first half, __fastcall) ---
 char* __fastcall TBStrCpy(char* dst, const char* src);    // 0x00433110
-int __fastcall TBStrLen(const char* s);                   // 0x004330f0
+unsigned int __fastcall TBStrLen(const char* s);                   // 0x004330f0
 char* __fastcall TBStrChr(const char* s, char c);         // 0x00433310
 char* __fastcall TBStrRChr(const char* s, char c);        // 0x00433340
 char* __fastcall TBStrCat(char* dst, const char* src);          // 0x00433170

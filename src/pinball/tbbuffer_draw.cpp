@@ -9,8 +9,8 @@
 // g_tbBufferZ <= z).  Source pixel 0 is transparent.
 // Per-call draw flags `fl`: 1 mirror left/right, 2 flip top/bottom, 4 rotate 90 degrees,
 // 8 rotate 180 (folded into toggling both flips, so 4|8 = 270).
-#include "pinball/pbdraw_tb.h"   // TBRect, TBBuffer + helper types, TBAlloc/TBAssert
-#include "pinball/pbdraw.h"   // g_view, g_zBuffer
+#include "pinball/pbdraw_tb.h"   // TBRect, TBBuffer + helper types, TBMemAlloc/TBAssert
+#include "pinball/pbdraw.h"   // g_table, g_zBuffer
 
 // ---- helpers / external declarations used only by the drawing methods (merge: keep) ----
 
@@ -33,7 +33,7 @@ public:
     virtual void DrawString(const char* s, int x, int y, unsigned int len);
     char pad04[0x14];
     unsigned int m_flags;   // +0x18
-    int m_1c;
+    int m_skipLines;        // +0x1c (toolbox/tbtextctl.h)
 };
 
 class TBWinTextControl : public TBTextControl
@@ -98,15 +98,6 @@ extern TBFillFn g_tbFill8[];    // 0x004745e0
 typedef void (__cdecl* TBRotBlitFn)(char* dst, char* src, int w, int h, int sx, int sy, int skip, int parity);
 extern TBRotBlitFn g_tbRotBlit8[];  // 0x00474460
 
-// TBImage with the fields DrawBitmap needs (0x14 bytes).
-struct TBImageX
-{
-    short w, h;
-    short xstep, ystep;
-    char* bits;
-    unsigned short* remap;      // 0x0c  8-bit -> 16-bit palette
-    unsigned int imgFlags;      // 0x10  &3: RLE/packed (drawn by 0x00447180)
-};
 
 // Pinball hook in front of every bitmap draw (0x004181e0, other TU): true = handled.
 // It is PBArle_Draw (pbarle.cpp), which accepts only RLE images (type 1..5, 0x1234 magic).
@@ -138,12 +129,12 @@ void __cdecl TBBlit16T(unsigned short*, unsigned short*, int, int, int, int, int
 // first (compiler_rules.md E1); the original TU probably compiled an inline/COMDAT first.
 void __fastcall TBBufferDraw_FirstFunctionStandIn() {}
 
-// Draw img (TBImage) with its top-left at (x, y).  8-bit images can go to 8- or 16-bit buffers
+// Draw img (TBBitmap) with its top-left at (x, y).  8-bit images can go to 8- or 16-bit buffers
 // (the latter through the image's remap table); 16-bit images only to 16-bit buffers.
 // FUNCTION: PINBALL 0x004191e0
 void TBBuffer::DrawBitmap(void* bmp, int x, int y, int fl)
 {
-    TBImageX* img = (TBImageX*)bmp;
+    TBBitmap* img = (TBBitmap*)bmp;
     if (!img || this == g_tbNullBuffer)
         return;
     if (PBArle_Draw(this, img, x, y, 0, 0))
@@ -151,17 +142,17 @@ void TBBuffer::DrawBitmap(void* bmp, int x, int y, int fl)
     if (fl & 8)
         fl ^= 0xb;
     if (fl & 0xc) {
-        DrawRotated((TBImage*)img, x, y, fl);
+        DrawRotated(img, x, y, fl);
         return;
     }
-    if (img->imgFlags & 3) {
+    if (img->flags & 3) {
         DrawPacked(img, x, y, 1.0f);
         return;
     }
     TBEdges e;
     GetClipEdges((TBRect*)&e);
-    int w = img->w;
-    int h = img->h;
+    int w = img->width;
+    int h = img->height;
     if (w + x <= e.left || h + y <= e.top || x >= e.right || y >= e.bottom)
         return;
     int clipB = 0;
@@ -194,23 +185,23 @@ void TBBuffer::DrawBitmap(void* bmp, int x, int y, int fl)
     int srcSkip;
     switch (fl & 3) {           // start corner and row step for the mirror/flip combination
     case 0:
-        srcSkip = img->ystep - img->xstep * w;
+        srcSkip = img->pitch - img->depth * w;
         break;
     case 1:
-        srcSkip = img->xstep * w + img->ystep;
+        srcSkip = img->depth * w + img->pitch;
         col = clipR + w - 1;
         break;
     case 2:
-        srcSkip = -(img->xstep * w + img->ystep);
+        srcSkip = -(img->depth * w + img->pitch);
         row = clipB + h - 1;
         break;
     case 3:
-        srcSkip = img->xstep * w - img->ystep;
+        srcSkip = img->depth * w - img->pitch;
         col = clipR + w - 1;
         row = clipB + h - 1;
         break;
     }
-    char* src = img->bits + img->ystep * row + img->xstep * col;
+    char* src = img->bits + img->pitch * row + img->depth * col;
     int mode = 0;
     if (flags & 1)
         mode = 1;
@@ -218,7 +209,7 @@ void TBBuffer::DrawBitmap(void* bmp, int x, int y, int fl)
         mode |= 2;
     if (flags & 0x80) {
         // z-buffer covers the playfield view rect only
-        g_tbZPtr = g_zBuffer + ((y - g_view->rect.y) * g_view->rect.w - g_view->rect.x + x);
+        g_tbZPtr = g_zBuffer + ((y - g_table->m_rect[1]) * g_table->m_rect[2] - g_table->m_rect[0] + x);
         mode |= 4;
     }
     unsigned int f = flags;
@@ -227,13 +218,13 @@ void TBBuffer::DrawBitmap(void* bmp, int x, int y, int fl)
         mode |= 8;
     if (f & 0x200)
         mode |= 0x10;
-    if (img->xstep == 1 && bpp == 1) {
+    if (img->depth == 1 && bpp == 1) {
         TBBlitFn fn = g_tbBlit8[mode];
         if (f & 0x80)
             fn = TBBlit8Z;
         if (fn && dst)
             fn(dst, src, w, h, srcSkip, dstSkip, fl & 1, (x + y) & 1);
-    } else if (img->xstep == 1 && bpp == 2) {
+    } else if (img->depth == 1 && bpp == 2) {
         unsigned short* remap = img->remap;
         if (!remap) {
             TBError("TBBuffer::Draw(Bitmap) : Drawing to 16 bit buffer with a 8 bit bitmap that has no remap table.");
@@ -246,7 +237,7 @@ void TBBuffer::DrawBitmap(void* bmp, int x, int y, int fl)
             if (fn && dst)
                 fn(dst, src, w, h, srcSkip, dstSkip, remap, (x + y) & 1);
         }
-    } else if (img->xstep == 2 && bpp == 2) {
+    } else if (img->depth == 2 && bpp == 2) {
         TBBlitFn fn;
         if (z && (f & 0x80))
             fn = (TBBlitFn)TBBlit16ZT;
@@ -266,7 +257,7 @@ void TBBuffer::DrawBitmap(void* bmp, int x, int y, int fl)
 
 // 90-degree rotated draw: the image's w/h swap on screen.  Only 8-bit to 8-bit is implemented.
 // FUNCTION: PINBALL 0x00419620
-void TBBuffer::DrawRotated(TBImage* img, int x, int y, unsigned int fl)
+void TBBuffer::DrawRotated(TBBitmap* img, int x, int y, unsigned int fl)
 {
     if (!img || this == g_tbNullBuffer)
         return;
@@ -274,8 +265,8 @@ void TBBuffer::DrawRotated(TBImage* img, int x, int y, unsigned int fl)
         fl |= 4;
     TBEdges e;
     GetClipEdges((TBRect*)&e);
-    int w = img->h;
-    int h = img->w;
+    int w = img->height;
+    int h = img->width;
     if (w + x <= e.left || h + y <= e.top || x >= e.right || y >= e.bottom)
         return;
     int skipY = 0;
@@ -305,32 +296,32 @@ void TBBuffer::DrawRotated(TBImage* img, int x, int y, unsigned int fl)
     int col;
     switch (fl & 3) {
     case 0:
-        sx = -img->ystep;
-        sy = (img->ystep * w + 1) * img->xstep;
+        sx = -img->pitch;
+        sy = (img->pitch * w + 1) * img->depth;
         col = skipY;
-        row = img->h - skipX - 1;
+        row = img->height - skipX - 1;
         break;
     case 1:
-        sx = -img->ystep;
-        sy = (img->ystep * w - 1) * img->xstep;
-        col = img->w - skipY - 1;
-        row = img->h - skipX - 1;
+        sx = -img->pitch;
+        sy = (img->pitch * w - 1) * img->depth;
+        col = img->width - skipY - 1;
+        row = img->height - skipX - 1;
         break;
     case 2:
-        sx = img->ystep;
-        sy = (1 - img->ystep * w) * img->xstep;
+        sx = img->pitch;
+        sy = (1 - img->pitch * w) * img->depth;
         col = skipY;
         row = skipX;
         break;
     case 3:
-        sx = img->ystep;
-        sy = (-1 - img->ystep * w) * img->xstep;
-        col = img->w - skipY - 1;
+        sx = img->pitch;
+        sy = (-1 - img->pitch * w) * img->depth;
+        col = img->width - skipY - 1;
         row = skipX;
         break;
     }
-    short xs = img->xstep;
-    char* src = img->bits + img->ystep * row + xs * col;
+    short xs = img->depth;
+    char* src = img->bits + img->pitch * row + xs * col;
     unsigned int f = flags;
     int mode = 0;
     if (f & 1)
@@ -367,22 +358,22 @@ extern TBScaleFn g_tbScale8[];      // 0x00474398 8 -> 8
 // FUNCTION: PINBALL 0x00419900
 void TBBuffer::DrawScaled(void* bmp, int x, int y, int w, int h, int fl)
 {
-    TBImageX* img = (TBImageX*)bmp;
+    TBBitmap* img = (TBBitmap*)bmp;
     int drawn = 0;
     if (!img || this == g_tbNullBuffer || w <= 0 || h <= 0)
         return;
     if (fl & 8)
         fl ^= 0xb;
     if (fl & 0xc) {
-        DrawScaledRotated((TBImage*)img, x, y, w, h, fl);
+        DrawScaledRotated(img, x, y, w, h, fl);
         return;
     }
     TBEdges e;
     GetClipEdges((TBRect*)&e);
     int sx = 0;
     int sy = 0;
-    int sw = img->w;
-    int sh = img->h;
+    int sw = img->width;
+    int sh = img->height;
     int fh = h;
     int fsw = sw;
     int fsh = sh;
@@ -420,29 +411,29 @@ void TBBuffer::DrawScaled(void* bmp, int x, int y, int w, int h, int fl)
     switch (fl & 3) {
     case 0:
         dstSkip = pitch - bpp * w;
-        ys = img->ystep;
+        ys = img->pitch;
         break;
     case 1:
         dstSkip = bpp * w + pitch;
         x = x + w - 1;
-        ys = img->ystep;
+        ys = img->pitch;
         sx = fsw - sw;
         break;
     case 2:
         dstSkip = pitch - bpp * w;
-        ys = -img->ystep;
+        ys = -img->pitch;
         sy = fsh - sy - 1;
         break;
     case 3:
         dstSkip = bpp * w + pitch;
-        ys = -img->ystep;
+        ys = -img->pitch;
         sx = fsw - sw;
         sy = fsh - sy - 1;
         x = x + w - 1;
         break;
     }
-    short xs = img->xstep;
-    char* src = img->bits + img->ystep * sy + xs * sx;
+    short xs = img->depth;
+    char* src = img->bits + img->pitch * sy + xs * sx;
     char* dst = pitch * y + bpp * x + pixels;
     int mode = 0;
     unsigned int f = flags;
@@ -456,7 +447,7 @@ void TBBuffer::DrawScaled(void* bmp, int x, int y, int w, int h, int fl)
         mode |= 8;
     if (f & 0x200)
         mode |= 0x10;
-    if (img->xstep == 1 && bpp == 1) {
+    if (img->depth == 1 && bpp == 1) {
         TBScaleFn fn = g_tbScale8[mode];
         if (!fn)
             goto done;
@@ -475,7 +466,7 @@ void TBBuffer::DrawScaled(void* bmp, int x, int y, int w, int h, int fl)
         if (!fn)
             goto done;
         fn(src, ys, sw, sh, fsw, fsh, dst, dstSkip, w, h, fw, fh, cx, cy, (int)remap, (x + y) & 1);
-    } else if (img->xstep == 2 && bpp == 2) {
+    } else if (img->depth == 2 && bpp == 2) {
         TBScaleFn fn = g_tbScale16[mode];
         if (!fn)
             goto done;
@@ -497,10 +488,10 @@ void TBBuffer::Lock(int a)
 }
 
 // FUNCTION: PINBALL 0x00419df0
-void TBBuffer::SetPalette(int a)
+void TBBuffer::SetPalette(TBPalette* p)
 {
     if (palette)
-        palette->Apply(a);
+        *palette = *p;
 }
 
 // FUNCTION: PINBALL 0x00419e10
@@ -521,9 +512,9 @@ extern TBScaleFn g_tbScaleRot8[];   // 0x004744e0 8 -> 8, rotated
 
 // Stretched + rotated; 8-bit to 8-bit only.
 // FUNCTION: PINBALL 0x00419e30
-void TBBuffer::DrawScaledRotated(TBImage* bmp, int x, int y, int w, int h, unsigned int fl)
+void TBBuffer::DrawScaledRotated(TBBitmap* bmp, int x, int y, int w, int h, unsigned int fl)
 {
-    TBImageX* img = (TBImageX*)bmp;
+    TBBitmap* img = (TBBitmap*)bmp;
     unsigned int drawn = 0;
     if (!img || this == g_tbNullBuffer || w <= 0 || 0 >= h)
         return;
@@ -532,9 +523,9 @@ void TBBuffer::DrawScaledRotated(TBImage* bmp, int x, int y, int w, int h, unsig
     TBEdges e;
     GetClipEdges((TBRect*)&e);
     int sx = 0;
-    int sw = img->w;
+    int sw = img->width;
     int sy = 0;
-    int sh = img->h;
+    int sh = img->height;
     int fsw = sw;
     int fsh = sh;
     int cx;
@@ -577,31 +568,31 @@ void TBBuffer::DrawScaledRotated(TBImage* bmp, int x, int y, int w, int h, unsig
     switch (m & 3) {
     case 0:
         dstSkip = pitch + -bpp * h;
-        ys = img->ystep;
+        ys = img->pitch;
         break;
     case 1:
         dstSkip = pitch + bpp * h;
-        ys = img->ystep;
+        ys = img->pitch;
         x += h - 1;
         sy = (fsh + -sh) - sy;
         break;
     case 2:
         dstSkip = -(pitch + bpp * h);
         y += w - 1;
-        ys = img->ystep;
+        ys = img->pitch;
         sx = -sx + (fsw - sw);
         break;
     case 3:
         dstSkip = bpp * h + -pitch;
         y = w + y - 1;
         x = h - 1 + x;
-        ys = img->ystep;
+        ys = img->pitch;
         sx = (fsw - sw) + -sx;
         sy = (fsh - sh) - sy;
         break;
     }
-    short xs = img->xstep;
-    char* src = img->bits + img->ystep * sy + xs * sx;
+    short xs = img->depth;
+    char* src = img->bits + img->pitch * sy + xs * sx;
     char* dst = pixels + bpp * x + pitch * y;
     int mode = 0;
     unsigned int f = flags;

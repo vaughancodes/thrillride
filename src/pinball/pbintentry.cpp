@@ -220,7 +220,7 @@ int __fastcall GenericInterface(const char* text, const char* button, const char
     }
     g_genArea = (GenArea*)&g_genBoxDefs[n];
     LoadGenericRes(font, n);
-    HI(&g_genHot)->m_18[0] = 0;
+    HI(&g_genHot)->prev = 0;
     HI(&g_genHot)->next = 0;
     HI(&g_genHot)->rect.w = g_genArea->m_00;
     HI(&g_genHot)->rect.h = g_genArea->m_04;
@@ -240,7 +240,7 @@ int __fastcall GenericInterface(const char* text, const char* button, const char
     }
     for (int i = 0; i < g_genCount; i++) {
         TBItem* b = HI(g_genButtons[i]);
-        b->m_18[0] = 0;
+        b->prev = 0;
         b->next = HI(&g_genHot)->next;
         HI(&g_genHot)->next = b;
         b->rect.x = g_genBtnX[i];
@@ -251,10 +251,10 @@ int __fastcall GenericInterface(const char* text, const char* button, const char
         b->click = GenericButtonClick;
         b->group = 99;
         b->id = i + 100;        // buttons are ids 100..102, the box itself is 99
-        b->m_2c = 0;
+        b->cursor = 0;
         b->dirty = 1;
         b->flags = 1;
-        b->m_24 = 0;
+        b->type = 0;
     }
     g_genericBuf = new TBWinBuffer(HI(&g_genHot)->rect.w, HI(&g_genHot)->rect.h, g_bitDepth, 1);
     if (!g_genericBuf)
@@ -463,7 +463,7 @@ LRESULT CALLBACK GenericProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
             TBSetItemFlags(0x80, g_genIds[i], 0);
             TBItem* it = TBFindItem(g_genIds[i], 0);
             if (it)
-                it->m_38 = i;
+                it->tabOrder = i;
         }
         TBItem* it = TBFindItem(0x65, 0);   // button id 101
         if (it)
@@ -589,7 +589,7 @@ void __fastcall GenericDrawButton(TBItem* item)
 {
     UINT color;
     static PBText s_btn;
-    switch (item->m_24) {       // button state: 0 normal, 1 hover, 2 pressed
+    switch (item->type) {       // button state: 0 normal, 1 hover, 2 pressed
     case 0:
         color = 0x17fffff;
         break;
@@ -647,7 +647,7 @@ UINT __fastcall GenericButtonClick(TBItem* item, UINT flags)
     if (!g_genClicked && buttons)
         return 0;
     g_genClicked = 1;
-    int old = item->m_24;
+    int old = item->type;
     // DECOMP: the original reuses the flags parameter as the "mouse inside" flag (edx); when
     // !g_mouseValid the incoming flags value stands in for it.
     if (g_mouseValid) {
@@ -667,26 +667,26 @@ UINT __fastcall GenericButtonClick(TBItem* item, UINT flags)
     } else if (item == focus)
         flags = g_genArmed;     // hover = inside, or the focused button still armed
     if (!flags) {
-        item->m_24 = 0;
+        item->type = 0;
         if (item == g_focusItem && !g_tbMouseLeft)
             g_focusItem = 0;
     } else {
         if (item == focus) {
-            item->m_24 = 2;
+            item->type = 2;
             if (!g_tbMouseLeft) {
-                item->m_24 = 0;
+                item->type = 0;
                 item->dirty = 1;
                 g_focusItem = 0;
                 return 0x200;
             }
         } else if (!buttons) {
-            item->m_24 = 1;
+            item->type = 1;
         } else if (buttons & 2) {   // pressed on it: take the focus
             TBPlaySound(0xbcb, 0, 100, 0, 0, -1);
             g_focusItem = item;
         }
     }
-    if (old != item->m_24)
+    if (old != item->type)
         item->dirty = 1;
     return item == g_focusItem ? 0x100 : 0;
 }
@@ -767,7 +767,7 @@ bool __fastcall CheckHighScore(PBPlayer* pl)
         GenericInterface(buf, "OK", 0, 0, "VerdanaB18.TBF", 0x27);
         e->score = pl->score;
         e->level = g_gameNumBalls;
-        e->m_1c = (short)pl->lightsOut;
+        e->lightsOut = (short)pl->lightsOut;
         e->times = g_playTimes;
         strncpy(e->name, pl->name, sizeof(e->name));
         SortHighScores();

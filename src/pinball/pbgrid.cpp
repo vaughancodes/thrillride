@@ -31,21 +31,21 @@ void PBGrid::Free()
 {
     for (int i = 0; i < m_numCells; i++) {
         if (m_cells[i].m_data)
-            TBFree(m_cells[i].m_data);
+            TBMemFree(m_cells[i].m_data);
     }
     m_numCells = 0;
-    m_24 = 0;
+    m_layers = 0;
     m_rows = 0;
     m_cols = 0;
     if (m_cells)
-        TBFree(m_cells);
+        TBMemFree(m_cells);
     m_cells = 0;
-    if (m_38)
-        TBFree(m_38);
-    m_38 = 0;
-    if (m_3c)
-        TBFree(m_3c);
-    m_3c = 0;
+    if (m_unused38)
+        TBMemFree(m_unused38);
+    m_unused38 = 0;
+    if (m_unused3c)
+        TBMemFree(m_unused3c);
+    m_unused3c = 0;
 }
 
 // FUNCTION: PINBALL 0x00406800
@@ -83,20 +83,20 @@ void PBGrid::Load(TBStream* s)
 {
     m_rows = ReadInt(s);
     m_cols = ReadInt(s);
-    m_24 = ReadInt(s);
+    m_layers = ReadInt(s);
     m_numCells = ReadInt(s);
     s->Read(&m_origin, 12);
-    m_cells = (PBGridCell*)TBAlloc(m_numCells * sizeof(PBGridCell), 1);
+    m_cells = (PBGridCell*)TBMemAlloc(m_numCells * sizeof(PBGridCell), 1);
     PBAssert(m_cells != 0, true, "D:\\PB\\GAME\\Source\\pbgrid.cpp", 825, "Ran out of memory or disk space.");
     for (int i = 0; i < m_numCells; i++) {
         PBGridCell* c = &m_cells[i];
         c->m_count = ReadInt(s);
-        c->m_data = TBAlloc(c->m_count * 4, 0);
+        c->m_data = TBMemAlloc(c->m_count * 4, 0);
         PBAssert(c->m_data != 0, true, "D:\\PB\\GAME\\Source\\pbgrid.cpp", 834, "Ran out of memory or disk space.");
         s->Read(c->m_data, c->m_count * 4);
         s->Read(&c->m_min, 12);
         s->Read(&c->m_max, 12);
-        c->m_28 = ReadInt(s);
+        c->m_unused28 = ReadInt(s);
     }
 }
 

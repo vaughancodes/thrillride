@@ -117,7 +117,6 @@ TBIButton* TBInterface::CreateButton(int type, TBFile* file)
     }
 }
 
-TBAnim* __fastcall TBLoadAnim(const char* name, void* unused);  // 0x431100
 
 static inline int TBReadValue(TBFile& f, int n)
 {

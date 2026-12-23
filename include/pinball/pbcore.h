@@ -7,12 +7,11 @@
 // ---- Toolbox / CRT helpers living elsewhere in Pinball.exe ----
 // 0x0042e390 (pbutil.cpp): if (!cond) report msg; fatal -> terminate. Same declaration as pbsys.h.
 bool __fastcall PBAssert(bool cond, bool fatal, const char* file, int line, const char* msg);
-// 0x004330c0: allocate from the Toolbox heap.
-void* __fastcall TBAlloc(unsigned size, int zero);
-// 0x004330e0: free a Toolbox heap block (NULL ok).
-void __fastcall TBFree(void* p);
+#include "toolbox/tbstring.h"   // TBMemAlloc (0x004330c0, flags&1 = zeroed), TBMemFree (0x004330e0)
 
 #include <math.h>
+#include <string.h>
+#include "pinball/tbrect.h"
 
 struct Vec3 {
     float x, y, z;
@@ -53,7 +52,7 @@ public:
     Vec3 m_right;    // +0x18
     Vec3 m_up;       // +0x24
     float m_focal;   // +0x30 perspective scale (Zoom multiplies it)
-    float m_34;      // +0x34
+    float m_focalY;  // +0x34 vertical focal scale: loaded (same value as m_focal in all tables), never used
     float m_cx;      // +0x38 screen centre
     float m_cy;      // +0x3c
     float m_cz;      // +0x40
@@ -95,7 +94,7 @@ public:
     int m_holdUntil;           // +0x70 hold: g_curTime deadline; while non-zero the ball isn't moved
     int m_parkUntil;           // +0x74 (non-zero: ball parked / not colliding)
     int m_active;       // +0x78 in play
-    int m_savedTime;           // +0x7c
+    int m_type;                // +0x7c ball type/colour: row (m_type + 2) * 15 of the ball images; launch / SaveBall argument
     unsigned m_mask;      // +0x80 lamp mask bit
     int m_index;        // +0x84 index in g_balls (row of g_flipBallDist)
     int m_gridCell;     // +0x88
@@ -104,12 +103,9 @@ public:
     char pad91[3];
     Vec3 m_lineDir1;    // +0x94 (pbgrid ClosestPoints: unit dir of line 1)
     Vec3 m_lineDir2;    // +0xa0 (unit dir of line 2)
-    int m_rectX;        // +0xac ball sprite rect on screen
-    int m_rectY;        // +0xb0
-    int m_rectW;        // +0xb4
-    int m_rectH;        // +0xb8
-    int m_shadowRect[4];  // +0xbc shadow sprite rect x, y, w, h
-    int m_cc;           // +0xcc
+    TBRect m_rect;      // +0xac ball sprite rect on screen
+    TBRect m_shadowRect;  // +0xbc shadow sprite rect
+    int m_unusedCC;     // +0xcc cleared for a new ball, never read
     int m_stuckSteps;           // +0xd0 steps in a row without a free move (stuck after 5)
     int m_wire;         // +0xd4 wire being ridden, -1 none
     int m_wireSeg;      // +0xd8 current segment of it
@@ -118,7 +114,7 @@ public:
     char m_wireDir;     // +0xe4 1 = forward along the wire, 0 = rolling back
     char pade5[3];
     int m_wireEnd;           // +0xe8 wire end side (+1 / -1, 0 = callback mid-wire)
-    int m_ec;           // +0xec
+    int m_lastWireSeg;  // +0xec wire segment of the last table callback (-1 at the start of a ride)
 };
 
 extern PBBall* g_balls;     // 0x0047bb58
@@ -138,11 +134,11 @@ struct PBWire {          // 100 bytes: table object (pbdraw's PBObject; g_object
     float m_kickMin;    // +0x40
     int m_numPoints;    // +0x44
     int m_firstPoint;   // +0x48 index into PBTable::m_verts
-    int m_4c;           // +0x4c
+    int m_unused4c;     // +0x4c read from the table file (0 in every table), never used
     unsigned m_flags;   // +0x50 0x1000000 = collidable (set at load); low bits = balls (PBBall::m_mask) inside a trigger
     int m_animId;       // +0x54
     int m_baseFrame;    // +0x58 TBAnim::FindSequence(index)
-    int m_numFrames;    // +0x5c TBAnim::NumFrames(index)
+    int m_numFrames;    // +0x5c TBAnim::SequenceLength(index)
     void (*m_onEnd)(PBBall* b);   // +0x60 Collide_<name> from the table DLL
 
     bool Contains();    // 0x004042c0 (pb3d.cpp range; thiscall): g_curBall inside trigger types 3/4
@@ -155,25 +151,39 @@ struct PBFlipperDef {    // 0x10 bytes, PBTable::m_flipperDefs
 };
 
 struct PBTable {
+    PBTable() { memset(this, 0, sizeof(*this)); m_revision = 1; }
+    ~PBTable();                                  // 0x00401540
     bool Load(const char* name, bool noHooks);   // 0x00401000
-    void Free();
 
     int m_numWires;     // +0x00
     int m_numVerts;   // number of vertices
     Vec3* m_verts;      // +0x08
     PBWire* m_wires;    // +0x0c
     Vec3 m_ballStart;   // +0x10 where new balls appear
-    Vec3 m_ballDir;          // +0x1c
-    int m_28;           // +0x28
+    Vec3 m_launchDir;   // +0x1c plunger launch direction (scaled by the launch power)
+    int m_revision;     // +0x28 must equal the table DLL's TableDesc::revision
     int m_width;        // +0x2c
     int m_height;       // +0x30
-    int m_rect[4];      // +0x34
+    int m_rect[4];      // +0x34 playfield rect x, y, w, h (w = z-buffer pitch)
     PBFlipperDef* m_flipperDefs;  // +0x44
     int m_numFlipperDefs;         // +0x48
     PBGrid* m_grid;     // +0x4c
     PBCamera* m_camera; // +0x50
 };
 extern PBTable* g_table;     // 0x00489408
+
+// Z buffer image (0x14 bytes), read from a "rb" file by LoadZBuffer.
+// Per-pixel depth of the pre-rendered table artwork; sprites are depth-sorted against it.
+struct PBZBuffer {
+    int m_magic;        // +0x00 first 4 file bytes, read raw
+    int m_reserved;     // +0x04 read from the file, never used
+    int m_width;        // +0x08 samples per row (pbarle: pitch = m_width * 2)
+    int m_height;       // +0x0c rows (16-bit samples: size = m_width * m_height * 2)
+    void* m_data;       // +0x10
+};
+PBZBuffer* __fastcall LoadZBuffer(const char* name);   // 0x004015c0 (pb3d.cpp)
+void __fastcall FreeZBuffer(PBZBuffer* b);              // 0x00401740
+extern PBZBuffer* g_zbuf;                               // 0x00489410
 
 #include "pinball/pbtabledesc.h"   // TableDesc* g_tableDLL (0x0048940c): the table DLL callbacks
 
@@ -183,7 +193,7 @@ struct PBGridCell {      // 0x2c bytes
     char pad08[0x10 - 0x08];
     Vec3 m_min;         // +0x10
     Vec3 m_max;         // +0x1c
-    int m_28;           // +0x28
+    int m_unused28;     // +0x28 read from the table file (0 in every cell), never used
 };
 
 class PBGrid {          // 0x40 bytes
@@ -200,21 +210,17 @@ public:
     PBGridCell* m_cells;    // +0x18
     int m_rows;             // +0x1c
     int m_cols;             // +0x20
-    int m_24;               // +0x24
+    int m_layers;           // +0x24 cells per (row, col): m_numCells = m_rows * m_cols * m_layers (1)
     int m_numCells;         // +0x28
     char pad2c[0x38 - 0x2c];
-    void* m_38;             // +0x38
-    void* m_3c;             // +0x3c
+    void* m_unused38;       // +0x38 freed and cleared by Free, never allocated
+    void* m_unused3c;       // +0x3c
 };
 
 // 0x00427cb0: play a sound effect.
 void __fastcall PBPlaySound(int id, int pan, int volPct, bool b1, bool b2, int delay);   // pbinit.cpp
 
-// Toolbox sprite / frame set (0x00431680 = SetFrame).
-class TBSprite {
-public:
-    int SetFrame(int frame, int a, int b, int c);
-};
+#include "pinball/tbanim.h"   // TBAnim (flipper sprites g_flipperAnim)
 
 struct PBCircle {
     Vec3 c;   // centre (z unused)
@@ -241,7 +247,7 @@ public:
     int Frame();
     void SetAngle(float a);
 
-    int m_x, m_y, m_w, m_h;     // +0x00 dirty rect on screen
+    TBRect m_rect;              // +0x00 dirty rect on screen
     unsigned m_ballMask;        // +0x10 balls overlapping it (cleared with a redraw in ClearBallFromFlippers)
     int m_depth;                   // +0x14 draw depth
     PBCircle m_pivotC;          // +0x18 (local shape)
@@ -262,7 +268,7 @@ public:
     unsigned char m_keyHeld;         // +0xfc flipper key held
     char padfd[3];
     float m_extent;             // +0x100 reach from the pivot (tip distance + tip radius)
-    float m_104;                // +0x104
+    float m_unused104;          // +0x104 set to 0.4 by NewFlipper, never read
     int m_isLeft;               // +0x108 passed to FlipperKey, where 1 reads the RIGHT key: left/right naming here may be swapped
     int m_lastFrame;            // +0x10c frame last drawn
     int m_baseFrame;            // +0x110 first sprite frame (slot * 7)
@@ -277,16 +283,16 @@ Vec3 __fastcall FlipperNearest(PBFlipper* f, float px, float py);
 
 extern PBFlipper** g_flippers;        // 0x004769f8
 extern int g_numFlippers;          // 0x0047bb68
-extern TBSprite* g_flipperAnim;  // 0x0047bb80
+extern TBAnim* g_flipperAnim;  // 0x0047bb80
 
 // Pending collision record (0x58 bytes). g_collisions (0x0047c4a8) holds 600,
 // g_numCollisions (0x0047bb60), g_curCollision (0x0048943c).
 struct PBCollision {
     Vec3 m_point;       // +0x00 contact point
-    Vec3 m_centre;      // +0x0c contact point minus PBBall::m_18 (ball centre at contact)
+    Vec3 m_centre;      // +0x0c contact point minus PBBall::m_hitOffset (ball centre at contact)
     Vec3 m_normal;      // +0x18 PBBall::m_hitNormal
     Vec3 m_vert;        // +0x24 PBBall::m_hitVert
-    Vec3 m_offset;      // +0x30 PBBall::m_18
+    Vec3 m_offset;      // +0x30 PBBall::m_hitOffset
     int m_obj;          // +0x3c table object index
     float m_kick;       // +0x40 copied from PBWire +0x3c: push along the normal (0 = none)
     float m_kickMin;    // +0x44 copied from PBWire +0x40: min approach speed for the kick

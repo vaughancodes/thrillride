@@ -190,16 +190,16 @@ void __fastcall DrawHighScores()
     bool blank = strlen(e->name) == 0;
     DrawScoreText(0x426e, e->score, g_hsFont1, blank, 0);
     DrawScoreText(0x4271, (UINT)e->level, g_hsFont2, blank, 0);
-    DrawScoreText(0x4272, (WORD)e->m_1c, g_hsFont2, blank, 0);
-    DrawScoreText(0x4298, (WORD)e->m_1e, g_hsFont2, true, 0);
+    DrawScoreText(0x4272, (WORD)e->lightsOut, g_hsFont2, blank, 0);
+    DrawScoreText(0x4298, (WORD)e->rank, g_hsFont2, true, 0);
     for (int i = 0; i < 4; i++) {
         e = &g_highScores.cat[g_hsCat][i + 1];
         blank = strlen(e->name) == 0;
         DrawBoxText(e->name, 0x4277 + i, g_hsFont3, g_hsBuffer, 1, 0);
         DrawScoreText(0x427b + i, e->score, g_hsFont3, blank, 2);
         DrawScoreText(0x427f + i, (UINT)e->level, g_hsFont3, blank, 0);
-        DrawScoreText(0x4283 + i, (WORD)e->m_1c, g_hsFont3, blank, 0);
-        DrawScoreText(0x4293 + i, (WORD)e->m_1e, g_hsFont3, true, 0);
+        DrawScoreText(0x4283 + i, (WORD)e->lightsOut, g_hsFont3, blank, 0);
+        DrawScoreText(0x4293 + i, (WORD)e->rank, g_hsFont3, true, 0);
     }}
 
 // Item hook of the local high score screen (installed with SetScreenHook). On item notifications
@@ -376,7 +376,7 @@ void __fastcall DrawNetScores()
     bool blank = strlen(e->name) == 0;
     DrawBoxText(e->name, 0x4654, g_hsFont1, g_hsBuffer, 0, 0);
     DrawScoreText(0x4656, e->score, g_hsFont2, blank, 0);
-    DrawScoreText(0x465a, (WORD)e->m_1c, g_hsFont2, blank, 0);
+    DrawScoreText(0x465a, (WORD)e->lightsOut, g_hsFont2, blank, 0);
     DrawScoreText(0x4679, 1, g_hsFont2, true, 0);
 
     for (int i = 0; i < 4; i++) {
@@ -384,7 +384,7 @@ void __fastcall DrawNetScores()
         blank = strlen(e->name) == 0;
         DrawBoxText(e->name, 0x465f + i, g_hsFont3, g_hsBuffer, 1, 0);
         DrawScoreText(0x4663 + i, e->score, g_hsFont3, blank, 2);
-        DrawScoreText(0x466b + i, (WORD)e->m_1c, g_hsFont3, blank, 0);
+        DrawScoreText(0x466b + i, (WORD)e->lightsOut, g_hsFont3, blank, 0);
         DrawScoreText(0x4674 + i, i + 2, g_hsFont3, true, 0);
     }
 

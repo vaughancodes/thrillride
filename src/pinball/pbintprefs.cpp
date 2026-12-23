@@ -576,7 +576,7 @@ void __fastcall InitPrefsItems()
         TBSetItemFlags(0x81, id, 0);
         SetPrefsItemText(id, false, TBSprintf(g_emptyStr));
         TBItem* item = TBFindItem(id, 0);
-        item->m_2c = 1;
+        item->cursor = 1;
         PrefsButtonClick(item, 0);
     }
 }

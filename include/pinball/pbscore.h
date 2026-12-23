@@ -13,9 +13,7 @@
 
 extern "C" __declspec(dllimport) unsigned long __stdcall timeGetTime(void);
 
-class TBAnim;
-class TBAnimN;              // TBAnim with the frame count visible (pbmessage.cpp)
-class TBImageList;
+class TBBitmapTable;
 class TBFont;
 class TBFontTextControl;
 struct FXTableInfo;
@@ -33,22 +31,8 @@ void __fastcall PBFormatNumber(int n, char* buf);        // 0x0042d310
 int __fastcall PBAddCommas(const char* src, char* dst);   // 0x0042e4e0
 void __fastcall PBFixText(char* s);                       // 0x0042e6a0
 
-// = TBAnim (toolbox/tbanim.h); only what the scoreboard uses.
-class SBAnim
-{
-public:
-    virtual void Release();                             // vtbl[0] (TBAnim::Remove)
-    bool Draw(unsigned int frame, int x, int y, unsigned int flags); // 0x00431680
-    int SequenceLength(unsigned int id);                // 0x004317b0
-    bool GetFrameRect(unsigned int frame, TBRect* r);   // 0x00431830
-    void Load(unsigned int frame);                      // 0x00431970
-    void Unload(unsigned int frame);                    // 0x00431a30
-    char pad04[0x28 - 4];
-    unsigned int m_numFrames;                           // +0x28
-};
-SBAnim* __fastcall SBLoadAnim(const char* name, void* unused);   // 0x00431100 (TBLoadAnim)
-void __fastcall PBAnim_DeferRelease2(SBAnim* a, int count);      // 0x004158b0
-int __fastcall TBImageCount(TBImageList* l);                     // 0x00433990
+#include "pinball/tbanim.h"                                     // TBAnim, TBLoadAnim
+void __fastcall PBAnim_DeferRelease(TBAnim* anim, int count);   // 0x004158b0 (pbanim.cpp)
 
 // ---- intrusive doubly linked list templates (RTTI: List<T>, LinkedList<T>, ListIter<T>,
 // ListIterator<T>). Instantiations: MessagePack*/TBRect* at 0x0041eb20-0x0041eff0 (bodies in
@@ -164,7 +148,7 @@ public:
     virtual void Layout();                                 // +0x04 0x0041cfe0 { SetMode(1); }
     virtual void Update();                                 // +0x08 0x00424ef0 (folded ret)
     virtual void Draw();                                   // +0x0c 0x00424ef0
-    virtual void v10();                                    // +0x10 0x00424ef0
+    virtual void Unused10();                               // +0x10 0x00424ef0 (empty; only AnimationBoard overrides it, also empty; never called)
     virtual void TimerDone(int a);                               // +0x14 0x00440440 (folded ret 4)
     virtual void Select(int a, int b);                        // +0x18 0x0041ca80 (folded ret 8)
     virtual void SetMode(int m);                           // +0x1c 0x0041d010
@@ -199,8 +183,8 @@ public:
     unsigned int m_start;   // +0x24 start time (timeGetTime)
     int m_numFrames;        // +0x28
     int m_frameTime;        // +0x2c ms per frame (50)
-    TBImageList* m_images;  // +0x30
-    SBAnim* m_anim;         // +0x34
+    TBBitmapTable* m_images;  // +0x30
+    TBAnim* m_anim;         // +0x34
     int m_holdTime;         // +0x38
     unsigned int m_holdUntil; // +0x3c
     int m_holdFrame;        // +0x40
@@ -218,8 +202,8 @@ public:
     virtual void Select(int id, int b);              // +0x18 0x0041cb30 (select snack)
     virtual void Load(const char* name, bool isAnim) {} // +0x34 0x0041ca80 (folded ret 8)
 
-    SBAnim* m_all;          // +0x4c snackall.tba
-    SBAnim* m_generic;      // +0x50 snackgeneric.tba
+    TBAnim* m_all;          // +0x4c snackall.tba
+    TBAnim* m_generic;      // +0x50 snackgeneric.tba
     int m_snack;            // +0x54 first frame of current snack in m_all
 };
 extern int g_snackLoaded;   // 0x0046e8ac (-1)
@@ -235,7 +219,7 @@ public:
     virtual void Update();                                 // +0x04
     virtual void Draw(int a);                              // +0x08
     virtual void Start();                                  // +0x0c
-    virtual void v10(int a, int b);                        // +0x10
+    virtual void Unused10(int a, int b);                   // +0x10 0x0041ca80 (ret 8; never overridden or called)
     virtual bool Attach(TextBoard* b);                     // +0x14
     virtual void SetNext(int a);                           // +0x18
     virtual bool IsActive();                               // +0x1c
@@ -436,9 +420,9 @@ public:
     virtual void SetLine2(const char* s);                   // +0x38
     virtual void SetLine3(const char* s);                   // +0x3c
     virtual void Start(const char* a, const char* b, int c) {}  // +0x40 0x0041f220
-    virtual void v44();
-    virtual void v48();
-    virtual void v4c();
+    virtual const char* GetLine1();                         // +0x44 0x00419e10 (returns 0; never overridden or called)
+    virtual const char* GetLine2();                         // +0x48
+    virtual const char* GetLine3();                         // +0x4c
     virtual void SetString1Effect(TextEffect* e);           // +0x50 0x0041f000
     virtual void SetAnim(int id, unsigned int flags);       // +0x54
     virtual void SetText(const char* s, TextEffect* e);     // +0x58
@@ -627,7 +611,7 @@ public:
     TextBoard* m_title;         // +0x1c
     TextBoard* m_text;          // +0x20
     TimerBoard* m_timer;        // +0x24
-    TBAnimN* m_wheel;           // +0x28 LogoPin.tba (frame 0 = wheel, 1.. = lights)
+    TBAnim* m_wheel;            // +0x28 LogoPin.tba (frame 0 = wheel, 1.. = lights)
     unsigned int m_flash;       // +0x2c lights that blink
     unsigned int m_on;          // +0x30 lights that are lit
     bool m_blinkOn;             // +0x34

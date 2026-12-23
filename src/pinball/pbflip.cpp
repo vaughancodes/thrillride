@@ -35,7 +35,7 @@ extern const PBFlipper::Timing kFlipperTiming;  // 0x00466440 {50 x4, 15 x4, 12 
 // FUNCTION: PINBALL 0x00404830
 void __fastcall NewFlipper(char left, Vec3 pos)
 {
-    PBFlipper* f = (PBFlipper*)TBAlloc(sizeof(PBFlipper), 1);
+    PBFlipper* f = (PBFlipper*)TBMemAlloc(sizeof(PBFlipper), 1);
     PBAssert(f != 0, true, "D:\\PB\\GAME\\Source\\pbflip.cpp", 321, "Ran out of memory or disk space.");
     f->m_pivot.x = pos.x;
     f->m_pivot.y = pos.y;
@@ -49,7 +49,7 @@ void __fastcall NewFlipper(char left, Vec3 pos)
     f->m_numFrames = 6.0f;   // swing positions 0..6 = sprite frames
     f->m_value = 0.0f;
     f->m_keyHeld = 0;
-    f->m_104 = 0.4f;
+    f->m_unused104 = 0.4f;
     f->m_angle = ((f->m_numFrames - f->m_value) * f->m_restAngle + f->m_value * f->m_upAngle) / f->m_numFrames;   // lerp rest -> up by m_value
     f->m_pivotC.c.x = pos.x;
     f->m_pivotC.c.y = pos.y;
@@ -61,10 +61,10 @@ void __fastcall NewFlipper(char left, Vec3 pos)
     f->m_isLeft = left != 0;
     f->m_lastFrame = -1;
     f->m_dirty = 0;
-    f->m_x = 0;
-    f->m_y = 0;
-    f->m_w = 0;
-    f->m_h = 0;
+    f->m_rect.x = 0;
+    f->m_rect.y = 0;
+    f->m_rect.w = 0;
+    f->m_rect.h = 0;
     f->m_depth = 0x1000;   // draw depth: behind everything until a ball passes over
     int n = g_numFlippers;
     if (left) {
@@ -121,7 +121,7 @@ void __fastcall NewFlipper(char left, Vec3 pos)
 void __fastcall InitFlippers()
 {
     if (!g_flippers) {
-        PBAssert((g_flippers = (PBFlipper**)TBAlloc(0x18, 0)) != 0, true, "D:\\PB\\GAME\\Source\\pbflip.cpp", 428, "Ran out of memory or disk space.");
+        PBAssert((g_flippers = (PBFlipper**)TBMemAlloc(0x18, 0)) != 0, true, "D:\\PB\\GAME\\Source\\pbflip.cpp", 428, "Ran out of memory or disk space.");
     }
     for (unsigned i = 0; i < 256; i++) {
         float a = (float)(i & 0xff) * 0.024543693f;   // 2pi / 256
@@ -135,7 +135,7 @@ void FreeFlippers()
 {
     for (int i = 0; i < g_numFlippers; i++) {
         if (g_flippers[i]) {
-            TBFree(g_flippers[i]);
+            TBMemFree(g_flippers[i]);
             g_flippers[i] = 0;
         }
     }
@@ -146,7 +146,7 @@ void FreeFlippers()
 void ShutdownFlippers()
 {
     if (g_flippers)
-        TBFree(g_flippers);
+        TBMemFree(g_flippers);
     g_flippers = 0;
 }
 

@@ -125,8 +125,8 @@ struct HighScore {          // 0x60
     __int64 score;          // +0x00
     PlayTimes times;        // +0x08
     int level;              // +0x18 balls per game (BALLS column)
-    short m_1c;             // +0x1c LIGHTS OUT column (player +0x7c)
-    short m_1e;             // +0x1e drawn in the RANK column
+    short lightsOut;        // +0x1c LIGHTS OUT column (player +0x7c)
+    short rank;             // +0x1e drawn in the RANK column
     char name[0x28];        // +0x20
     char extra[0x18];       // +0x48
 };
@@ -234,7 +234,7 @@ public:
     int x, y, w, h;         // +0x04
     const char* text;       // +0x14
     int format;             // +0x18
-    int m_1c;
+    int skipLines;          // +0x1c (TBTextControl::m_skipLines)
 };
 
 // Interface text box with font (vtable 0x004668ac, size 0x24; out-of-line ctor 0x0040a780).
@@ -357,21 +357,22 @@ public:
     virtual void SetTextRight(int a, int b, int c);     // slot 6
     TBRect rect;        // +0x04 (plain copy; see TBGetItemRect)
     TBItem* next;       // +0x14
-    int m_18[2];
+    TBItem* prev;       // +0x18
+    TBItem* link;       // +0x1c filtered list (TBHotspotCollect)
     int id;             // +0x20
-    int m_24;
+    int type;           // +0x24 button type; the generic box buttons keep their hover/press state here
     int group;          // +0x28
-    int m_2c;
+    int cursor;         // +0x2c
     UINT flags;         // +0x30
     int dirty;          // +0x34
-    int m_38;
+    int tabOrder;       // +0x38
     TBBuffer* buffer;   // +0x3c
     void* draw;         // +0x40
     TBItemFn click;     // +0x44
-    int m_48;
-    int m_4c;
+    void* action;       // +0x48
+    void* focus;        // +0x4c
     TBItemBg* bg;       // +0x50
-    int m_54;
+    int anim;           // +0x54 animation sequence id (TBIButton)
     const char* text;   // +0x58
     UINT style;         // +0x5c (bits 0-1 align, 2+ frame; prefs buttons: enabled)
     TBFont* font;       // +0x60

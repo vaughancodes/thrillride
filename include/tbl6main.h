@@ -235,9 +235,9 @@ TBL_ASSERT_OFS(PBBall, m_lastWireSeg, 0xec);
 class ScoreBoardContainer {
 public:
     virtual void Delete(); virtual void Layout(); virtual void Update(); virtual void Draw();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void SetMode();
+    virtual void Unused10(); virtual void TimerDone(); virtual void Select(); virtual void SetMode();
     virtual void SetRect(); virtual void SetRectPtr(); virtual void GetRectPtr(); virtual void GetRect();
-    virtual void v30();
+    virtual void GetDirtyRects();
     virtual void Interrupt(int type, int s1, int s2, int s3, int s4, int anim, int text, int time, int cb, int cbArg, int flags); // +0x34
     virtual void Interrupt3T(int type, int s1, int s2, int s3, int anim, int text, int time, int flags); // +0x38
     virtual void Interrupt3();

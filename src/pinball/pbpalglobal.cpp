@@ -1,6 +1,6 @@
 // pbpalglobal.cpp: a translation unit that only defines a global palette object (0x0047a8b0).
 // Original name unknown (0x004180f0-0x00418140).
-#include "pinball/pbdraw_tb.h"   // TBRect, TBBuffer + helper types, TBAlloc/TBAssert
+#include "pinball/pbdraw_tb.h"   // TBRect, TBBuffer + helper types, TBMemAlloc/TBAssert
 
 // FUNCTION: PINBALL 0x004180f0
 // SYMBOL: _$E6

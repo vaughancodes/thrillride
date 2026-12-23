@@ -17,10 +17,10 @@ void __fastcall PBRaft_Event(int event, RaftObj* obj)   // 1 = free, 2 = load, e
 {
     if (event == 1) {
         if (g_raftImg)
-            g_raftImg->Release();
+            g_raftImg->Remove();
         g_raftImg = 0;
         if (g_raftImgA)
-            g_raftImgA->Release();
+            g_raftImgA->Remove();
         g_raftImgA = 0;
         if (g_raftBuf)
             delete g_raftBuf;
@@ -29,20 +29,20 @@ void __fastcall PBRaft_Event(int event, RaftObj* obj)   // 1 = free, 2 = load, e
         return;
     }
     if (event == 2) {
-        g_raftBuf = new RaftBuffer(0x80, 0x80, g_bitDepth, 1);
+        g_raftBuf = new TBBuffer(0x80, 0x80, g_bitDepth, 1);
         PBAssert(g_raftBuf != 0, true, __FILE__, __LINE__, 0);
         g_raftCurBuf = g_raftBuf;
         if (!g_raftImg)
-            g_raftImg = TBLoadImages2("RAFT.TBB", 0x52);
+            g_raftImg = TBBitmapTable::Load("RAFT.TBB", 0x52);
         if (g_detail >= 99 && !g_raftImgA)            // extra overlay layer, top detail only
-            g_raftImgA = TBLoadImages2("RAFTA.TBB", 0x52);
+            g_raftImgA = TBBitmapTable::Load("RAFTA.TBB", 0x52);
         return;
     }
-    if (!g_raftImg || !g_raftImg->images)
+    if (!g_raftImg || !g_raftImg->m_bitmaps)
         return;
-    PBVec3 p = obj->pos;
+    Vec3 p = obj->pos;
     PBTable* td = g_table;   // DECOMP: named local: the load waits for the p copy (eax)
-    if (!td->camera->WorldToScreen(&p))
+    if (!td->m_camera->WorldToScreen(p))
         return;
     p.z -= 10.0f;                        // sort just in front of its position
     // 800x600 screen split into 4x3 cells of 200 px; each cell has its own 60-frame
@@ -54,25 +54,25 @@ void __fastcall PBRaft_Event(int event, RaftObj* obj)   // 1 = free, 2 = load, e
     int cell = x / 200 + (y / 200) * 4;
     RaftOffset off = g_raftOffset[cell];
     int frame = (int)obj->frame % 60 + cell * 60;
-    RaftImages* img = g_raftImg;
-    RaftImage* im = &img->images[frame];
-    RaftPoint hot = img->hot[frame];
+    TBBitmapTable* img = g_raftImg;
+    TBBitmap* im = &img->m_bitmaps[frame];
+    TBPoint hot = img->m_rel[frame];
     {
-        int w = im->w;               // DECOMP: w/h locals + im before hot: original register use
-        int h = im->h;
-        RaftRect r((int)(hot.x + p.x - off.x), (int)(hot.y + p.y - off.y), w, h);
-        PBDraw_AddImage2(&r, (int)p.z, img, frame, 0);
+        int w = im->width;               // DECOMP: w/h locals + im before hot: original register use
+        int h = im->height;
+        TBRect r((int)(hot.x + p.x - off.x), (int)(hot.y + p.y - off.y), w, h);
+        PBDraw_AddImage(&r, (int)p.z, img, frame, 0);
     }
     if (g_detail >= 99) {            // DECOMP: nested (img loaded after the detail test)
         img = g_raftImgA;
-        if (img && img->images && frame < img->count) {
-            // DECOMP: im2 read through g_raftImgA (== img): the original reloads images for it instead
+        if (img && img->m_bitmaps && frame < img->m_count) {
+            // DECOMP: im2 read through g_raftImgA (== img): the original reloads m_bitmaps for it instead
             // of reusing the test's load; im2 bound before hot2 and w named after it (load order).
-            RaftImage* im2 = &g_raftImgA->images[frame];
-            RaftPoint hot2 = img->hot[frame];
-            int w2 = im2->w;
-            RaftRect r((int)(hot2.x + p.x - off.x), (int)(hot2.y + p.y - off.y), w2, im2->h);
-            PBDraw_AddImage2(&r, (int)p.z, img, frame, 0x480);
+            TBBitmap* im2 = &g_raftImgA->m_bitmaps[frame];
+            TBPoint hot2 = img->m_rel[frame];
+            int w2 = im2->width;
+            TBRect r((int)(hot2.x + p.x - off.x), (int)(hot2.y + p.y - off.y), w2, im2->height);
+            PBDraw_AddImage(&r, (int)p.z, img, frame, 0x480);
         }
     }
 }
@@ -80,19 +80,19 @@ void __fastcall PBRaft_Event(int event, RaftObj* obj)   // 1 = free, 2 = load, e
 // --- accessors for the table DLL (g_balls is 16 entries of 0xf0, lights 100 bytes each) ---
 
 // FUNCTION: PINBALL 0x00425340
-PBBallObj* __fastcall PBApi_GetCurBall()
+PBBall* __fastcall PBApi_GetCurBall()
 {
     return g_curBall;
 }
 
 // FUNCTION: PINBALL 0x00425350
-char* __fastcall PBApi_GetBall(int i)
+PBBall* __fastcall PBApi_GetBall(int i)
 {
-    return g_balls + i * 0xf0;
+    return &g_balls[i];
 }
 
 // FUNCTION: PINBALL 0x00425370
-PBBallObj* __fastcall PBApi_SetCurBall(PBBallObj* b)
+PBBall* __fastcall PBApi_SetCurBall(PBBall* b)
 {
     return g_curBall = b;
 }
@@ -104,9 +104,9 @@ int* __fastcall PBApi_GetGame()
 }
 
 // FUNCTION: PINBALL 0x00425390
-char* __fastcall PBApi_GetObject(int i)
+PBWire* __fastcall PBApi_GetObject(int i)
 {
-    return g_objects + i * 100;
+    return &g_objects[i];
 }
 
 // Refreshes two display fields (bpp at 0x47b754 and 0x47b758) in the shared block before
@@ -120,11 +120,11 @@ char* __fastcall PBApi_GetSettings()
 }
 
 // FUNCTION: PINBALL 0x004253c0
-char* __fastcall PBApi_GetObjectRect(int i)
+Vec3* __fastcall PBApi_GetObjectRect(int i)
 {
-    char* l = PBApi_GetObject(i);
+    PBWire* l = PBApi_GetObject(i);
     if (l)
-        return l + 0x2c;                 // screen rect inside the light record
+        return &l->m_pos;                // screen position (converted at load)
     return 0;
 }
 
@@ -155,29 +155,24 @@ int __fastcall PBApi_RandomRange(int lo, int hi, int chan)
 }
 
 // FUNCTION: PINBALL 0x00425470
-PBZone* __fastcall PBApi_GetFlipper(int i)
+PBFlipper* __fastcall PBApi_GetFlipper(int i)
 {
     return g_flippers[i];
 }
-
-class PBFlipper : public PBZone {   // pbcore.h
-public:
-    void SetAngle(float a);         // 0x00404c80
-};
 
 // Table API +0x84: zone i as a flipper, its collision outline re-rotated to the current angle (+0xe4).
 // FUNCTION: PINBALL 0x00425480
 PBFlipper* __fastcall PBApi_GetFlipperShape(int i)
 {
-    PBFlipper* f = (PBFlipper*)PBApi_GetFlipper(i);
-    f->SetAngle(f->angle);
+    PBFlipper* f = PBApi_GetFlipper(i);
+    f->SetAngle(f->m_angle);
     return f;
 }
 
 // FUNCTION: PINBALL 0x004254a0
 void __fastcall PBApi_DirtyFlipper(int i)
 {
-    g_flippers[i]->dirty = 1;
+    g_flippers[i]->m_dirty = 1;
 }
 
 // FUNCTION: PINBALL 0x004254b0
@@ -210,22 +205,22 @@ int __fastcall PBApi_FindAnim(int id)
 // DECOMP: field-by-field zero init of c (not the ctor) fixes the fadd operand order; the scale is a
 // float operator* (MSVC keeps 1/count unrounded on the x87 stack, as the original does).
 // FUNCTION: PINBALL 0x004254f0
-PBVec3 PBLightIndex::Center()
+Vec3 PBLightIndex::Center()
 {
     int i = (int)this;
-    PBVec3 c;
+    Vec3 c;
     c.x = 0;
     c.y = 0;
     c.z = 0;
-    PBLightObj* l = (PBLightObj*)PBApi_GetObject(i);
+    PBWire* l = PBApi_GetObject(i);
     int count = 0;
-    if (l->numPolys > 0) {
-        PBPoly* p = l->polys;
-        int n = l->numPolys;
+    if (l->m_numPts > 0) {
+        PBPoly* p = (PBPoly*)l->m_polys;
+        int n = l->m_numPts;
         do {
             for (int k = 0; p->idx[k] != 0xffff; k++) {
                 count++;
-                c = c + g_table->verts[p->idx[k]];
+                c = g_table->m_verts[p->idx[k]] + c;
             }
             p++;
         } while (--n);
@@ -296,31 +291,31 @@ void __fastcall PBApi_LoadSounds(int* ids, int load)
 }
 
 // FUNCTION: PINBALL 0x00425720
-TBAnim2* __fastcall PBApi_LoadAnim(const char* name)
+TBAnim* __fastcall PBApi_LoadAnim(const char* name)
 {
-    TBAnim2* a = TBLoadAnim2(name, 0);
+    TBAnim* a = TBLoadAnim(name, 0);
     if (a)
-        a->SetId(0x1e61);
+        a->Load(TBANIM_ALL);
     return a;
 }
 
 // Release is deferred (count frames) so anything still drawing the anim this frame is safe.
 // FUNCTION: PINBALL 0x00425740
-void __fastcall PBApi_FreeAnim(TBAnim2** pa, int count)
+void __fastcall PBApi_FreeAnim(TBAnim** pa, int count)
 {
     if (pa && *pa) {
-        PBAnim_DeferRelease2(*pa, count);
+        PBAnim_DeferRelease(*pa, count);
         *pa = 0;
     }
 }
 
 // which: 1-4 = the table's anim sets (<table>1..4.TBA: obstructions, flippers, lights,
-// ambients), anything else is a TBAnim2* itself. Draws frame of sequence seq; false if out
+// ambients), anything else is a TBAnim* itself. Draws frame of sequence seq; false if out
 // of range.
 // FUNCTION: PINBALL 0x00425760
 bool __fastcall PBApi_DrawFrame(int which, int seq, int frame, unsigned int flags, int z, int x, int y)
 {
-    TBAnim2* a = (TBAnim2*)which;
+    TBAnim* a = (TBAnim*)which;
     switch (which) {
     case 0:
         return false;
@@ -340,31 +335,31 @@ bool __fastcall PBApi_DrawFrame(int which, int seq, int frame, unsigned int flag
     if (!a)
         return false;
     int first = a->FindSequence(seq);
-    if (frame >= a->NumFrames(seq))
+    if (frame >= a->SequenceLength(seq))
         return false;
-    PBDraw_Frame2(frame + first, a, flags, x, y, z);
+    PBDraw_Frame(frame + first, a, flags, x, y, z);
     return true;
 }
 
 // FUNCTION: PINBALL 0x00425800
 void __fastcall PBApi_AddDraw(void* r)
 {
-    PBDraw_AddAnim2(r, 0, 0, 0, 0x10);
+    PBDraw_AddAnim((TBRect*)r, 0, 0, 0, 0x10);
 }
 
 // Retarget every playing slot that uses anim (and seq, if > 0) to newAnim/newSeq; a null
 // newAnim stops those slots instead.
 // FUNCTION: PINBALL 0x00425810
-void __fastcall PBApi_ReplaceAnim(TBAnim2* anim, int seq, TBAnim2* newAnim, int newSeq)
+void __fastcall PBApi_ReplaceAnim(TBAnim* anim, int seq, TBAnim* newAnim, int newSeq)
 {
     if (anim) {
         for (int i = 1; i < 0x80; i++) {
-            PBAnimSlot2* s = PBAnim_GetSlot2(i);
+            PBAnimSlot* s = PBAnim_GetSlot(i);
             if (s->anim == anim && (seq <= 0 || s->seq == seq)) {
                 if (newAnim)
                     s->anim = newAnim;
                 else
-                    PBAnim_Stop2(i);
+                    PBAnim_Stop(i);
                 if (newSeq > 0)
                     s->seq = newSeq;
             }
@@ -376,9 +371,9 @@ void __fastcall PBApi_ReplaceAnim(TBAnim2* anim, int seq, TBAnim2* newAnim, int 
 void __fastcall PBApi_RedrawAnim(int id)
 {
     if (id) {
-        PBAnimSlot2* s = PBAnim_GetSlot2(id);
+        PBAnimSlot* s = PBAnim_GetSlot(id);
         if (s)
-            PBDraw_Frame2(s->frame + s->baseFrame, s->anim, 0x10, s->x, s->y, s->z);
+            PBDraw_Frame(s->frame + s->baseFrame, s->anim, 0x10, s->x, s->y, s->z);
     }
 }
 
@@ -400,9 +395,9 @@ void __fastcall PBApi_ShowPaused(int on)
     }
     if (!g_msgFont && !(g_msgFont = TBLoadFont("VerdanaB18.tbf")))
         return;
-    TBDrawBuf* buf = g_backBuf;
-    TBDrawBuf::SetCurrent(buf);
-    buf->SetColor(TBMapColor2(buf, on ? 0x16f7bed : 0x17fffff));
+    TBBuffer* buf = g_backBuf;
+    TBBuffer::SetCurrent(buf);
+    buf->SetColor(TBMapColor(buf, on ? 0x16f7bed : 0x17fffff));
     TBFontTextControl t(0, 7, 0);
     t.m_font = (TBFontView*)g_msgFont;
     t.x = 0x122;                         // 290,170 217x32: centred horizontally on the 800 px screen

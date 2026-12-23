@@ -33,7 +33,7 @@ PBSparkle* g_sparkles;           // 0x00478534
 void __fastcall PBAnim_Init()
 {
     if (!g_anims) {
-        g_anims = (PBAnimSlot*)TBAlloc(sizeof(PBAnimSlot) * 128, 1);
+        g_anims = (PBAnimSlot*)TBMemAlloc(sizeof(PBAnimSlot) * 128, 1);
 #line 39
         PB_ASSERT(g_anims, "Ran out of memory or disk space.");
     }
@@ -43,7 +43,7 @@ void __fastcall PBAnim_Init()
 void __fastcall PBAnim_Free()
 {
     if (g_anims) {
-        TBFree(g_anims);
+        TBMemFree(g_anims);
         g_anims = 0;
     }
 }
@@ -102,7 +102,7 @@ void __fastcall PBAnim_Update(PBAnimSlot* s)
         if (!(s->flags & 0x200000))
             PBDraw_Frame(frame, anim, 0x10, s->x, s->y, s->z);
         if (s->flags & 0x2000000)
-            anim->PlaySound(frame);
+            anim->Unload(frame);
         s->frame += s->step;
         if (s->frame >= s->numFrames || s->frame < 0) {   // ran off either end (step may be negative)
             if (s->loops > 0)       // loops <= 0 on entry means "loop forever"
@@ -147,9 +147,9 @@ PBBall* __fastcall PBAnim_FindBall(int x, int y, int w, int h, int margin)
     int bottom = y + h - 1 + margin;
     for (int i = 0; i < 16; i++) {
         PBBall* b = &g_balls[i];
-        if (b->active) {
-            int cx = b->rect.x + b->rect.w / 2;
-            int cy = b->rect.h / 2 + b->rect.y;
+        if (b->m_active) {
+            int cx = b->m_rect.x + b->m_rect.w / 2;
+            int cy = b->m_rect.h / 2 + b->m_rect.y;
             if (cx >= left && cy >= top && cx <= right && cy <= bottom)
                 return b;
         }
@@ -215,7 +215,7 @@ int __fastcall PBAnim_StartEx(TBAnim* anim, int seq, int fps, int loops, unsigne
         drawFlags |= 0x80;
     if (margin > 0 && cb)
         flags |= flags | (0x80000);
-    { s->numFrames = s->anim->NumFrames(seq);  // DECOMP: braces only for codegen
+    { s->numFrames = s->anim->SequenceLength(seq);  // DECOMP: braces only for codegen
     s->delay = 1000 / fps;
     s->seq = seq;
     s->nextTime = g_curTime + s->delay; }
@@ -287,8 +287,8 @@ void __fastcall PBAnim_FlushDeferred(bool force)
     for (int i = 32; i != 0; i--, d++) {
         if (d->anim) {
             if (--d->count <= 0 || force) {
-                d->anim->PlaySound(0x1e61);
-                d->anim->Release();
+                d->anim->Unload(0x1e61);
+                d->anim->Remove();
                 d->anim = 0;
             }
         }
@@ -303,8 +303,8 @@ void __fastcall PBAnim_FlushDeferred(bool force)
 void __fastcall PBAnim_DeferRelease(TBAnim* anim, int count)
 {
     if (count <= 0) {
-        anim->PlaySound(0x1e61);
-        anim->Release();
+        anim->Unload(0x1e61);
+        anim->Remove();
         return;
     }
     PBDeferredAnim* d = g_deferred;
@@ -358,7 +358,7 @@ int __fastcall PBSparkle_Start(int x, int y, int duration, int delay)
     p->baseFrame = g_sparkleAnim->FindSequence(99);
     if (p->baseFrame < 0)
         return -1;
-    p->numFrames = g_sparkleAnim->NumFrames(99);
+    p->numFrames = g_sparkleAnim->SequenceLength(99);
     TBRect r;
     g_sparkleAnim->GetFrameRect(0, &r);
     int sx = x - r.w / 2;
@@ -401,7 +401,7 @@ void __fastcall PBSparkle_KillAll()
 void __fastcall PBSparkle_Init()
 {
     if (!g_sparkles) {
-        g_sparkles = (PBSparkle*)TBAlloc(sizeof(PBSparkle) * 6, 1);
+        g_sparkles = (PBSparkle*)TBMemAlloc(sizeof(PBSparkle) * 6, 1);
 #line 663
         PB_ASSERT(g_sparkles, "Ran out of memory or disk space.");
     }
@@ -411,7 +411,7 @@ void __fastcall PBSparkle_Init()
 void __fastcall PBSparkle_Free()
 {
     if (g_sparkles) {
-        TBFree(g_sparkles);
+        TBMemFree(g_sparkles);
         g_sparkles = 0;
     }
 }

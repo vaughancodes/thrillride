@@ -14,7 +14,7 @@ public:
     // Inline dtor: the guard-bit atexit stub 0x418120 comes from the instance being a static class
     // member (src/pinball/pbpalglobal.cpp), not from anything in the dtor.
     ~TBPalette() {}
-    void Apply(int a);                          // 0x00439d80 (toolbox: operator=)
+    TBPalette& operator=(const TBPalette& p);   // 0x00439d80
     int FindNearest(const unsigned char* rgb, int first, int count); // 0x00439f60
     char data[0x804];
 };
@@ -40,15 +40,6 @@ struct TBPoint
     ~TBPoint() {}
 };
 
-// Plain bitmap descriptor; TBBuffer::GetBitmap fills a static one (0x0047b108).
-struct TBBitmap
-{
-    short width;        // 0x00
-    short height;       // 0x02
-    short depth;        // 0x04 bytes per pixel
-    short pitch;        // 0x06
-    char* bits;         // 0x08
-    int pal;            // 0x0c palette handle (TBPalette +0x800)
-};
+#include "pinball/tbbitmap.h"   // TBBitmap (TBBuffer::GetBitmap fills a static one, 0x0047b108)
 
 #endif

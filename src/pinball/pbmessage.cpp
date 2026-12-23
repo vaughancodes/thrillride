@@ -15,14 +15,6 @@
 #include "pinball/pbdrawB.h"
 #include "pinball/pbdraw.h"
 
-// TBAnim with the frame count visible (Toolbox TBAnim +0x28).
-class TBAnimN : public TBAnim
-{
-public:
-    char pad04[0x28 - 0x04];
-    unsigned int numFrames;     // +0x28
-};
-
 extern TBRect g_sbRect0;                  // 0x0047b180  third-line / extra text rect
 
 // Base version: this message has no first line, so just throw e away.
@@ -1274,7 +1266,7 @@ void BumpModeMessage::DrawBumps()
     if (m_bumpAnim) {
         for (int i = 0; i < 4; i++) {
             int frame = m_bump[i] + i * 6;
-            m_bumpAnim->DrawFrame(frame, 0, 0, 0);
+            m_bumpAnim->Draw(frame, 0, 0, 0);
             TBRect r;
             m_bumpAnim->GetFrameRect(frame, &r);
             ((ScoreBoardContainer*)g_scoreBoard)->AddDirty(&r);
@@ -1308,7 +1300,7 @@ PinWheelMessage::PinWheelMessage()
     e = new ShadowEffect(m_title);
     e->SetColor(TBMapColor(g_backBuf, 0x1000000));
     m_title->SetEffect(e);
-    m_wheel = (TBAnimN*)TBLoadAnim("LogoPin.tba", 0);
+    m_wheel = TBLoadAnim("LogoPin.tba", 0);
 }
 
 // FUNCTION: PINBALL 0x00421f90
@@ -1357,11 +1349,11 @@ void PinWheelMessage::Draw()
     if (m_timer)
         m_timer->Draw();
     if (m_wheel) {
-        m_wheel->DrawFrame(0, 0, 0, 0);
-        for (unsigned int i = 0; i < m_wheel->numFrames - 1; i++) {
+        m_wheel->Draw(0, 0, 0, 0);
+        for (unsigned int i = 0; i < m_wheel->m_numFrames - 1; i++) {
             unsigned int bit = 1 << i;
             if ((!(m_flash & bit) || !m_blinkOn) && (m_on & bit))
-                m_wheel->DrawFrame(i + 1, 0, 0, 0);
+                m_wheel->Draw(i + 1, 0, 0, 0);
         }
         TBRect r;
         m_wheel->GetFrameRect(0, &r);

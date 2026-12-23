@@ -22,17 +22,17 @@ struct PBWonStamp {
 // One high-score slot (0x60 bytes).
 struct PBWonScore {
     // 0x00430340 (thiscall, ret 0x30; last arg unused)
-    PBWonScore(int score = 0, int id = 0, PBWonStamp stamp = PBWonStamp(), int x18 = 0,
-               short x1c = 0, const char* name = 0, const char* pw = 0, short x1e = 0,
+    PBWonScore(int score = 0, int id = 0, PBWonStamp stamp = PBWonStamp(), int level = 0,
+               short lightsOut = 0, const char* name = 0, const char* extra = 0, short rank = 0,
                int unused = 0);
-    int m_score;                     // +0x00
-    int m_id;                        // +0x04
-    PBWonStamp m_stamp;              // +0x08 (zeroed; the stamp argument is ignored)
-    int m_18;                        // +0x18
-    short m_1c;                      // +0x1c
-    short m_1e;                      // +0x1e
-    char m_name[0x28];               // +0x20
-    char m_pw[0x18];                 // +0x48
+    int m_score;                 // +0x00
+    int m_id;                    // +0x04
+    PBWonStamp m_stamp;          // +0x08 (zeroed; the stamp argument is ignored)
+    int m_level;                 // +0x18 balls per game (BALLS column)
+    short m_lightsOut;           // +0x1c LIGHTS OUT column
+    short m_rank;                // +0x1e world rank from the WON reply (RANK column)
+    char m_name[0x28];           // +0x20
+    char m_extra[0x18];          // +0x48
 };
 
 // Score table for one table/contest: 4 rows x 5 entries + 3 "top" records (0x85c bytes).
@@ -41,15 +41,15 @@ struct PBWonTable {
     PBWonTable(int s0, const char* n0, const char* p0, int s1, const char* n2, const char* p2,
                int s2, const char* n1, const char* p1);
     PBWonScore m_scores[4][5];       // +0x000
-    int m_780;                       // +0x780
-    char m_784[0x28];                // +0x784
-    char m_7ac[0x18];                // +0x7ac
-    int m_7c4;                       // +0x7c4
-    char m_7c8[0x28];                // +0x7c8
-    char m_7f0[0x18];                // +0x7f0
-    int m_808;                       // +0x808
-    char m_80c[0x28];                // +0x80c
-    char m_834[0x18];                // +0x834
+    int m_ringsCount;            // +0x780 record holders (HighScoreTable::ext): most brass rings
+    char m_ringsName[0x28];      // +0x784
+    char m_ringsExtra[0x18];     // +0x7ac
+    int m_photosCount;           // +0x7c4 most ride photos
+    char m_photosName[0x28];     // +0x7c8
+    char m_photosExtra[0x18];    // +0x7f0
+    int m_thrillsCount;          // +0x808 most thrill points
+    char m_thrillsName[0x28];    // +0x80c
+    char m_thrillsExtra[0x18];   // +0x834
     char pad84c[0x85c - 0x84c];
 };
 
@@ -66,18 +66,18 @@ public:
                     void* data, unsigned short dataSize, int type);   // 0x00430f80
     int MapError(int err);           // 0x00431080
 
-    char m_open;                     // +0x000 (compared with 1)
-    PBWonProduct m_product;          // +0x004
-    struct HINSTANCE__* m_hDll;      // +0x014 (never set: Init keeps the handle in a local)
-    char* m_community;               // +0x018
+    char m_open;                 // +0x000 (compared with 1)
+    PBWonProduct m_product;      // +0x004
+    struct HINSTANCE__* m_hDll;  // +0x014 (never set: Init keeps the handle in a local)
+    char* m_community;           // +0x018
     WONIPAddress m_dirServers[20];   // +0x01c
     WONIPAddress m_authServers[20];  // +0x0bc
     WONIPAddress m_contestServers[20];   // +0x15c
     WONIPAddress m_profileServers[20];   // +0x1fc
-    unsigned short m_numDir;         // +0x29c
-    unsigned short m_numAuth;        // +0x29e
-    unsigned short m_numContest;     // +0x2a0
-    unsigned short m_numProfile;     // +0x2a2
+    unsigned short m_numDir;     // +0x29c
+    unsigned short m_numAuth;    // +0x29e
+    unsigned short m_numContest; // +0x2a0
+    unsigned short m_numProfile; // +0x2a2
 };
 
 // Game-side high-score client (used by pbinetscore 0x00429d10 / 0x0042a550).
@@ -89,7 +89,7 @@ public:
     void ShowError(int err);         // 0x00430960
     void CopyName(char* dst, const char* src);   // 0x004309a0
 
-    PBWon m_won;                     // +0x000
+    PBWon m_won;                 // +0x000
 };
 
 void __fastcall PBShowMessage(int id);   // 0x00429c80 (pbinetscore)

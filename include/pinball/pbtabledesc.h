@@ -10,7 +10,7 @@ struct TableDesc {
     int animCycle;          // +0x04
     int numLights;          // +0x08 lamps PBLight_Reset gets at table start
     unsigned numAmbients;   // +0x0c variants in <table>4.TBA played at random (PlayAmbient)
-    int param10;            // +0x10 not read by Pinball.exe
+    int reserved10;         // +0x10 not read by Pinball.exe
     int launchSound;        // +0x14 plunger launch sound
     int plungerSound;       // +0x18 plays while the plunger is pulled back
     float launchMin;        // +0x1c launch power at the shortest pull
@@ -26,7 +26,7 @@ struct TableDesc {
     void (__cdecl* FlipperKey)(int side);                              // +0x44
     void* Query;                                                       // +0x48 TableQuery
     void (__cdecl* BallStuck)(PBBall* b);                              // +0x4c TableBallStuck
-    int param50;            // +0x50 not read by Pinball.exe
+    int reserved50;         // +0x50 not read by Pinball.exe
     int music;              // +0x54 default ambient loop (4000.. stream)
     int maxSavedBalls;      // +0x58
     int extraBallSound;     // +0x5c

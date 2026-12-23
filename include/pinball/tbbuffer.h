@@ -29,7 +29,7 @@ public:
     virtual void Lock(int a);                                  // 0x08  0x00419de0 (folded `ret 4`)
     virtual void Unlock(int a) {}                              // 0x0c  0x00419de0
     virtual void RealizePalette(int a) {}                                 // 0x10  0x00419de0
-    virtual void SetPalette(int a);                            // 0x14  0x00419df0
+    virtual void SetPalette(TBPalette* p);                     // 0x14  0x00419df0 (copies p into the buffer's palette)
     virtual void DrawBitmap(void* bmp, int x, int y, int flags); // 0x18 0x004191e0
     virtual void FillRect(TBRect* r);                          // 0x1c  0x0041a240
     virtual int GetDC();                                            // 0x20  0x00419e10 (folded `xor eax,eax; ret`)
@@ -51,8 +51,8 @@ public:
     static TBBuffer* __fastcall SetCurrent(TBBuffer* b);       // 0x00418db0
     void SetLinked(TBBuffer* b);                               // 0x00418de0
     void DrawPacked(void* img, int x, int y, float scale);    // 0x00447180 (Toolbox; image flags&3)
-    void DrawRotated(struct TBImage* img, int x, int y, unsigned int fl); // 0x00419620 (fl&4/8: 90-degree turn)
-    void DrawScaledRotated(struct TBImage* img, int x, int y, int w, int h, unsigned int fl); // 0x00419e30
+    void DrawRotated(TBBitmap* img, int x, int y, unsigned int fl); // 0x00419620 (fl&4/8: 90-degree turn)
+    void DrawScaledRotated(TBBitmap* img, int x, int y, int w, int h, unsigned int fl); // 0x00419e30
     void DrawLine(TBRect* r);                                  // 0x0041a500 (x0,y0,x1,y1)
     void DrawEllipse(TBRect* r);                               // 0x0041a650 (cx,cy,rx,ry; flags&8 filled)
     void Plot(const TBPoint& p);                               // 0x0041a7e0

@@ -7,6 +7,7 @@
 
 class TBBitmapTable;
 struct TBBitmap;
+class TBRect;
 
 // 12 bytes
 struct TBAnimFrame {
@@ -40,7 +41,7 @@ public:
     bool Draw(unsigned int frame, int x, int y, unsigned int flags);      // 0x431680
     unsigned int FindSequence(unsigned int id);                           // 0x431760
     int SequenceLength(unsigned int id);                                  // 0x4317b0
-    bool GetFrameRect(unsigned int frame, int* rect);                     // 0x431830
+    bool GetFrameRect(unsigned int frame, TBRect* r);                     // 0x431830
     void Load(unsigned int frame);                                        // 0x431970
     void Unload(unsigned int frame);                                      // 0x431a30
     void DrawFrame(TBAnimFrame* f, int x, int y, unsigned int flags);     // 0x431af0
@@ -60,5 +61,8 @@ public:
     int m_srcH;               // +0x48
     int m_dstH;               // +0x4c
 };
+
+// 0x431100: load (or AddRef an already loaded) .tba; `into` lets a caller supply a subclass object.
+TBAnim* __fastcall TBLoadAnim(const char* name, TBAnim* into);
 
 #endif

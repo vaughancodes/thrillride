@@ -8,8 +8,7 @@
 
 void __cdecl PBDebugf(const char* fmt, ...);              // 0x00402040 (empty in release)
 extern "C" int __cdecl sprintf(char* buf, const char* fmt, ...); // 0x0045a06e
-unsigned int __fastcall TBStrLen(const char* s);                   // 0x004330f0
-char* __fastcall TBStrCpy(char* d, const char* s);        // 0x00433110
+#include "toolbox/tbstring.h"   // TBStrLen (0x004330f0), TBStrCpy (0x00433110)
 
 class TBFont
 {

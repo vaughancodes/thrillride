@@ -226,17 +226,20 @@ public:
     void* vtbl;
     int rect[4];        // +0x04
     void* next;         // +0x14
-    int m_18[2];
+    void* prev;         // +0x18
+    void* link;         // +0x1c
     int id;             // +0x20
-    int m_24;
+    int type;           // +0x24
     int group;          // +0x28
-    int m_2c;
+    int cursor;         // +0x2c
     UINT flags;         // +0x30
-    int m_34[2];
+    int dirty;          // +0x34
+    int tabOrder;       // +0x38
     void* buffer;       // +0x3c
     void* draw;         // +0x40
     void* click;        // +0x44
-    int m_48[2];
+    void* action;       // +0x48
+    void* focus;        // +0x4c
 };
 struct PBDescript {
     static PBDescHotspot s_hotspot;     // 0x00489490 (guard byte 0x00489488)
@@ -297,7 +300,7 @@ public:
     int x, y, w, h;         // +0x04
     const char* text;       // +0x14
     unsigned int flags;     // +0x18
-    int m_1c;               // +0x1c
+    int skipLines;          // +0x1c lines skipped before drawing (TBTextControl)
 };
 class PBDescTC : public PBDescTCBase {
 public:

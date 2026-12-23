@@ -11,7 +11,7 @@
 // they are converted to the buffer's own pixel format when set.
 // Flags seen here: 0x08 filled shapes (else FillRect/DrawEllipse draw outlines), 0x10 keep a dirty list, 0x40 linked buffer is a
 // different size (scale on Invalidate); any bit in 0xffff0000 locks the flags.
-#include "pinball/pbdraw_tb.h"   // TBRect, TBBuffer + helper types, TBAlloc/TBAssert
+#include "pinball/pbdraw_tb.h"   // TBRect, TBBuffer + helper types, TBMemAlloc/TBAssert
 
 // Toolbox message/view registry (0x4377d0): forgets a buffer that is being destroyed.
 class TBMsg
@@ -103,7 +103,7 @@ TBBuffer::~TBBuffer()
     p->next = next;
     if (this == g_tbCurBuffer)
         SetCurrent(g_tbNullBuffer);
-    TBFree(pixels);
+    TBMemFree(pixels);
     if (palette)
         delete palette;
     TBDirtyList* d = surface;
@@ -118,7 +118,7 @@ void TBBuffer::AllocateImage()
 {
     if (pixels || !width || !height || !pitch)
         return;
-    pixels = (char*)TBAlloc(pitch * height, 0);
+    pixels = (char*)TBMemAlloc(pitch * height, 0);
     if (!pixels)
         TBError("TBBuffer::AllocateImage : Unable to allocate image for buffer!\n"
                 "Width = %d,  Height = %d,  Stride = %d", width, height, pitch);
@@ -241,10 +241,10 @@ TBBitmap* TBBuffer::GetBitmap()
     g_tbBitmap.pitch = (short)pitch;
     g_tbBitmap.bits = pixels;
     if (palette) {
-        g_tbBitmap.pal = *(int*)(palette->data + 0x800);   // TBPalette's dword after the entries
+        g_tbBitmap.remap = *(unsigned short**)(palette->data + 0x800);   // TBPalette's remap table after the entries
         return &g_tbBitmap;
     }
-    g_tbBitmap.pal = 0;
+    g_tbBitmap.remap = 0;
     return &g_tbBitmap;
 }
 

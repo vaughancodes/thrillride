@@ -184,7 +184,7 @@ static inline void CopyBytes(void* d, const void* s, unsigned int n) { memcpy(d,
 void __fastcall TBDDRealizePalette(TBPalette* pal, int a)
 {
     if (pal && g_dd && g_ddBpp == 1) {
-        LOGPALETTE* lp = (LOGPALETTE*)TBAlloc(sizeof(LOGPALETTE) + 256 * sizeof(PALETTEENTRY), 0);
+        LOGPALETTE* lp = (LOGPALETTE*)TBMemAlloc(sizeof(LOGPALETTE) + 256 * sizeof(PALETTEENTRY), 0);
         if (lp) {
             HDC dc = GetDC(0);
             CopyBytes(lp->palPalEntry, pal->data + 0x400, 256 * sizeof(PALETTEENTRY));   // r,g,b,flags
@@ -217,7 +217,7 @@ void __fastcall TBDDRealizePalette(TBPalette* pal, int a)
             SelectPalette(wdc, (HPALETTE)g_tbPalette, FALSE);
             RealizePalette(wdc);
             ReleaseDC(g_tbHwnd, wdc);
-            TBFree(lp);
+            TBMemFree(lp);
         }
     }
 }

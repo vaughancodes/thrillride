@@ -8,7 +8,7 @@
 #include "toolbox2/tblistbox.h"
 #include "toolbox2/tbtextctl.h"
 
-int __fastcall TBStrLen(const char* s);                          // 0x004330f0
+unsigned int __fastcall TBStrLen(const char* s);                          // 0x004330f0
 int __fastcall TBStrCmp(const char* a, const char* b);           // 0x00433210
 int __fastcall TBStrNICmp(const char* a, const char* b, int n);  // 0x004331a0
 

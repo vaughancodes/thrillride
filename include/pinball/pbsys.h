@@ -11,18 +11,11 @@
 // ---- helpers living elsewhere in Pinball.exe ----
 // 0x00402040: debug printf, compiled out in release (empty body, cdecl varargs).
 void __cdecl PBDebugf(const char* fmt, ...);
-// 0x004330c0: Toolbox heap alloc; flags bit0 = zero-fill (calloc).
-void* __fastcall TBMalloc(size_t size, int flags);
-// 0x004330e0: free a Toolbox heap block (NULL ok).
-void __fastcall TBFree(void* p);
+#include "toolbox/tbstring.h"   // TBMemAlloc (0x004330c0, flags&1 = zeroed), TBMemFree (0x004330e0)
 
 // ---- globals (owner unknown yet) ----
-// Polymorphic object with a virtual destructor in slot 0.
-class TBObject {
-public:
-    virtual ~TBObject();
-};
-extern TBObject* g_ddBuffer;         // 0x0048942c: display object; non-zero -> minimise on fatal error
+class TBDDBuffer;                    // pinball/tbddbuffer.h
+extern TBDDBuffer* g_ddBuffer;         // 0x0048942c: display object; non-zero -> minimise on fatal error
 extern struct HWND__* g_tbHwnd;      // 0x00489b28
 
 extern char g_gameDir[];            // 0x004892e8
@@ -76,20 +69,9 @@ class TBReleasable {
 public:
     virtual void Release();
 };
-class TBAnim {
-public:
-    virtual void Release();
-    void SetId(int id);              // 0x00431970
-    bool GetFrameRect(unsigned int frame, int* rect);   // 0x00431830
-};
-TBAnim* __fastcall TBAnim_Load(const char* name, void* x);        // 0x00431100
-class TBBitmapTable {
-public:
-    virtual void Release();
-    void Select(int i);              // 0x00433790
-};
-TBBitmapTable* __fastcall TBBitmapTable_Load(const char* name, void* pal);   // 0x00433630
-extern void* g_tbBitmapOption;       // 0x00489b04: TBSetBitmapOption value (image load flags / palette)
+// TBAnim, TBLoadAnim: pinball/tbanim.h (via pbscore.h)
+#include "pinball/tbbitmap.h"   // TBBitmapTable
+extern unsigned int g_tbBitmapOption; // 0x00489b04: TBSetBitmapOption value (TBBitmapTable::Load flags)
 char* __fastcall TBStrCpy(char* dst, const char* src);   // 0x00433110
 void __fastcall TBSound_Load(int id);            // 0x00441290
 void __fastcall TBSound_Play(int id, int a, int b, int c, int vol, int d);  // 0x004411d0

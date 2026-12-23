@@ -53,7 +53,7 @@ void __fastcall PutOnWire(PBBall* b, int wire, float speed, float g)
     b->m_wireEnergy = e + speed * speed * 0.5f;
     b->m_wireEnd = 0;
     b->m_wireDir = 1;
-    b->m_ec = -1;
+    b->m_lastWireSeg = -1;
 }
 
 // FUNCTION: PINBALL 0x00407fb0

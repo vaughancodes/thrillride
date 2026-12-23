@@ -754,7 +754,7 @@ void __fastcall InitDescript()
         PBDescript::s_hotspot.draw = PBDescript_Draw;
         PBDescript::s_hotspot.click = PBDescript_Idle;
         PBDescript::s_hotspot.next = 0;
-        PBDescript::s_hotspot.m_18[0] = 0;
+        PBDescript::s_hotspot.prev = 0;
         TBHotspotAdd(&PBDescript::s_hotspot);
         WNDCLASS wc;
         memset(&wc, 0, sizeof(wc));
@@ -823,7 +823,7 @@ UINT __fastcall PBDescript_Idle(TBItem* self, UINT msg)
                 y = g_tbMouse.y;
             }
         }
-        for (; h; h = (TBItem*)h->m_18[1]) {
+        for (; h; h = h->link) {
             if (!(h->flags & 4) && buf == (PBMouseBuf*)h->buffer
                 && x >= h->rect.x && x < h->rect.x + h->rect.w
                 && y >= h->rect.y && y < h->rect.y + h->rect.h) {
@@ -937,7 +937,7 @@ void __fastcall PBDescript_Draw(TBItem* item)
     tc.x = 0;
     tc.w = width;
     tc.h = height;
-    tc.m_1c = 0;
+    tc.skipLines = 0;
     tc.flags = 7;
     for (;;) {
         int w = 0;

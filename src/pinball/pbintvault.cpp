@@ -14,8 +14,7 @@ extern int g_screenH;       // 0x00489400
 extern int g_screenBpp;     // 0x00489404
 
 int __fastcall TBGetTotalMemory();              // 0x0042e370
-void* __fastcall TBAlloc(UINT size, UINT flags);    // 0x004330c0
-void __fastcall TBFree(void* p);                // 0x004330e0
+#include "toolbox/tbstring.h"   // TBMemAlloc (0x004330c0, flags&1 = zeroed), TBMemFree (0x004330e0)
 
 static TBInterface* g_vaultIfc;    // 0x0047839c
 static TBRegistry* g_registry;     // 0x004783b0
@@ -196,7 +195,7 @@ void __fastcall DetectBitDepth()
         // DECOMP: a plain read lets the compiler fold that test away, so the !p arm of the compare
         // DECOMP: reads the slot through a volatile lvalue (stand-in; the p arm stays in st0).
         double speed = 0.0;
-        void* p = TBAlloc(0x400000, 0);
+        void* p = TBMemAlloc(0x400000, 0);
         if (p) {
             double startTime = (double)timeGetTime();
             double total = 0.0;
@@ -204,7 +203,7 @@ void __fastcall DetectBitDepth()
                 total += 4194304.0;
                 memset(p, 0, 0x400000);
             } while (total < 402653184.0);
-            TBFree(p);
+            TBMemFree(p);
             double mb = total / 1048576.0;
             speed = mb / (((double)timeGetTime() - startTime) / 1000.0);
         }

@@ -8,7 +8,7 @@
 
 #include <windows.h>
 #include <ddraw.h>        // VC98/Include/DDRAW.H: IDirectDraw (v1) / IDirectDrawSurface (v1)
-#include "pinball/pbdraw_tb.h"   // TBRect, TBBuffer + helper types, TBAlloc/TBAssert
+#include "pinball/pbdraw_tb.h"   // TBRect, TBBuffer + helper types, TBMemAlloc/TBAssert
 
 class TBDDBuffer : public TBBuffer
 {

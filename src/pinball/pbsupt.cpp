@@ -21,49 +21,15 @@ int __fastcall PBSupt_HighColor()
     return 0;
 }
 
-struct PBRect {
-    int x, y, w, h;
-    PBRect(int ax, int ay, int aw, int ah) { x = ax; y = ay; w = aw; h = ah; }
-    ~PBRect() {}
-};
-// TBBuffer (pinball/tbbuffer.h; ctor-copy 0x00418b30, 0x60 bytes).
-class PBBitmap {
-public:
-    PBBitmap(PBBitmap* src, int flag);
-    virtual ~PBBitmap();                                   // +0x00
-    virtual void Invalidate(PBRect* r);                    // +0x04
-    virtual void Lock(int a);                              // +0x08
-    virtual void Unlock(int a);                            // +0x0c
-    virtual void RealizePalette(int a);                    // +0x10
-    virtual void SetPalette(int a);                        // +0x14
-    virtual void DrawBitmap(void* bmp, int x, int y, int flags);   // +0x18
-    virtual void FillRect(PBRect* r);                      // +0x1c
-    virtual int GetDC();                                   // +0x20
-    virtual void ReleaseDC(int dc);                        // +0x24
-    virtual int GetWindow();                               // +0x28
-    virtual void Paint(int wnd, int dc);                   // +0x2c
-    virtual int GetPixelFormat();                          // +0x30
-    virtual void SetPixelFormat(int v);                    // +0x34
-    virtual void Copy(PBRect* src, PBBitmap* dst, PBRect* dstRect);   // +0x38
-    virtual void RemoveDirty(PBRect* r, bool clip);        // +0x3c
-    virtual void AddDirtyRect(PBRect* r, bool clip);       // +0x40
-    virtual void AddDirty(int x, int y, int w, int h, bool clip);     // +0x44
-    virtual void Present(bool clear);                      // +0x48
-    char pad04[0x0c - 4];
-    char* m_bits;                    // +0x0c
-    char pad10[0x2c - 0x10];
-    int m_pitch;                     // +0x2c
-    int m_w;                         // +0x30
-    int m_h;                         // +0x34
-    char pad38[0x60 - 0x38];
-};
-static PBBitmap* s_fadeFrom;          // 0x00489518 fade source copy
-static PBBitmap* s_fadeTo;          // 0x0048951c fade target copy
+#include "pinball/pbcore.h"     // PBBall g_balls, PBWire g_objects
+#include "pinball/tbbuffer.h"   // TBBuffer, TBRect
+static TBBuffer* s_fadeFrom;          // 0x00489518 fade source copy
+static TBBuffer* s_fadeTo;          // 0x0048951c fade target copy
 
 // Snapshot img for the next PBFadeScreen: which 1 = the screen being faded from (only kept in
 // high colour), 2 = the screen being faded to. img 0 just frees the snapshot.
 // FUNCTION: PINBALL 0x0042ca50
-void __fastcall SetFadeImage(int which, PBBitmap* img)
+void __fastcall SetFadeImage(int which, TBBuffer* img)
 {
     switch (which) {
     case 1:
@@ -74,9 +40,9 @@ void __fastcall SetFadeImage(int which, PBBitmap* img)
             return;
         if (!(char)PBSupt_HighColor())
             return;
-        s_fadeFrom = new PBBitmap(img, 1);
+        s_fadeFrom = new TBBuffer(img, 1);
         {
-            PBRect r(0, 0, img->m_w, img->m_h);
+            TBRect r(0, 0, img->width, img->height);
             img->Copy(&r, s_fadeFrom, &r);
         }
         break;
@@ -86,8 +52,8 @@ void __fastcall SetFadeImage(int which, PBBitmap* img)
         s_fadeTo = 0;
         if (!img)
             return;
-        s_fadeTo = new PBBitmap(img, 1);
-        PBRect toRect(0, 0, img->m_w, img->m_h);   // DECOMP: case scope, not a block: own frame slot
+        s_fadeTo = new TBBuffer(img, 1);
+        TBRect toRect(0, 0, img->width, img->height);   // DECOMP: case scope, not a block: own frame slot
         img->Copy(&toRect, s_fadeTo, &toRect);
         break;
     }
@@ -104,7 +70,7 @@ extern bool g_usingMMX;              // 0x00489514
 // g_detailLevel; higher speed = bigger alpha steps (alpha runs 0..256). Without high colour (or
 // snapshot 1) it just blits snapshot 2.
 // FUNCTION: PINBALL 0x0042cb90
-void __fastcall PBFadeScreen(PBBitmap* surf, bool unused, float speed)
+void __fastcall PBFadeScreen(TBBuffer* surf, bool unused, float speed)
 {
     if (speed <= 0.0f) {
         if (g_detailLevel < 25)
@@ -118,8 +84,8 @@ void __fastcall PBFadeScreen(PBBitmap* surf, bool unused, float speed)
         }
     }
     if (s_fadeFrom && s_fadeTo && surf && (char)PBSupt_HighColor()) {
-        int w = surf->m_w;
-        int h = surf->m_h;
+        int w = surf->width;
+        int h = surf->height;
         TBSetCursor(-5, -1);         // hide the cursor during the fade
         int step;
         if (speed >= 16.0f)
@@ -143,9 +109,9 @@ void __fastcall PBFadeScreen(PBBitmap* surf, bool unused, float speed)
                 fn[1] = GetBlendFunc(alpha - step / 2, g_fadeBpp, 0);
             surf->Lock(0);
             for (int y = 0; y < h; y++)
-                fn[y % 2](s_fadeTo->m_bits + s_fadeTo->m_pitch * y,
-                          s_fadeFrom->m_bits + s_fadeFrom->m_pitch * y,
-                          surf->m_bits + surf->m_pitch * y, w, alpha);
+                fn[y % 2](s_fadeTo->pixels + s_fadeTo->pitch * y,
+                          s_fadeFrom->pixels + s_fadeFrom->pitch * y,
+                          surf->pixels + surf->pitch * y, w, alpha);
             if (g_usingMMX)
                 PBSupt_Emms();           // MMX blenders leave the FPU in MMX state
             surf->Unlock(0);
@@ -155,9 +121,9 @@ void __fastcall PBFadeScreen(PBBitmap* surf, bool unused, float speed)
         }
         TBSetCursor(0, -1);
     } else if (s_fadeTo && surf) {
-        int w = surf->m_w;
-        int h = surf->m_h;
-        PBRect r(0, 0, w, h);
+        int w = surf->width;
+        int h = surf->height;
+        TBRect r(0, 0, w, h);
         s_fadeTo->Copy(&r, surf, &r);
         surf->AddDirty(0, 0, w, h, 1);
         surf->Present(1);
@@ -277,12 +243,7 @@ bool __fastcall PBBonusMultiplierHeld()
     return g_curPlayerRec->bonusMultHeld;
 }
 
-struct PBLightInfo {                 // 100 bytes
-    char pad00[0x50];
-    unsigned int flags;              // +0x50
-    char pad54[100 - 0x54];
-};
-extern PBLightInfo* g_objects; // 0x00489414
+extern PBWire* g_objects; // 0x00489414 table objects (pb3d.cpp)
 
 // Light flag 0x1000000 on lights first..last (last < 0 = just first).
 // FUNCTION: PINBALL 0x0042d110
@@ -293,7 +254,7 @@ void __fastcall PBSupt_ClearLightFlag(int first, int last)
     if (last < 0)
         last = first;
     for (int i = first; i <= last; i++)
-        g_objects[i].flags &= ~0x1000000;
+        g_objects[i].m_flags &= ~0x1000000;
 }
 
 // FUNCTION: PINBALL 0x0042d150
@@ -304,7 +265,7 @@ void __fastcall PBSupt_SetLightFlag(int first, int last)
     if (last < 0)
         last = first;
     for (int i = first; i <= last; i++)
-        g_objects[i].flags |= 0x1000000;
+        g_objects[i].m_flags |= 0x1000000;
 }
 
 extern int g_gameExtraBalls; // 0x0047c078
@@ -361,16 +322,6 @@ void __fastcall PBAwardContinue(int play)
         g_curPlayerRec->continues = 99;
 }
 
-struct PBBall {                      // 0xf0 bytes (g_balls, 16 entries)
-    char pad00[0x70];
-    int time;                        // +0x70
-    char pad74[0x78 - 0x74];
-    int active;                      // +0x78
-    char pad7c[0xf0 - 0x7c];
-};
-extern PBBall* g_balls; // 0x0047bb58
-class PBTable;
-extern PBTable* g_table;             // 0x00489408 (pinball/pbcore.h)
 static unsigned int s_pauseStart;    // 0x00489520
 static unsigned int s_pauseEnd;      // 0x00489524
 void __fastcall PBTimer_Adjust(int delta);   // 0x00428a80
@@ -396,8 +347,8 @@ void __fastcall PBPauseClocks(bool pause)
         PBStub(dt);
         PBLight_Shift(dt);
         for (int i = 0; i < 16; i++) {
-            if (g_balls[i].active && g_balls[i].time)
-                g_balls[i].time += dt;
+            if (g_balls[i].m_active && g_balls[i].m_holdUntil)
+                g_balls[i].m_holdUntil += dt;
         }
     }
     s_pauseEnd = 0;

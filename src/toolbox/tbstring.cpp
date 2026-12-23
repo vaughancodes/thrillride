@@ -21,7 +21,7 @@ void __fastcall TBMemFree(void* p)
 }
 
 // FUNCTION: PINBALL 0x004330f0
-int __fastcall TBStrLen(const char* s)
+unsigned int __fastcall TBStrLen(const char* s)
 {
     int n = 0;
     if (s) {

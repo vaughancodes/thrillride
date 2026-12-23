@@ -4,7 +4,7 @@
 
 #include "pinball/pbint.h"
 
-void __fastcall TBStrCpy(char* dst, const char* src);          // 0x00433110
+char* __fastcall TBStrCpy(char* dst, const char* src);         // 0x00433110
 char* __fastcall TBGetIniString(const char* section, const char* key, const char* def,
                                 const char* file);             // 0x00441c70
 bool __fastcall CanRunWindowed(int depth);                     // 0x004135c0

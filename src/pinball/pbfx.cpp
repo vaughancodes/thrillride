@@ -1287,7 +1287,7 @@ void TimerBoard::Draw()
         int x = r->x;
         TBRect box(x, y, fr.w, fr.h);
         if (frame > -1 && frame < 3) {
-            anim->DrawFrame(frame + 20, x, y, 0);
+            anim->Draw(frame + 20, x, y, 0);
             TBRect fr2;
             anim->GetFrameRect(frame + 20, &fr2);
             fr2.x = x;
@@ -1305,10 +1305,10 @@ void TimerBoard::Draw()
         int dx = (box.w - w) / 2 + x;
         int dy = (box.h - dr.h) / 2 + y;
         if (tens != 0 || showZero) {
-            anim->DrawFrame((bool)(tensBlink != 0) + tens * 2, dx, dy, 0);
-            anim->DrawFrame((bool)(onesBlink != 0) + ones * 2, dx + dr.w, dy, 0);
+            anim->Draw((bool)(tensBlink != 0) + tens * 2, dx, dy, 0);
+            anim->Draw((bool)(onesBlink != 0) + ones * 2, dx + dr.w, dy, 0);
         } else {
-            anim->DrawFrame((bool)(onesBlink != 0) + ones * 2, dx, dy, 0);
+            anim->Draw((bool)(onesBlink != 0) + ones * 2, dx, dy, 0);
         }
         onesBlink = onesBlink > 0 ? --onesBlink : onesBlink;
         tensBlink = tensBlink > 0 ? --tensBlink : tensBlink;

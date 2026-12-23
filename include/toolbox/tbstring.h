@@ -6,7 +6,7 @@
 
 void* __fastcall TBMemAlloc(size_t size, unsigned int flags);  // flags&1: zeroed (calloc)
 void __fastcall TBMemFree(void* p);
-int __fastcall TBStrLen(const char* s);
+unsigned int __fastcall TBStrLen(const char* s);
 char* __fastcall TBStrCpy(char* dst, const char* src);           // returns end of dst
 char* __fastcall TBStrNCpy(char* dst, const char* src, int n);
 char* __fastcall TBStrCat(char* dst, const char* src);

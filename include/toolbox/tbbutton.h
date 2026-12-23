@@ -12,13 +12,19 @@ class TBAnim;        // animation (0x431620..)
 class TBFile;
 class TBInterface;   // include/toolbox/tbinterface.h
 
-// size 0x10, no vtable (inline ctor zeroes, empty dtor)
+// size 0x10, no vtable (inline ctor zeroes, empty dtor). The same class as pinball/tbrect.h, which
+// a game TU may have included first. DECOMP: kept as two declarations because MSVC's codegen in
+// tbmsg.cpp / tbeditbtn.cpp moves when the game one's extra inline members (4-int ctor, Contains)
+// are visible.
+#ifndef TBRECT_DEFINED
+#define TBRECT_DEFINED
 class TBRect {
 public:
     TBRect() { x = 0; y = 0; w = 0; h = 0; }
     ~TBRect() {}
     int x, y, w, h;
 };
+#endif
 
 // Hotspot callbacks (when set they replace the virtual of the same slot).
 class TBHotspot;

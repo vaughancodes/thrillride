@@ -8,6 +8,7 @@
 #include "pinball/pbsys.h"
 
 #include "pinball/tbbuffer.h"
+#include "pinball/tbddbuffer.h"     // TBDDBuffer g_ddBuffer, ShutdownDirectDraw
 #include "pinball/pbmap.h"           // PBMap g_map; pbcore.h: PBBall g_balls, PBFlipper g_flippers, PBTable g_table
 
 extern TBBuffer* g_frontBuf;         // 0x00489424
@@ -70,7 +71,7 @@ PBTimer* __fastcall PBTimer_AllocSlot(int* id)
 void __fastcall PBTimer_Init()
 {
     if (!s_timers) {
-        s_timers = (PBTimer*)TBMalloc(MAX_TIMERS * sizeof(PBTimer), 1);
+        s_timers = (PBTimer*)TBMemAlloc(MAX_TIMERS * sizeof(PBTimer), 1);
         PBAssert(s_timers != 0, true, PBTIMER_FILE, 0x8d, PB_OUT_OF_MEM);
     }
 }
@@ -79,7 +80,7 @@ void __fastcall PBTimer_Init()
 void __fastcall PBTimer_Shutdown()
 {
     if (s_timers) {
-        TBFree(s_timers);
+        TBMemFree(s_timers);
         s_timers = 0;
     }
 }
@@ -424,8 +425,7 @@ static bool s_quitting;              // 0x0047b5f4
 void __fastcall ShutdownInput();   // 0x00408350
 void __fastcall TBSound_Stop(int id);        // 0x00441210 (-1: all)
 void __fastcall PB_424ef0(int a, int b);
-void __fastcall PB_41be30();
-void __fastcall SetFadeImage(int a, int* b);
+void __fastcall SetFadeImage(int which, TBBuffer* img);   // 0x0042ca50 (pbsupt.cpp)
 void __fastcall TBSoundCloseAll();           // 0x00441170
 void __fastcall TBWindowDestroy(HWND wnd);   // 0x004340d0
 void __fastcall SaveSettings(bool a);   // 0x00412ed0
@@ -460,7 +460,7 @@ void __fastcall PBQuit()
     delete g_scoreBoard;
     delete g_ddBuffer;
     g_ddBuffer = 0;
-    PB_41be30();
+    TBDDBuffer::ShutdownDirectDraw();
     delete g_backBuf;
     delete g_frontBuf;
     g_scoreBoard = 0;
@@ -489,7 +489,7 @@ void __fastcall PBQuit()
     PBAnim_Free();
     PBSparkle_Free();
     if (g_balls)
-        TBFree(g_balls);
+        TBMemFree(g_balls);
     g_balls = 0;
     PBInit_FreeCommon();
     PBGame_FreeBuffers();
@@ -498,7 +498,7 @@ void __fastcall PBQuit()
         delete TBColorMap::s_map;
     TBColorMap::s_map = 0;
     if (g_poolBuffer)
-        TBFree(g_poolBuffer);
+        TBMemFree(g_poolBuffer);
     g_poolBuffer = 0;
     if (g_tbHPalette)
         DeleteObject(g_tbHPalette);
@@ -819,8 +819,8 @@ void __fastcall PBAutoPlay()
         PBFlipper* z = g_flippers[i];
         for (int j = 0; j < 16; j++) {
             PBBall* b = &g_balls[j];
-            if (b->m_active && b->m_rectX + b->m_rectW >= z->m_x && b->m_rectX <= z->m_x + z->m_w
-                && b->m_rectY + b->m_rectH >= z->m_y && b->m_rectY <= z->m_y + z->m_h
+            if (b->m_active && b->m_rect.x + b->m_rect.w >= z->m_rect.x && b->m_rect.x <= z->m_rect.x + z->m_rect.w
+                && b->m_rect.y + b->m_rect.h >= z->m_rect.y && b->m_rect.y <= z->m_rect.y + z->m_rect.h
                 && g_random.Rand(2) == 0 && !g_tilted) {
                 if (z->m_left) {             // +0x115 set: press the RIGHT button (pbcore.h: left/right may be swapped)
                     if (!g_btnRight) {

@@ -34,10 +34,10 @@ AnimationBoard::AnimationBoard()
 AnimationBoard::~AnimationBoard()
 {
     if (m_anim)
-        PBAnim_DeferRelease2(m_anim, 2);
+        PBAnim_DeferRelease(m_anim, 2);
     if (m_images) {
-        m_images->Free(-1);
-        m_images->Release();
+        m_images->FreeBits(-1);
+        m_images->Remove();
     }
     g_frontBuf->AddDirtyRect(&rect, 1);
 }
@@ -129,7 +129,7 @@ void AnimationBoard::Draw()
         return;
     }
     if (m_images) {
-        void* img = m_images->GetImage(m_frame);
+        void* img = m_images->GetBitmap(m_frame);
         g_backBuf->DrawBitmap(img, rect.x, rect.y, 0);
         g_scoreBoard->AddDirty(&rect);
     }
@@ -140,15 +140,15 @@ void AnimationBoard::Draw()
 void AnimationBoard::Load(const char* name, bool isAnim)
 {
     if (m_anim && isAnim)
-        m_anim->Release();
+        m_anim->Remove();
     m_anim = 0;
     if (m_images && !isAnim) {
-        m_images->Free(-1);
-        m_images->Release();
+        m_images->FreeBits(-1);
+        m_images->Remove();
     }
     m_images = 0;
     if (isAnim == true) {
-        m_anim = SBLoadAnim(name, 0);
+        m_anim = TBLoadAnim(name, 0);
         m_frame = 0;
         m_lastFrame = -1;
         m_start = 0;
@@ -156,18 +156,18 @@ void AnimationBoard::Load(const char* name, bool isAnim)
         m_frameTime = 50;
         m_anim->GetFrameRect(0, &rect);
     } else {
-        m_images = TBLoadImages(name, g_tbBitmapOption);
+        m_images = TBBitmapTable::Load(name, g_tbBitmapOption);
         m_frame = 0;
         m_lastFrame = -1;
         m_start = 0;
-        m_numFrames = TBImageCount(m_images);
+        m_numFrames = m_images->GetCount();
         m_frameTime = 50;
-        TBImage* img = (TBImage*)m_images->GetImage(0);
+        TBBitmap* img = m_images->GetBitmap(0);
         rect.x = 0;
         rect.y = 0;
-        rect.h = img->h;
-        rect.w = img->w;
-        m_images->Free(0);
+        rect.h = img->height;
+        rect.w = img->width;
+        m_images->FreeBits(0);
     }
     SetMode(1);
 }
@@ -205,9 +205,9 @@ SnackAnimation::SnackAnimation()
     m_snack = 0;
     int old = TBGetBitmapOption();
     TBSetBitmapOption(old | 0x101);     // load option only for snackall.tba
-    m_all = SBLoadAnim("snackall.tba", 0);
+    m_all = TBLoadAnim("snackall.tba", 0);
     TBSetBitmapOption(old);
-    m_generic = SBLoadAnim("snackgeneric.tba", 0);
+    m_generic = TBLoadAnim("snackgeneric.tba", 0);
     m_flags = 5;
     m_frame = 0;
     m_lastFrame = -1;
@@ -229,9 +229,9 @@ SnackAnimation::SnackAnimation()
 SnackAnimation::~SnackAnimation()
 {
     if (m_all)
-        PBAnim_DeferRelease2(m_all, 2);
+        PBAnim_DeferRelease(m_all, 2);
     if (m_generic)
-        PBAnim_DeferRelease2(m_generic, 2);
+        PBAnim_DeferRelease(m_generic, 2);
     m_anim = 0;
 }
 

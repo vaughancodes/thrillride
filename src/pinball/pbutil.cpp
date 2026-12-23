@@ -467,10 +467,10 @@ void __fastcall PBPlayMovie(const char* name)
     buf->SetWindow(g_tbHwnd);
     if (g_overlayBuf) {
         ((TBWinBuffer*)g_overlayBuf)->SetWindow(0);
-        buf->SetPalette((int)g_overlayBuf->palette);
+        buf->SetPalette(g_overlayBuf->palette);
     } else if (g_backBuf && g_scoreBoard) {
         ((TBWinBuffer*)g_backBuf)->SetWindow(0);
-        buf->SetPalette((int)g_backBuf->palette);
+        buf->SetPalette(g_backBuf->palette);
     }
     buf->RealizePalette(0);
     buf->Clear(0);
